@@ -2,6 +2,8 @@
 
 import operator
 
+import homeassistant.util.dt as dt_util
+
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.components.sensor import SensorStateClass
@@ -12,6 +14,9 @@ from homeassistant.const import UnitOfFrequency
 from homeassistant.const import UnitOfPower
 from homeassistant.const import UnitOfTemperature
 from homeassistant.helpers.entity import EntityCategory
+from homeassistant.core import callback
+from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from pymyenergi import CT_BATTERY
 from pymyenergi import CT_LOAD
 from pymyenergi import EDDI
@@ -22,6 +27,10 @@ from pymyenergi import ZAPPI
 from .const import DOMAIN
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
+from .tariff import band_at
+from .tariff import describe_schedules
+from .tariff import minutes_to_text
+from .tariff import tariff_kind
 
 ENTITY_CATEGORY_DIAGNOSTIC = EntityCategory.DIAGNOSTIC
 
@@ -691,7 +700,174 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     ),
                 )
             )
+    # Account tariff sensors, present only when the app login is configured.
+    tariff_coordinator = getattr(coordinator, "tariff", None)
+    if tariff_coordinator is not None:
+        site_name = coordinator.client.site_name
+        hub_serial = coordinator.client.serial_number
+        sensors.append(
+            EnergySupplierSensor(tariff_coordinator, entry, hub_serial, site_name)
+        )
+        sensors.append(
+            EnergyTariffSensor(tariff_coordinator, entry, hub_serial, site_name)
+        )
+        sensors.append(
+            ImportPriceSensor(tariff_coordinator, entry, hub_serial, site_name)
+        )
+
     async_add_devices(sensors)
+
+
+class MyenergiTariffSensor(CoordinatorEntity, SensorEntity):
+    """Base class for sensors fed by the account tariff coordinator."""
+
+    def __init__(self, coordinator, config_entry, hub_serial, site_name):
+        super().__init__(coordinator)
+        self.config_entry = config_entry
+        self._hub_serial = hub_serial
+        self._site_name = site_name
+
+    @property
+    def device_info(self):
+        """Group these under the existing hub device."""
+        return {
+            "identifiers": {(DOMAIN, self._hub_serial)},
+            "name": self._site_name,
+            "model": "Hub",
+            "manufacturer": "myenergi",
+        }
+
+    @property
+    def available(self):
+        return self.coordinator.last_update_success and bool(self.coordinator.data)
+
+    @property
+    def _provider(self):
+        return (self.coordinator.data or {}).get("provider") or {}
+
+    @property
+    def _schedules(self):
+        return (self.coordinator.data or {}).get("schedules") or []
+
+    @property
+    def extra_state_attributes(self):
+        return {"integration": DOMAIN}
+
+
+class EnergySupplierSensor(MyenergiTariffSensor):
+    """The electricity supplier set on the myenergi account."""
+
+    _attr_icon = "mdi:transmission-tower"
+
+    @property
+    def unique_id(self):
+        """Return a unique ID to use for this entity."""
+        return f"{self.config_entry.entry_id}-{self._hub_serial}-energy_supplier"
+
+    @property
+    def name(self):
+        """Return the name of the sensor."""
+        return f"myenergi {self._site_name} Energy Supplier"
+
+    @property
+    def native_value(self):
+        """Return the state of the sensor."""
+        return self._provider.get("energyProvider")
+
+
+class EnergyTariffSensor(MyenergiTariffSensor):
+    """The tariff set on the myenergi account, with its price schedule."""
+
+    _attr_icon = "mdi:cash-clock"
+
+    @property
+    def unique_id(self):
+        """Return a unique ID to use for this entity."""
+        return f"{self.config_entry.entry_id}-{self._hub_serial}-energy_tariff"
+
+    @property
+    def name(self):
+        """Return the name of the sensor."""
+        return f"myenergi {self._site_name} Energy Tariff"
+
+    @property
+    def native_value(self):
+        """Return the state of the sensor."""
+        return self._provider.get("tariffName")
+
+    @property
+    def extra_state_attributes(self):
+        """Return the state attributes."""
+        provider = self._provider
+        schedules = self._schedules
+        return {
+            "integration": DOMAIN,
+            "tariff_type": tariff_kind(provider) if provider else None,
+            "is_economy": provider.get("isEconomy"),
+            "is_flexible": provider.get("isFlexible"),
+            "country": provider.get("country"),
+            "schedule_count": len(schedules),
+            "schedules": describe_schedules(schedules),
+        }
+
+
+class ImportPriceSensor(MyenergiTariffSensor):
+    """The import price in effect now, read from the account price schedule.
+
+    The schedule carries no timezone, so it is read as local wall-clock time
+    for the location.
+    """
+
+    _attr_icon = "mdi:currency-gbp"
+    _attr_native_unit_of_measurement = "p/kWh"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def unique_id(self):
+        """Return a unique ID to use for this entity."""
+        return f"{self.config_entry.entry_id}-{self._hub_serial}-import_price"
+
+    @property
+    def name(self):
+        """Return the name of the sensor."""
+        return f"myenergi {self._site_name} Import Price"
+
+    def _current_band(self):
+        return band_at(self._schedules, dt_util.now())
+
+    @property
+    def native_value(self):
+        """Return the state of the sensor."""
+        band = self._current_band()
+        if band is None:
+            return None
+        return band.get("price")
+
+    @property
+    def extra_state_attributes(self):
+        """Return the state attributes."""
+        band = self._current_band()
+        provider = self._provider
+        return {
+            "integration": DOMAIN,
+            "band_start": minutes_to_text(band["fromMinutes"]) if band else None,
+            "band_end": minutes_to_text(band["toMinutes"]) if band else None,
+            "tariff_type": tariff_kind(provider) if provider else None,
+            "schedules": describe_schedules(self._schedules),
+        }
+
+    async def async_added_to_hass(self):
+        """Recompute on each half hour, not only when the coordinator refreshes."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_track_time_change(
+                self.hass, self._handle_slot_boundary, minute=[0, 30], second=5
+            )
+        )
+
+    @callback
+    def _handle_slot_boundary(self, _now):
+        self.async_write_ha_state()
 
 
 class MyenergiHubSensor(MyenergiHub, SensorEntity):

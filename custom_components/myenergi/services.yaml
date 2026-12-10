@@ -95,3 +95,46 @@ myenergi_libbi_charge_target:
           min: 0
           max: 20400
           step: 255
+set_tariff_prices:
+  name: Set tariff prices
+  description: >-
+    Replace the half-hourly import price schedule on your myenergi account.
+    This sends the whole schedule, so anything left out is cleared. A weekday
+    may appear in only one schedule, every half hour of a day needs exactly one
+    price, and prices are whole pence from 1 to 99. Day numbers are 0 for
+    Sunday through 6 for Saturday. Times are local wall clock.
+  fields:
+    schedules:
+      name: Schedules
+      description: >-
+        A list of schedules, each with a list of days and a list of bands.
+        Each band has from, to and price, for example
+        [{"days": [1,2,3,4,5,6,0], "bands": [{"from": "00:00", "to": "05:30",
+        "price": 7}, {"from": "05:30", "to": "24:00", "price": 27}]}]
+      required: true
+      example: >-
+        [{"days": [1, 2, 3, 4, 5, 6, 0], "bands": [{"from": "00:00", "to":
+        "05:30", "price": 7}, {"from": "05:30", "to": "23:30", "price": 27},
+        {"from": "23:30", "to": "24:00", "price": 7}]}]
+      selector:
+        object:
+set_energy_tariff:
+  name: Set energy tariff
+  description: >-
+    Set the electricity supplier and tariff on your myenergi account. Use the
+    names myenergi itself uses; an unknown name reports the valid choices.
+  fields:
+    supplier:
+      name: Supplier
+      description: The supplier name, for example Octopus Energy
+      required: true
+      example: Octopus Energy
+      selector:
+        text:
+    tariff:
+      name: Tariff
+      description: The tariff name, for example Dual Rate (eg economy 7)
+      required: true
+      example: Dual Rate (eg economy 7)
+      selector:
+        text:
