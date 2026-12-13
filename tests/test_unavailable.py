@@ -13,6 +13,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 
 from custom_components.myenergi.const import DOMAIN
@@ -51,19 +52,28 @@ def _problems(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     ]
 
 
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (TimeoutException(), "TimeoutException"),
+        (MyenergiException(503), "SERVICE_MAINTENANCE"),
+    ],
+)
 async def test_cloud_unavailable(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
     init_integration: ConfigEntry,
+    error: Exception,
+    reason: str,
 ) -> None:
     """During an outage every entity is unavailable and it is logged once.
 
-    The log line has no traceback, and repeated failed polls add no new
-    lines (quality scale rule log-when-unavailable).
+    The log line names the cause and has no traceback, and repeated failed
+    polls add no new lines (quality scale rule log-when-unavailable).
+    pymyenergi raises its exceptions without a message, so the cause comes
+    from the exception's type or HTTP status text.
     """
-    with patch(
-        "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
-    ):
+    with patch("pymyenergi.client.MyenergiClient.refresh", side_effect=error):
         for _ in range(3):
             await _next_update(hass, init_integration)
 
@@ -71,6 +81,7 @@ async def test_cloud_unavailable(
     problems = _problems(caplog)
     assert len(problems) == 1
     assert problems[0].exc_info is None
+    assert problems[0].getMessage().endswith(f"myenergi update failed: {reason}")
 
 
 async def test_entities_recover_after_outage(
