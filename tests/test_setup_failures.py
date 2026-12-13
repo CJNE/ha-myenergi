@@ -4,15 +4,15 @@ If the first update fails, Home Assistant must keep the entry in "retrying"
 and try again later, without any entity being created. When the cloud works
 again the entry loads.
 
-Failures before the first update (the app login and the location lookup, #812)
-and a refused login are not covered: today they are not retried (#812) or do
-not start a re-login. They are fixed in their own threads, which add their
-tests together with the fix.
+The same holds when the app login or the location lookup fails before the
+first update (#812). A refused login does not start a re-login yet; it is
+retried like any other failure.
 """
 
 from unittest.mock import patch
 
 import pytest
+from botocore.exceptions import EndpointConnectionError
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
@@ -20,7 +20,12 @@ from homeassistant.helpers import entity_registry as er
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 
+from custom_components.myenergi.const import CONF_APP_EMAIL
+from custom_components.myenergi.const import CONF_APP_PASSWORD
+
+from . import create_mock_myenergi_config_entry
 from . import load_fixture_json
+from .const import MOCK_CONFIG
 
 pytestmark = pytest.mark.parametrize("site", ["sites/two_of_each"])
 
@@ -66,3 +71,44 @@ async def test_first_update_fails_then_works(
 
     assert mock_config_entry.state is ConfigEntryState.LOADED
     assert _entities(hass, mock_config_entry)
+
+
+@pytest.mark.parametrize(
+    ("app_login", "location_lookup"),
+    [
+        pytest.param(
+            {"side_effect": EndpointConnectionError(endpoint_url="cognito")},
+            {},
+            id="app-login-no-internet",
+        ),
+        pytest.param({}, {"side_effect": TimeoutException()}, id="location-timeout"),
+    ],
+)
+async def test_app_login_fails_then_works(
+    hass: HomeAssistant, mock_myenergi: None, app_login: dict, location_lookup: dict
+) -> None:
+    """A failed app login or location lookup is retried, and a later try loads (#812)."""
+    entry = create_mock_myenergi_config_entry(
+        hass,
+        data={**MOCK_CONFIG, CONF_APP_EMAIL: "me@example.com", CONF_APP_PASSWORD: "pw"},
+    )
+    with (
+        patch("pymyenergi.connection.Cognito", **app_login),
+        patch("pymyenergi.connection.Connection.discoverLocations", **location_lookup),
+    ):
+        assert not await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert _entities(hass, entry) == []
+
+    # The internet is back. Reloading runs the same setup that a retry does.
+    with (
+        patch("pymyenergi.connection.Cognito"),
+        patch("pymyenergi.connection.Connection.discoverLocations"),
+    ):
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert _entities(hass, entry)
