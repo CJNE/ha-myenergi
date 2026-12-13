@@ -1,5 +1,8 @@
 # Recorded myenergi sites
 
+The integration tests use `two_of_each.json`. The other files are kept as
+real-world data for later unit and edge-case tests.
+
 Each file is a `cgi-jstatus-*` response from a real install, in the shape
 `MyenergiClient.fetch_data` returns (`keys` and `devices`). Serial numbers are
 replaced with fake ones (`1000xxxx`), and device names are generic.
@@ -32,5 +35,4 @@ Built from issue #618, with devices from other sites so each one differs:
 Take the `data` section of a Home Assistant diagnostics download, or the
 output of `cgi-jstatus-*`. Replace every serial number (`sno`, and the
 `keys` entries that start with `E`, `Z`, `H` or `L` followed by it), remove
-names and anything personal, then add the file name to `SITES` in
-`tests/test_sites.py`.
+names and anything personal.
