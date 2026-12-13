@@ -1,12 +1,9 @@
 """Test myenergi setup process."""
 
 from homeassistant.config_entries import ConfigEntryState
-from custom_components.myenergi import (
-    MyenergiDataUpdateCoordinator,
-)
-from custom_components.myenergi.const import (
-    DOMAIN,
-)
+
+from custom_components.myenergi import MyenergiDataUpdateCoordinator
+from custom_components.myenergi.const import DOMAIN
 
 from . import create_mock_myenergi_config_entry
 
