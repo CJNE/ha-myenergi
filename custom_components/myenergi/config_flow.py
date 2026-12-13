@@ -20,6 +20,7 @@ from .const import CONF_APP_PASSWORD
 from .const import CONF_PASSWORD
 from .const import CONF_SCAN_INTERVAL
 from .const import CONF_USERNAME
+from .const import DOCS_URL
 from .const import DOMAIN
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -69,6 +70,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         }
         return self.async_show_form(
             step_id="user",
+            description_placeholders={"docs_url": DOCS_URL},
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_USERNAME, default=defaults[CONF_USERNAME]): str,
