@@ -2,11 +2,10 @@ rules:
   unpinned-uses:
     config:
       policies:
+        # Use readable version tags (like v6.2.0) instead of commit hashes.
         # HACS and Home Assistant ask to run their validation actions from
-        # their main branch, so these follow the branch instead of a commit.
-        "hacs/*": ref-pin
-        "home-assistant/*": ref-pin
-        "*": hash-pin
+        # their main branch.
+        "*": ref-pin
   archived-uses:
     ignore:
       # Local pre-commit hook only, not run in CI. Spook uses the same one.

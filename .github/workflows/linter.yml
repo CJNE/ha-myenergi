@@ -21,13 +21,13 @@ jobs:
       contents: write
     steps:
       - name: Checkout code # zizmor: ignore[artipacked] this job pushes the fixes back
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ github.head_ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        uses: actions/setup-python@v6.3.0
         with:
           python-version: "3.14"
 
@@ -59,12 +59,12 @@ jobs:
       fail-fast: false # complete all jobs
     steps:
       - name: Checkout code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        uses: actions/setup-python@v6.3.0
         with:
           python-version: "3.14"
 
@@ -84,12 +84,12 @@ jobs:
       fail-fast: false # complete all jobs
     steps:
       - name: Checkout code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
 
       - name: Run Codespell
-        uses: codespell-project/actions-codespell@8f01853be192eb0f849a5c7d721450e7a467c579 # v2
+        uses: codespell-project/actions-codespell@v2.2
         with:
           ignore_words_list: hass
           skip: de.json,fr.json,nb.json,sv.json

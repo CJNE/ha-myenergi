@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository # zizmor: ignore[artipacked] this job pushes the version back
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@v6.1.0
         with:
           # Fetch all history so we can push back to the branch
           fetch-depth: 0
@@ -31,7 +31,7 @@ jobs:
           echo "Updated manifest to $VERSION"
 
       - name: Commit and Push changes
-        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
+        uses: stefanzweifel/git-auto-commit-action@v7.3.1
         with:
           commit_message: "chore: update manifest.json to ${{ github.event.release.tag_name }}"
           file_pattern: 'custom_components/*/manifest.json'
