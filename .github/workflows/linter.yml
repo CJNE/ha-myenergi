@@ -32,7 +32,7 @@ jobs:
           python-version: "3.14"
 
       - name: Install Ruff
-        run: pip install --upgrade ruff
+        run: pip install "$(grep '^ruff==' requirements_dev.txt)"
 
       - name: Run ruff check --fix
         run: ruff check --fix custom_components/myenergi tests
@@ -67,7 +67,7 @@ jobs:
           python-version: "3.14"
 
       - name: Install Ruff
-        run: pip install --upgrade ruff
+        run: pip install "$(grep '^ruff==' requirements_dev.txt)"
 
       - name: Ruff format check
         run: ruff format --check custom_components/myenergi tests
