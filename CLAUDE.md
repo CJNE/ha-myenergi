@@ -51,7 +51,8 @@ ruff format custom_components/myenergi tests
 
 Before every push: the full test suite passes, and `ruff check` and
 `ruff format --check` are clean. CI runs the same, plus Hassfest and HACS
-validation.
+validation. In Claude Code, a hook (`.claude/hooks/ruff_format.py`) runs ruff
+on each Python file after it is edited.
 
 ## Test-driven development (required)
 
