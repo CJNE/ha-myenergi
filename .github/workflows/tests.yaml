@@ -30,7 +30,9 @@ jobs:
     name: HACS
     steps:
       - name: Check out the repository
-        uses: "actions/checkout@v6"
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: HACS validation
         uses: "hacs/action@main"
@@ -42,7 +44,9 @@ jobs:
     name: Hassfest
     steps:
       - name: Check out the repository
-        uses: "actions/checkout@v6"
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Hassfest validation
         uses: "home-assistant/actions/hassfest@master"
@@ -58,10 +62,12 @@ jobs:
         python-version: ["3.14"]
     steps:
       - name: Check out code
-        uses: "actions/checkout@v6"
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
         
       - name: Set up Python ${{ matrix.python-version }}
-        uses: "actions/setup-python@v6.2.0"
+        uses: actions/setup-python@v6.2.0
         with:
           python-version: ${{ matrix.python-version }}
       
@@ -77,7 +83,7 @@ jobs:
 
       - name: Upload coverage report
         if: matrix.python-version == '3.14'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage-report
           path: coverage.xml
@@ -91,10 +97,12 @@ jobs:
     name: Run tests (minimum Home Assistant 2024.12.0)
     steps:
       - name: Check out code
-        uses: "actions/checkout@v6"
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python 3.13
-        uses: "actions/setup-python@v6.2.0"
+        uses: actions/setup-python@v6.2.0
         with:
           python-version: "3.13"
 

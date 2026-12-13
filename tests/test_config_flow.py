@@ -6,6 +6,8 @@ import pytest
 from homeassistant import config_entries
 from homeassistant import data_entry_flow
 
+from custom_components.myenergi.const import CONF_APP_EMAIL
+from custom_components.myenergi.const import CONF_APP_PASSWORD
 from custom_components.myenergi.const import CONF_SCAN_INTERVAL
 from custom_components.myenergi.const import DOCS_URL
 from custom_components.myenergi.const import DOMAIN
@@ -157,3 +159,30 @@ async def test_options_flow(hass):
 
     # Verify that the options were updated
     assert entry.options == {CONF_SCAN_INTERVAL: 22}
+
+
+async def test_options_flow_keeps_app_login(hass):
+    """Saving the options form without retyping keeps the stored app login."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            **MOCK_CONFIG,
+            CONF_APP_EMAIL: "app@example.com",
+            CONF_APP_PASSWORD: "app_password",
+        },
+        entry_id="test",
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    # Submit only the scan interval, so the form falls back to its defaults
+    # for the app login, as when the user saves without touching those fields.
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={CONF_SCAN_INTERVAL: 22},
+    )
+
+    assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert entry.data[CONF_APP_EMAIL] == "app@example.com"
+    assert entry.data[CONF_APP_PASSWORD] == "app_password"

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Troubleshooting steps
+    url: https://github.com/CJNE/ha-myenergi#troubleshooting
+    about: Most problems are solved by these steps. Please try them first.
+  - name: Question or help with your setup
+    url: https://community.home-assistant.io/t/myenergi-zappi-eddi-harvi/908261
+    about: Ask on the Home Assistant Community Forum.
