@@ -1,0 +1,9 @@
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # HACS and Home Assistant ask to run their validation actions from
+        # their main branch, so these follow the branch instead of a commit.
+        "hacs/*": ref-pin
+        "home-assistant/*": ref-pin
+        "*": hash-pin

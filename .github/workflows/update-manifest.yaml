@@ -11,28 +11,27 @@ jobs:
   update-version:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v6
+      - name: Checkout Repository # zizmor: ignore[artipacked] this job pushes the version back
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           # Fetch all history so we can push back to the branch
           fetch-depth: 0
           ref: ${{ github.event.release.target_commitish }}
 
       - name: Update manifest.json
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
         run: |
-          # 1. Get the tag name (e.g., v1.0.2)
-          VERSION=${{ github.event.release.tag_name }}
-          
-          # 2. Use jq to update the version field. 
+          # Use jq to update the version field.
           # Update the path below to match your integration folder name!
           MANIFEST_PATH="custom_components/myenergi/manifest.json"
           
-          jq ".version = \"$VERSION\"" $MANIFEST_PATH > temp.json && mv temp.json $MANIFEST_PATH
+          jq --arg v "$VERSION" '.version = $v' "$MANIFEST_PATH" > temp.json && mv temp.json "$MANIFEST_PATH"
           
           echo "Updated manifest to $VERSION"
 
       - name: Commit and Push changes
-        uses: stefanzweifel/git-auto-commit-action@v7
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7.3.1
         with:
           commit_message: "chore: update manifest.json to ${{ github.event.release.tag_name }}"
           file_pattern: 'custom_components/*/manifest.json'
