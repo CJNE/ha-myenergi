@@ -126,8 +126,10 @@ Where these skills differ from this repository, this file wins:
 - **Never run `haci-issues`** (the fully autonomous mode). The HA AI policy does
   not allow autonomous agents. `haci-issue-triage` labels and comments on
   issues: ask the maintainer before any write to GitHub.
-- Tests here look up entities with `get_entity_id`, because entity names still
-  use the legacy naming. Core allows hard-coded entity_ids.
+- Tests here look up entities with `get_entity_id`. Entities use
+  `has_entity_name`, but installs from before that change keep their older
+  entity_ids, so the `unique_id` is the only stable key. Core allows
+  hard-coded entity_ids.
 - This integration has a user-set scan interval and config-flow error keys
   (`auth`, `connection`) that predate core's rules (no polling option;
   `invalid_auth`, `cannot_connect`, `unknown`). Don't change them without a
