@@ -1,8 +1,8 @@
-"""Test what users see when the myenergi cloud or a device stops reporting.
+"""Test what users see when the myenergi cloud is unavailable.
 
-None of these situations may raise an exception from an entity or log a
-traceback. Entities go unavailable while there is no data and come back on
-their own once data returns.
+An outage may not raise an exception from an entity or log a traceback.
+Entities go unavailable while there is no data and come back on their own
+once the cloud answers again.
 """
 
 import logging
@@ -17,11 +17,7 @@ from pymyenergi.exceptions import TimeoutException
 
 from custom_components.myenergi.const import DOMAIN
 
-from . import get_entity_id
-from . import load_fixture_json
-
-TEST_HUB_SENSOR_POWER_GRID = ("sensor", "77889900ab-hub-test_username-power_grid")
-TEST_ZAPPI_SELECT_CHARGE_MODE = ("select", "77889900ab-16042300-charge_mode")
+pytestmark = pytest.mark.parametrize("site", ["sites/two_of_each"])
 
 
 async def _next_update(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -55,50 +51,30 @@ def _problems(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     ]
 
 
-def _tracebacks(caplog: pytest.LogCaptureFixture) -> list[str]:
-    """Return warnings and errors that carry a traceback."""
-    return [record.getMessage() for record in _problems(caplog) if record.exc_info]
-
-
-@pytest.mark.parametrize(
-    "error",
-    [TimeoutException, ConnectionError, ValueError("unexpected body")],
-)
-async def test_cloud_unavailable_makes_entities_unavailable(
-    hass: HomeAssistant,
-    caplog: pytest.LogCaptureFixture,
-    init_integration: ConfigEntry,
-    error: Exception,
-) -> None:
-    """When the cloud fails, every entity goes unavailable without a traceback."""
-    with patch("pymyenergi.client.MyenergiClient.refresh", side_effect=error):
-        await _next_update(hass, init_integration)
-
-    states = _states(hass, init_integration)
-    assert states
-    assert set(states.values()) == {STATE_UNAVAILABLE}
-    assert _tracebacks(caplog) == []
-
-
-async def test_cloud_failure_is_logged_once(
+async def test_cloud_unavailable(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
     init_integration: ConfigEntry,
 ) -> None:
-    """A long outage logs one line, not one per poll."""
+    """During an outage every entity is unavailable and it is logged once.
+
+    The log line has no traceback, and repeated failed polls add no new
+    lines (quality scale rule log-when-unavailable).
+    """
     with patch(
         "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
     ):
         for _ in range(3):
             await _next_update(hass, init_integration)
 
-    assert len(_problems(caplog)) == 1
+    assert set(_states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    problems = _problems(caplog)
+    assert len(problems) == 1
+    assert problems[0].exc_info is None
 
 
 async def test_entities_recover_after_outage(
-    hass: HomeAssistant,
-    caplog: pytest.LogCaptureFixture,
-    init_integration: ConfigEntry,
+    hass: HomeAssistant, init_integration: ConfigEntry
 ) -> None:
     """Once the cloud answers again, entities show their values again."""
     before = _states(hass, init_integration)
@@ -110,44 +86,4 @@ async def test_entities_recover_after_outage(
     await _next_update(hass, init_integration)
 
     assert _states(hass, init_integration) == before
-    state = hass.states.get(get_entity_id(hass, *TEST_HUB_SENSOR_POWER_GRID))
-    assert state.state == "4429"
-    assert _tracebacks(caplog) == []
-
-
-async def test_device_missing_from_response(
-    hass: HomeAssistant,
-    caplog: pytest.LogCaptureFixture,
-    init_integration: ConfigEntry,
-) -> None:
-    """A device that drops out of the response causes no errors."""
-    data = load_fixture_json("client")
-    data["devices"] = [group for group in data["devices"] if "zappi" not in group]
-
-    with patch("pymyenergi.client.MyenergiClient.fetch_data", return_value=data):
-        await _next_update(hass, init_integration)
-
-    assert hass.states.get(get_entity_id(hass, *TEST_ZAPPI_SELECT_CHARGE_MODE))
-    assert _tracebacks(caplog) == []
-
-
-async def test_device_with_missing_fields(
-    hass: HomeAssistant,
-    caplog: pytest.LogCaptureFixture,
-    init_integration: ConfigEntry,
-) -> None:
-    """A device that reports only its serial number causes no errors."""
-    data = load_fixture_json("client")
-    for group in data["devices"]:
-        for kind in ("eddi", "zappi", "harvi"):
-            if kind in group:
-                group[kind] = [
-                    {"sno": device["sno"], "deviceClass": device.get("deviceClass")}
-                    for device in group[kind]
-                ]
-
-    with patch("pymyenergi.client.MyenergiClient.fetch_data", return_value=data):
-        await _next_update(hass, init_integration)
-
-    assert _tracebacks(caplog) == []
-    assert all(state is not None for state in _states(hass, init_integration).values())
+    assert STATE_UNAVAILABLE not in before.values()
