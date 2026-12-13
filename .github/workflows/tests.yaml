@@ -30,7 +30,7 @@ jobs:
     name: HACS
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
@@ -44,7 +44,7 @@ jobs:
     name: Hassfest
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
@@ -62,7 +62,7 @@ jobs:
         python-version: ["3.14"]
     steps:
       - name: Check out code
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
         
@@ -97,7 +97,7 @@ jobs:
     name: Run tests (minimum Home Assistant 2024.12.0)
     steps:
       - name: Check out code
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
