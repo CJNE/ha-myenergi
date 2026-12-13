@@ -7,10 +7,11 @@ from typing import Any
 from unittest.mock import Mock
 from unittest.mock import patch
 
-from custom_components.myenergi import DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.myenergi import DOMAIN
 
 from .const import MOCK_CONFIG
 
