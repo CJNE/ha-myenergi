@@ -8,6 +8,7 @@ from homeassistant import data_entry_flow
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.myenergi.const import CONF_SCAN_INTERVAL
+from custom_components.myenergi.const import DOCS_URL
 from custom_components.myenergi.const import DOMAIN
 
 from .const import MOCK_CONFIG
@@ -45,6 +46,9 @@ async def test_successful_config_flow(hass, bypass_get_data):
     # Check that the config flow shows the user form as the first step
     assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["step_id"] == "user"
+    # Translations may not contain URLs (Hassfest rule), so the help link is
+    # passed in as a placeholder.
+    assert result["description_placeholders"] == {"docs_url": DOCS_URL}
 
     # If a user were to enter `test_username` for username and `test_password`
     # for password, it would result in this function call
