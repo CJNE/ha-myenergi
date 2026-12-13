@@ -70,6 +70,11 @@ jobs:
         uses: actions/setup-python@v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements_test.txt
+            requirements_dev.txt
+            .github/workflows/constraints.txt
       
       - name: Install requirements
         run: |
@@ -105,6 +110,9 @@ jobs:
         uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.13"
+          cache: pip
+          # This job's pins are in the workflow file itself.
+          cache-dependency-path: .github/workflows/tests.yaml
 
       - name: Install requirements
         # 0.13.190 is Home Assistant 2024.12.0, which runs on Python 3.12 and
