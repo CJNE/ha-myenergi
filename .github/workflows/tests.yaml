@@ -36,7 +36,6 @@ jobs:
         uses: "hacs/action@main"
         with:
           category: "integration"
-          ignore: brands
 
   hassfest:
     runs-on: ubuntu-latest
@@ -82,3 +81,30 @@ jobs:
         with:
           name: coverage-report
           path: coverage.xml
+
+  tests-minimum-ha:
+    runs-on: ubuntu-latest
+    # Proves the minimum in hacs.json still works. Keep both in sync: when
+    # hacs.json's "homeassistant" changes, pin the
+    # pytest-homeassistant-custom-component release for that version here.
+    name: Run tests (minimum Home Assistant 2024.12.0)
+    steps:
+      - name: Check out code
+        uses: "actions/checkout@v6"
+
+      - name: Set up Python 3.12
+        uses: "actions/setup-python@v6.2.0"
+        with:
+          python-version: "3.12"
+
+      - name: Install requirements
+        # 0.13.190 is Home Assistant 2024.12.0. josepy 2 removed an API that
+        # this Home Assistant release still imports.
+        run: |
+          pip install --constraint=.github/workflows/constraints.txt pip
+          pip install "pytest-homeassistant-custom-component==0.13.190" "pymyenergi==0.2.3" "josepy<2"
+
+      - name: Tests suite
+        # Coverage is enforced by the main test job.
+        run: |
+          pytest --no-cov tests/
