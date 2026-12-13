@@ -19,7 +19,7 @@ jobs:
       contents: write # upload the release asset
     steps:
       - name: Check out the release tag
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 

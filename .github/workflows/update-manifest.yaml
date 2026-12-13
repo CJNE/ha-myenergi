@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository # zizmor: ignore[artipacked] this job pushes the version back
-        uses: actions/checkout@v6.1.0
+        uses: actions/checkout@v7.0.1
         with:
           # Fetch all history so we can push back to the branch
           fetch-depth: 0
