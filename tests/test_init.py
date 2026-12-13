@@ -10,7 +10,7 @@ from . import create_mock_myenergi_config_entry
 
 # We can pass fixtures as defined in conftest.py to tell pytest to use the fixture
 # for a given test. We can also leverage fixtures and mocks that are available in
-# Home Assistant using the pytest_homeassistant_custom_component plugin.
+# Home Assistant using the pytest-homeassistant plugin.
 # Setup, reload and unload are driven through the config entries manager so the
 # entry transitions through the states (SETUP_IN_PROGRESS -> LOADED) that
 # DataUpdateCoordinator.async_config_entry_first_refresh now requires.

@@ -9,8 +9,6 @@ from pymyenergi.exceptions import WrongCredentials
 
 from . import load_fixture_json
 
-pytest_plugins = "pytest_homeassistant_custom_component"
-
 
 @pytest.fixture(name="auto_enable_custom_integrations", autouse=True)
 def auto_enable_custom_integrations(

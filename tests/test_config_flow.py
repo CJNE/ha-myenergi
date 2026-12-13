@@ -5,12 +5,12 @@ from unittest.mock import patch
 import pytest
 from homeassistant import config_entries
 from homeassistant import data_entry_flow
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.myenergi.const import CONF_SCAN_INTERVAL
 from custom_components.myenergi.const import DOCS_URL
 from custom_components.myenergi.const import DOMAIN
 
+from . import MockConfigEntry
 from .const import MOCK_CONFIG
 
 
