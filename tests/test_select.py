@@ -1,7 +1,8 @@
-"""Test myenergi sensor."""
+"""Test myenergi selects."""
 
 from unittest.mock import MagicMock
 
+import pytest
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.const import ATTR_OPTION
@@ -9,19 +10,17 @@ from homeassistant.const import SERVICE_SELECT_OPTION
 from homeassistant.core import HomeAssistant
 
 from . import get_entity_id
-from . import setup_mock_myenergi_config_entry
 
 TEST_ZAPPI_SELECT_CHARGE_MODE = ("select", "77889900ab-16042300-charge_mode")
 TEST_ZAPPI_SELECT_PHASE_SETTING = ("select", "77889900ab-16042300-phase_setting_select")
 TEST_EDDI_SELECT_OP_MODE = ("select", "77889900ab-10088800-operating_mode")
 
 
-async def test_zappi_select(
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_phase_setting(
     hass: HomeAssistant, mock_zappi_set_phase_setting: MagicMock
 ) -> None:
-    """Verify device information includes expected details."""
-
-    await setup_mock_myenergi_config_entry(hass)
+    """Choosing a Zappi phase setting sends that setting."""
 
     assert mock_zappi_set_phase_setting.call_count == 0
     await hass.services.async_call(
@@ -38,12 +37,11 @@ async def test_zappi_select(
     mock_zappi_set_phase_setting.assert_called_with("1")
 
 
-async def test_zappi_phaseselect(
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_charge_mode(
     hass: HomeAssistant, mock_zappi_set_charge_mode: MagicMock
 ) -> None:
-    """Verify device information includes expected details."""
-
-    await setup_mock_myenergi_config_entry(hass)
+    """Choosing a Zappi charge mode sends that mode."""
 
     assert mock_zappi_set_charge_mode.call_count == 0
     await hass.services.async_call(
@@ -60,12 +58,11 @@ async def test_zappi_phaseselect(
     mock_zappi_set_charge_mode.assert_called_with("Eco+")
 
 
+@pytest.mark.usefixtures("init_integration")
 async def test_eddi_select(
     hass: HomeAssistant, mock_eddi_set_operating_mode: MagicMock
 ) -> None:
-    """Verify device information includes expected details."""
-
-    await setup_mock_myenergi_config_entry(hass)
+    """Choosing an Eddi operating mode sends that mode."""
 
     assert mock_eddi_set_operating_mode.call_count == 0
     await hass.services.async_call(

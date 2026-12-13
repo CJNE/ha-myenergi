@@ -1,10 +1,9 @@
-"""Test myenergi sensor."""
+"""Test myenergi sensors."""
 
+import pytest
 from homeassistant.core import HomeAssistant
 
 from . import get_entity_id
-from . import setup_mock_myenergi_config_entry
-from .const import MOCK_CONFIG
 
 TEST_HUB_SENSOR_POWER_GRID_ENTITY_ID = (
     "sensor",
@@ -22,10 +21,9 @@ TEST_EDDI_SENSOR_TEMP_1_ENTITY_ID = ("sensor", "77889900ab-10088800-temp_1")
 TEST_EDDI_SENSOR_TEMP_2_ENTITY_ID = ("sensor", "77889900ab-10088800-temp_2")
 
 
+@pytest.mark.usefixtures("init_integration")
 async def test_sensor(hass: HomeAssistant) -> None:
-    """Verify device information includes expected details."""
-
-    await setup_mock_myenergi_config_entry(hass)
+    """The hub grid power sensor shows the grid reading."""
 
     entity_state = hass.states.get(
         get_entity_id(hass, *TEST_HUB_SENSOR_POWER_GRID_ENTITY_ID)
@@ -34,10 +32,9 @@ async def test_sensor(hass: HomeAssistant) -> None:
     assert entity_state.state == "4429"
 
 
+@pytest.mark.usefixtures("init_integration")
 async def test_sensor_power_import(hass: HomeAssistant) -> None:
-    """Verify device information includes expected details."""
-
-    await setup_mock_myenergi_config_entry(hass)
+    """While importing, grid import equals grid power and export is 0."""
 
     entity_state = hass.states.get(
         get_entity_id(hass, *TEST_HUB_SENSOR_POWER_GRID_ENTITY_ID)
@@ -56,12 +53,10 @@ async def test_sensor_power_import(hass: HomeAssistant) -> None:
     assert entity_state_export.state == "0"
 
 
+@pytest.mark.parametrize("site", ["client_exporting"])
+@pytest.mark.usefixtures("init_integration")
 async def test_sensor_power_export(hass: HomeAssistant) -> None:
-    """Verify device information includes expected details."""
-
-    await setup_mock_myenergi_config_entry(
-        hass, {**MOCK_CONFIG, "client_data": "client_exporting"}
-    )
+    """While exporting, export is the positive grid power and import is 0."""
 
     entity_state = hass.states.get(
         get_entity_id(hass, *TEST_HUB_SENSOR_POWER_GRID_ENTITY_ID)
@@ -80,12 +75,10 @@ async def test_sensor_power_export(hass: HomeAssistant) -> None:
     assert entity_state_export.state == "1234"
 
 
+@pytest.mark.usefixtures("init_integration")
 async def test_eddi_temp_sensor(hass: HomeAssistant) -> None:
-    """Verify device information includes expected details."""
+    """The Eddi shows tank 1 temperature from tp1."""
 
-    await setup_mock_myenergi_config_entry(hass)
-
-    print(hass.states)
     entity_state = hass.states.get(
         get_entity_id(hass, *TEST_EDDI_SENSOR_TEMP_1_ENTITY_ID)
     )
@@ -93,12 +86,10 @@ async def test_eddi_temp_sensor(hass: HomeAssistant) -> None:
     assert entity_state.state == "49"
 
 
+@pytest.mark.usefixtures("init_integration")
 async def test_eddi_temp_sensor_2(hass: HomeAssistant) -> None:
-    """Verify device information includes expected details."""
+    """The Eddi shows tank 2 temperature from tp2."""
 
-    await setup_mock_myenergi_config_entry(hass)
-
-    print(hass.states)
     entity_state = hass.states.get(
         get_entity_id(hass, *TEST_EDDI_SENSOR_TEMP_2_ENTITY_ID)
     )

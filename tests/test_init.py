@@ -14,7 +14,7 @@ from . import create_mock_myenergi_config_entry
 # Setup, reload and unload are driven through the config entries manager so the
 # entry transitions through the states (SETUP_IN_PROGRESS -> LOADED) that
 # DataUpdateCoordinator.async_config_entry_first_refresh now requires.
-async def test_setup_unload_and_reload_entry(hass, bypass_get_data):
+async def test_setup_unload_and_reload_entry(hass, mock_myenergi):
     """Test entry setup, reload and unload."""
     config_entry = create_mock_myenergi_config_entry(hass)
 

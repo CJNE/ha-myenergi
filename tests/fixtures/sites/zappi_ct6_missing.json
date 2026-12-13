@@ -1,0 +1,90 @@
+{
+  "keys": {
+    "H10000000": [
+      {
+        "key": "Z10000221",
+        "val": "Test Zappi 1"
+      },
+      {
+        "key": "siteName",
+        "val": "Test Site"
+      }
+    ]
+  },
+  "devices": [
+    {
+      "eddi": []
+    },
+    {
+      "harvi": []
+    },
+    {
+      "libbi": []
+    },
+    {
+      "zappi": [
+        {
+          "deviceClass": "ZAPPI",
+          "sno": 10000221,
+          "dat": "03-08-2026",
+          "tim": "18:19:52",
+          "ectp1": 0,
+          "ectp2": 0,
+          "ectp3": 0,
+          "ectt1": "Internal Load",
+          "ectt2": "Internal Load",
+          "ectt3": "Internal Load",
+          "bsm": 0,
+          "bst": 0,
+          "dst": 1,
+          "div": 0,
+          "frq": 49.96,
+          "gen": 0,
+          "grd": 1169,
+          "pha": 1,
+          "pri": 1,
+          "sta": 1,
+          "tz": 3,
+          "vol": 2354,
+          "che": 47.55,
+          "isVHubEnabled": true,
+          "bss": 0,
+          "lck": 31,
+          "pst": "B1",
+          "zmo": 4,
+          "pwm": 2593,
+          "zs": 13570,
+          "rac": 6,
+          "rrac": -1,
+          "zsh": 53,
+          "zsl": 2,
+          "ectp4": -101,
+          "ectp5": -73,
+          "ectt4": "Grid",
+          "ectt5": "Grid",
+          "ectt6": "None",
+          "beingTamperedWith": false,
+          "batteryDischargeEnabled": false,
+          "g100LockoutState": "NONE",
+          "phaseSetting": "THREE_PHASE",
+          "wifiLink": false,
+          "ethernetLink": true,
+          "ocppEnabled": false,
+          "mgl": 78,
+          "sbh": 17,
+          "sbk": 5,
+          "sbm": 0,
+          "fwv": "3562S5.794",
+          "cmt": 254,
+          "newAppAvailable": false,
+          "newBootloaderAvailable": false,
+          "productCode": "3562"
+        }
+      ]
+    },
+    {
+      "asn": "s18.myenergi.net",
+      "fwv": "3401S5.007"
+    }
+  ]
+}
