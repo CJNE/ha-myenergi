@@ -92,14 +92,15 @@ jobs:
       - name: Check out code
         uses: "actions/checkout@v6"
 
-      - name: Set up Python 3.12
+      - name: Set up Python 3.13
         uses: "actions/setup-python@v6.2.0"
         with:
-          python-version: "3.12"
+          python-version: "3.13"
 
       - name: Install requirements
-        # 0.13.190 is Home Assistant 2024.12.0. josepy 2 removed an API that
-        # this Home Assistant release still imports.
+        # 0.13.190 is Home Assistant 2024.12.0, which runs on Python 3.12 and
+        # 3.13 but not 3.14; 3.13 is the newest it supports. josepy 2 removed
+        # an API that this Home Assistant release still imports.
         run: |
           pip install --constraint=.github/workflows/constraints.txt pip
           pip install "pytest-homeassistant-custom-component==0.13.190" "pymyenergi==0.2.3" "josepy<2"
