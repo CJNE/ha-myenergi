@@ -3,7 +3,8 @@
   "name": "myenergi",
   "categories": [
     "energy.ev_charging",
-    "energy.solar_batteries"
+    "energy.solar_batteries",
+    "climate.water_heaters"
   ],
   "codeowners": [
     "@cjne",
