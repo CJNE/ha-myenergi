@@ -1,0 +1,155 @@
+# CLAUDE.md
+
+Guidance for AI assistants (and humans) working on this repository.
+
+## What this is
+
+`myenergi` is a Home Assistant custom integration (installed through HACS) for
+myenergi devices: Zappi, Eddi, Harvi and Libbi. It polls the myenergi cloud
+through the [`pymyenergi`](https://github.com/CJNE/pymyenergi) library and
+exposes sensors, selects, numbers, switches, binary sensors and services.
+
+The maintainer relies on AI to write and test changes and does not review code
+line by line. That makes the rules below the safety net. Follow them every time.
+
+## Priorities, in order
+
+1. **Don't break existing installs.** Users' entities, automations and
+   dashboards must keep working after an update.
+2. **Simple, readable code.** Prefer the obvious solution. No clever
+   abstractions, no speculative features, no unrelated refactors.
+3. **Tests prove every change.** A change without a test is not done.
+
+## Layout
+
+```
+custom_components/myenergi/   integration code
+  __init__.py                 setup, unload, DataUpdateCoordinator
+  config_flow.py              UI setup and options
+  entity.py                   shared base entity classes
+  sensor.py, select.py, ...   one file per platform
+  services.yaml               service definitions (validated by Hassfest)
+  translations/*.json         UI strings (en.json is the source)
+tests/                        pytest suite (pytest-homeassistant-custom-component)
+  __init__.py                 helpers: setup_mock_myenergi_config_entry, get_entity_id
+  conftest.py                 fixtures that mock pymyenergi
+  fixtures/*.json             recorded API responses
+```
+
+## Commands
+
+The test pins in `requirements_test.txt` need **Python 3.14**.
+
+```bash
+python3.14 -m venv .venv && . .venv/bin/activate
+pip install -r requirements_test.txt
+pytest tests/                                  # full suite + coverage gate (90%)
+pytest tests/test_sensor.py -k power --no-cov  # one test while iterating
+ruff check --fix custom_components/myenergi tests
+ruff format custom_components/myenergi tests
+```
+
+Before every push: the full test suite passes, and `ruff check` and
+`ruff format --check` are clean. CI runs the same, plus Hassfest and HACS
+validation.
+
+## Test-driven development (required)
+
+For every bug fix or feature:
+
+1. **Reproduce first.** Write a test that shows the bug or the missing
+   behaviour. Run it and confirm it **fails for the right reason**.
+2. **Fix.** Make the smallest change that makes the test pass.
+3. **Run the whole suite** and the linters.
+4. **Check coverage** didn't drop for the files you touched.
+
+Test guidelines:
+
+- Test behaviour through Home Assistant (set up the entry, read states, call
+  services), not private helpers.
+- Mock at the `pymyenergi` boundary (see `conftest.py`). Never call the real
+  myenergi API in tests.
+- Find entities with `get_entity_id(hass, domain, unique_id)`, not a
+  hard-coded entity_id. Home Assistant changes how it builds new entity_ids.
+- For API payload bugs, add or extend a JSON fixture in `tests/fixtures/` that
+  mirrors what the user reported (strip serials, emails and other personal data).
+- One test per behaviour, with a docstring that says what it proves.
+
+## Home Assistant rules
+
+- **Never change an entity's `unique_id`.** It links users' history,
+  customisations and automations. If one must change, add a registry migration
+  and a test for it.
+- Don't rename or remove entities, services, or service fields without a
+  migration or deprecation path, and say so in the PR.
+- Use the `DataUpdateCoordinator`; entities read from coordinator data and
+  don't do their own I/O.
+- No blocking I/O in the event loop. Sync library calls go through
+  `hass.async_add_executor_job`.
+- Setup failures raise `ConfigEntryNotReady` (temporary) or
+  `ConfigEntryAuthFailed` (bad credentials) so HA retries or asks to re-auth.
+  Update failures raise `UpdateFailed`.
+- Every network call needs a timeout.
+- Set `device_class`, `state_class` and units that agree with each other;
+  Home Assistant logs warnings and breaks statistics otherwise.
+- UI strings live in `translations/en.json`. Strings may not contain URLs; pass
+  them as `description_placeholders`. Update other languages only when you can
+  translate reliably; otherwise leave the English key out of them.
+- `services.yaml` must pass Hassfest: entity targets only, no device filters.
+- Follow the [Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/)
+  and the [contributor docs](https://contributors.home-assistant.io/core/). Check the
+  current docs when unsure: HA changes often. The site index for agents is at
+  <https://contributors.home-assistant.io/llms.txt>.
+
+## AI skills and policy
+
+- Always load `ha-integration-knowledge` (Home Assistant core's own reference,
+  copied unchanged) and `github-workflow` before starting work. The other
+  skills in `.claude/skills/` (see its `README.md`) load when a task matches.
+- Those skills are written for HA core. Where they differ from this
+  repository, this file wins:
+  - Tests here look up entities with `get_entity_id`, because entity names
+    still use the legacy naming. Core allows hard-coded entity_ids.
+  - This integration has a user-set scan interval and config-flow error keys
+    (`auth`, `connection`) that predate core's rules (no polling option;
+    `invalid_auth`, `cannot_connect`, `unknown`). Don't change them without a
+    migration and the maintainer's decision, as users depend on them.
+- Follow the Home Assistant [AI policy](https://contributors.home-assistant.io/start/ai-policy/)
+  and [AI tools guide](https://contributors.home-assistant.io/start/ai-tools/):
+  a person reviews every change and every post before it goes out, and must be
+  able to explain it. Before committing, read your own diff and remove
+  unrequested changes, narrating comments and code you can't explain.
+- `AGENTS.md` links to this file so other AI tools read the same rules.
+
+## pymyenergi (the API library)
+
+Many bugs live in `pymyenergi`, not here. When the root cause is in the
+library:
+
+1. Reproduce it with a test in this repo against a fixture, if possible.
+2. Fix it in a fork of `CJNE/pymyenergi` with its own test, and open a PR
+   upstream.
+3. Until a release is out, don't point `manifest.json` at a fork. Either work
+   around it here (small, commented, with a test and a link to the upstream PR)
+   or wait for the release.
+4. When bumping `pymyenergi`, update the pin in **both** `manifest.json` and
+   `requirements_test.txt`, and read its changelog for behaviour changes.
+
+## Pull requests
+
+- One concern per PR; keep diffs small. Never combine an issue fix, CI or
+  GitHub Actions changes, and skill or AI-guidance changes in one PR. See the
+  `github-workflow` skill.
+- Title: imperative, plain English (`Fix Zappi lock flags being read one bit out`).
+- Body: what users saw, the cause, the fix, how it's tested, and `Fixes #123`.
+- Flag anything user-visible (new/renamed entities, changed states, breaking
+  changes) at the top of the PR description.
+- Never skip, delete or loosen a test to get CI green.
+
+## Working with the maintainer
+
+- Explain choices in plain language; the maintainer decides direction.
+- When an issue has more than one reasonable fix, present the options with
+  trade-offs and a recommendation before implementing.
+- Never post comments, close issues or merge on GitHub without explicit
+  approval. Draft the text and ask.

@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Before any work in this repository, load the ha-integration-knowledge and github-workflow skills and follow CLAUDE.md.'"
+          }
+        ]
+      }
+    ]
+  }
+}
