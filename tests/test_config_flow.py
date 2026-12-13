@@ -36,9 +36,9 @@ def bypass_setup_fixture():
 
 
 # Here we simiulate a successful config flow from the backend.
-# Note that we use the `bypass_get_data` fixture here because
+# Note that we use the `mock_myenergi` fixture here because
 # we want the config flow validation to succeed during the test.
-async def test_successful_config_flow(hass, bypass_get_data):
+async def test_successful_config_flow(hass, mock_myenergi):
     """Test a successful config flow."""
     # Initialize a config flow
     result = await hass.config_entries.flow.async_init(
@@ -67,7 +67,7 @@ async def test_successful_config_flow(hass, bypass_get_data):
 
 
 # In this case, we want to simulate a failure during the config flow.
-# We use the `error_on_get_data` mock instead of `bypass_get_data`
+# We use the `error_on_get_data` mock instead of `mock_myenergi`
 # (note the function parameters) to raise an Exception during
 # validation of the input config.
 async def test_failed_config_flow(hass, error_on_get_data):
@@ -89,7 +89,7 @@ async def test_failed_config_flow(hass, error_on_get_data):
 
 
 # In this case, we want to simulate a failure during the config flow.
-# We use the `error_on_get_data` mock instead of `bypass_get_data`
+# We use the `error_on_get_data` mock instead of `mock_myenergi`
 # (note the function parameters) to raise an Exception during
 # validation of the input config.
 async def test_failed_auth_config_flow(hass, auth_error_on_get_data):
@@ -111,7 +111,7 @@ async def test_failed_auth_config_flow(hass, auth_error_on_get_data):
 
 
 # In this case, we want to simulate a failure during the config flow.
-# We use the `error_on_get_data` mock instead of `bypass_get_data`
+# We use the `error_on_get_data` mock instead of `mock_myenergi`
 # (note the function parameters) to raise an Exception during
 # validation of the input config.
 async def test_failed_timeout_config_flow(hass, timeout_error_on_get_data):

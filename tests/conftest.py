@@ -4,9 +4,12 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
 
+from . import create_mock_myenergi_config_entry
 from . import load_fixture_json
 
 
@@ -31,15 +34,23 @@ def skip_notifications_fixture():
         yield
 
 
-# This fixture, when used, will result in calls to async_get_data to return None. To have the call
-# return a value, we would add the `return_value=<VALUE_TO_RETURN>` parameter to the patch call.
-@pytest.fixture(name="bypass_get_data")
-def bypass_get_data_fixture():
-    """Mock data from client.fetch_data()"""
+@pytest.fixture
+def site() -> str:
+    """Return the recorded API response that the mocked myenergi cloud sends.
+
+    Names are files in tests/fixtures/, without .json. Pick another one with
+    @pytest.mark.parametrize("site", ["sites/two_of_each"]).
+    """
+    return "client"
+
+
+@pytest.fixture
+def mock_myenergi(site: str):
+    """Make pymyenergi return a recorded site instead of calling the cloud."""
     with (
         patch(
             "pymyenergi.client.MyenergiClient.fetch_data",
-            return_value=load_fixture_json("client"),
+            return_value=load_fixture_json(site),
         ),
         patch(
             "pymyenergi.zappi.Zappi.fetch_history_data",
@@ -51,6 +62,22 @@ def bypass_get_data_fixture():
         ),
     ):
         yield
+
+
+@pytest.fixture
+def mock_config_entry(hass: HomeAssistant) -> ConfigEntry:
+    """Return a myenergi config entry added to Home Assistant."""
+    return create_mock_myenergi_config_entry(hass)
+
+
+@pytest.fixture
+async def init_integration(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> ConfigEntry:
+    """Set up the integration with the mocked myenergi cloud."""
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    return mock_config_entry
 
 
 # In this fixture, we are forcing calls to async_get_data to raise an Exception. This is useful

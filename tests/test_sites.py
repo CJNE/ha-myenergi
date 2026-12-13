@@ -5,6 +5,7 @@ numbers replaced. tests/fixtures/sites/README.md says where each one comes from.
 """
 
 import pytest
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
@@ -15,8 +16,6 @@ from custom_components.myenergi import DOMAIN
 
 from . import get_entity_id
 from . import load_fixture_json
-from . import setup_mock_myenergi_config_entry
-from .const import MOCK_CONFIG
 
 SITES = [
     "two_of_each",
@@ -30,18 +29,18 @@ SITES = [
 def _serials(site: str) -> set[int]:
     """Return the serial numbers of all devices in a site fixture."""
     serials = set()
-    for group in load_fixture_json(f"sites/{site}")["devices"]:
+    for group in load_fixture_json(site)["devices"]:
         for kind in ("eddi", "zappi", "harvi", "libbi"):
             serials.update(device["sno"] for device in group.get(kind, []))
     return serials
 
 
-@pytest.mark.parametrize("site", SITES)
-async def test_site_sets_up_all_devices(hass: HomeAssistant, site: str) -> None:
+@pytest.mark.parametrize("site", [f"sites/{name}" for name in SITES])
+async def test_site_sets_up_all_devices(
+    hass: HomeAssistant, site: str, init_integration: ConfigEntry
+) -> None:
     """Every recorded site loads and shows every device with available entities."""
-    entry = await setup_mock_myenergi_config_entry(
-        hass, {**MOCK_CONFIG, "client_data": f"sites/{site}"}
-    )
+    entry = init_integration
 
     assert entry.state is ConfigEntryState.LOADED
 
@@ -60,6 +59,8 @@ async def test_site_sets_up_all_devices(hass: HomeAssistant, site: str) -> None:
         assert state.state != STATE_UNAVAILABLE, f"{entity.entity_id} is unavailable"
 
 
+@pytest.mark.parametrize("site", ["sites/two_of_each"])
+@pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
     ("unique_id", "expected"),
     [
@@ -71,15 +72,13 @@ async def test_two_of_each_zappis_show_their_own_mode(
     hass: HomeAssistant, unique_id: str, expected: str
 ) -> None:
     """Two Zappis on one site each show their own charge mode."""
-    await setup_mock_myenergi_config_entry(
-        hass, {**MOCK_CONFIG, "client_data": "sites/two_of_each"}
-    )
-
     state = hass.states.get(get_entity_id(hass, "select", unique_id))
 
     assert state.state == expected
 
 
+@pytest.mark.parametrize("site", ["sites/two_of_each"])
+@pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
     ("unique_id", "expected"),
     [
@@ -91,10 +90,6 @@ async def test_two_of_each_eddi_tank_temperatures(
     hass: HomeAssistant, unique_id: str, expected: str
 ) -> None:
     """The second Eddi shows its own tank temperatures."""
-    await setup_mock_myenergi_config_entry(
-        hass, {**MOCK_CONFIG, "client_data": "sites/two_of_each"}
-    )
-
     state = hass.states.get(get_entity_id(hass, "sensor", unique_id))
 
     assert state.state == expected

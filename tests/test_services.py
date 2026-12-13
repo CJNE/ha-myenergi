@@ -1,21 +1,20 @@
-"""Test myenergi sensor."""
+"""Test myenergi actions."""
 
 from unittest.mock import MagicMock
 
+import pytest
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 
 from . import get_entity_id
-from . import setup_mock_myenergi_config_entry
 
 TEST_ZAPPI_SELECT_CHARGE_MODE = ("select", "77889900ab-16042300-charge_mode")
 TEST_EDDI_SELECT_OP_MODE = ("select", "77889900ab-10088800-operating_mode")
 
 
+@pytest.mark.usefixtures("init_integration")
 async def test_boost(hass: HomeAssistant, mock_zappi_start_boost: MagicMock) -> None:
-    """Verify device information includes expected details."""
-
-    await setup_mock_myenergi_config_entry(hass)
+    """The boost action starts a Zappi boost for the given kWh."""
 
     assert mock_zappi_start_boost.call_count == 0
     await hass.services.async_call(
@@ -32,12 +31,11 @@ async def test_boost(hass: HomeAssistant, mock_zappi_start_boost: MagicMock) -> 
     mock_zappi_start_boost.assert_called_with(44.0)
 
 
+@pytest.mark.usefixtures("init_integration")
 async def test_smart_boost(
     hass: HomeAssistant, mock_zappi_start_smart_boost: MagicMock
 ) -> None:
-    """Verify device information includes expected details."""
-
-    await setup_mock_myenergi_config_entry(hass)
+    """The smart boost action sends the kWh and the finish time as HHMM."""
 
     assert mock_zappi_start_smart_boost.call_count == 0
     await hass.services.async_call(
@@ -55,12 +53,11 @@ async def test_smart_boost(
     mock_zappi_start_smart_boost.assert_called_with(11.0, "1213")
 
 
+@pytest.mark.usefixtures("init_integration")
 async def test_eddi_boost(
     hass: HomeAssistant, mock_eddi_manual_boost: MagicMock
 ) -> None:
-    """Verify device information includes expected details."""
-
-    await setup_mock_myenergi_config_entry(hass)
+    """The Eddi boost action boosts the chosen heater for the given minutes."""
 
     assert mock_eddi_manual_boost.call_count == 0
     await hass.services.async_call(
@@ -78,12 +75,11 @@ async def test_eddi_boost(
     mock_eddi_manual_boost.assert_called_with("Heater 1", 44.0)
 
 
+@pytest.mark.usefixtures("init_integration")
 async def test_stop_boost(
     hass: HomeAssistant, mock_zappi_stop_boost: MagicMock
 ) -> None:
-    """Verify device information includes expected details."""
-
-    await setup_mock_myenergi_config_entry(hass)
+    """The stop boost action stops the Zappi boost."""
 
     assert mock_zappi_stop_boost.call_count == 0
     await hass.services.async_call(
@@ -98,10 +94,9 @@ async def test_stop_boost(
     assert mock_zappi_stop_boost.call_count == 1
 
 
+@pytest.mark.usefixtures("init_integration")
 async def test_unlock(hass: HomeAssistant, mock_zappi_unlock: MagicMock) -> None:
-    """Verify device information includes expected details."""
-
-    await setup_mock_myenergi_config_entry(hass)
+    """The unlock action unlocks the Zappi."""
 
     assert mock_zappi_unlock.call_count == 0
     await hass.services.async_call(
