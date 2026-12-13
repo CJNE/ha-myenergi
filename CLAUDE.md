@@ -161,6 +161,10 @@ unrequested changes, narrating comments and code you can't explain.
   with a merge commit (not squash).
 - Never push to `main` of either repository, force-push someone else's branch,
   or post, close or merge on GitHub without the maintainer's approval.
+- `.claude/settings.json` enforces this: it blocks force-pushes and pushes to
+  `main`, and asks before `gh` commands that write to GitHub. Update a branch
+  by merging, not force-pushing. Sync the fork's `main` with GitHub's
+  "Sync fork" button.
 
 ## pymyenergi (the API library)
 
