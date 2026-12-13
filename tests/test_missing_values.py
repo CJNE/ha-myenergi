@@ -20,6 +20,8 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.myenergi import DOMAIN
+
 from . import load_fixture_json
 
 
@@ -34,12 +36,19 @@ def unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
 
 
 def problems(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
-    """Return warnings and errors logged by the integration or pymyenergi."""
+    """Return errors from anywhere, and warnings from the integration or pymyenergi.
+
+    Errors from Home Assistant itself count, because that is where an entity that
+    raises while writing its state ends up.
+    """
     return [
         record
         for record in caplog.records
-        if record.levelno >= logging.WARNING
-        and record.name.startswith(("custom_components.myenergi", "pymyenergi"))
+        if record.levelno >= logging.ERROR
+        or (
+            record.levelno >= logging.WARNING
+            and record.name.startswith(("custom_components.myenergi", "pymyenergi"))
+        )
     ]
 
 
@@ -137,4 +146,62 @@ async def test_zappi_without_charge_session(
 
     await set_up(hass, mock_config_entry, data)
 
+    assert problems(caplog) == []
+
+
+async def _poll_changed_site(
+    hass: HomeAssistant, entry: ConfigEntry, data: dict
+) -> None:
+    """Make the cloud send changed data, then run the next poll."""
+    with (
+        patch("pymyenergi.client.MyenergiClient.fetch_data", return_value=data),
+        patch(
+            "pymyenergi.zappi.Zappi.fetch_history_data",
+            return_value=load_fixture_json("history_zappi"),
+        ),
+        patch(
+            "pymyenergi.eddi.Eddi.fetch_history_data",
+            return_value=load_fixture_json("history_eddi"),
+        ),
+    ):
+        await hass.data[DOMAIN][entry.entry_id].async_refresh()
+        await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize(
+    ("serial", "before", "after"),
+    [
+        (10000021, "Grid", "None"),  # a clamp is taken out of use
+        (10000321, "None", "Grid"),  # a clamp is put to use
+    ],
+)
+@pytest.mark.parametrize("site", ["sites/two_of_each"])
+async def test_clamp_role_changes_while_running(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    init_integration: ConfigEntry,
+    serial: int,
+    before: str,
+    after: str,
+) -> None:
+    """Changing a clamp's role in the app causes no errors before a restart.
+
+    Sensors are created at setup, so a clamp that was put to use only gets its
+    sensor after a restart. That is accepted. The poll must still succeed and
+    log nothing.
+    """
+    data = copy.deepcopy(load_fixture_json("sites/two_of_each"))
+    zappi = device(data, "zappi", serial)
+    assert zappi["ectt4"] == before
+    zappi["ectt4"] = after
+
+    await _poll_changed_site(hass, init_integration, data)
+
+    coordinator = hass.data[DOMAIN][init_integration.entry_id]
+    polled = next(
+        d for d in coordinator.client.get_devices_sync() if d.serial_number == serial
+    )
+    assert polled.ct4.name == after  # the changed data reached the integration
+    assert init_integration.state is ConfigEntryState.LOADED
+    assert coordinator.last_update_success
     assert problems(caplog) == []
