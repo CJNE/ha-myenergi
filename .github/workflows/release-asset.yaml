@@ -1,0 +1,44 @@
+name: Release asset
+
+# Attaches myenergi.zip to each published release, because hacs.json sets
+# zip_release. Same pattern as frenck/spook and gjohansson-ST's integrations.
+# If this run fails, fix the cause and use "Re-run jobs" on the failed run.
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  zip:
+    name: Attach myenergi.zip to the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # upload the release asset
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set the manifest version to the release tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="${RELEASE_TAG#v}"
+          manifest=custom_components/myenergi/manifest.json
+          jq --arg v "$version" '.version = $v' "$manifest" > manifest.tmp
+          mv manifest.tmp "$manifest"
+
+      - name: Build the ZIP
+        run: |
+          cd custom_components/myenergi
+          zip -r "$GITHUB_WORKSPACE/myenergi.zip" . -x '*__pycache__*' '*.pyc'
+
+      - name: Attach the ZIP to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" myenergi.zip --clobber --repo "$GITHUB_REPOSITORY"
