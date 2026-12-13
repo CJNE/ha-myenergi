@@ -3,16 +3,26 @@
 Claude Code loads these automatically when a task matches; you can also ask for
 one by name (for example `/ha-review`).
 
-## Our own skills
+This project writes no skills of its own; it reuses two sets.
 
-| Skill | Use it to |
+## Community haci plugins (installed, not copied)
+
+[ha-custom-integration-skills](https://github.com/jpawlowski/ha-custom-integration-skills)
+(MIT) is a set of skills for Home Assistant custom integrations. It is a
+community project, not affiliated with Home Assistant. `.claude/settings.json`
+registers it and enables these plugins, pinned to a release tag:
+
+| Plugin | Skills we use it for |
 | --- | --- |
-| `fix-issue` | Investigate and fix a GitHub issue, test first |
-| `review-pr` | Review a pull request and summarise it for the maintainer |
-| `github-workflow` | Fork and upstream, splitting work into PRs, GitHub safety rules |
+| `haci-review` | `haci-change-review`: review a branch before pushing |
+| `haci-quality` | `haci-testing`, `haci-breaking-changes`, `haci-modern-apis`, `haci-quality-review` |
+| `haci-build` | Entities, actions, config flow, translations, coordinator and diagnostics |
+| `haci-triage` | `haci-issue-triage`: work through issues one at a time. Never `haci-issues` (autonomous) |
 
-`.claude/settings.json` reminds Claude Code at the start of every session to
-load `ha-integration-knowledge` and `github-workflow`.
+To update, check the release notes, then change the `ref` in
+`.claude/settings.json` in a PR of its own. `.claude/settings.json` also
+reminds Claude Code to load `ha-integration-knowledge` at the start of every
+session.
 
 ## Home Assistant core skills (copied unchanged)
 
@@ -43,5 +53,6 @@ To refresh them, download the files again from the `dev` branch of core and
 update the date above.
 
 Not copied: `ha-pr-reviewer`, `ha-pr-comment-audit`, `ha-merge-queue` and
-`bump-dependency` depend on core-only scripts and workflows. `review-pr` and the
-pymyenergi section of `CLAUDE.md` cover those tasks here.
+`bump-dependency` depend on core-only scripts and workflows. `ha-review`,
+`haci-change-review` and the pymyenergi section of `CLAUDE.md` cover those
+tasks here.

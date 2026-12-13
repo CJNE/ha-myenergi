@@ -103,23 +103,64 @@ Test guidelines:
 
 ## AI skills and policy
 
-- Always load `ha-integration-knowledge` (Home Assistant core's own reference,
-  copied unchanged) and `github-workflow` before starting work. The other
-  skills in `.claude/skills/` (see its `README.md`) load when a task matches.
-- Those skills are written for HA core. Where they differ from this
-  repository, this file wins:
-  - Tests here look up entities with `get_entity_id`, because entity names
-    still use the legacy naming. Core allows hard-coded entity_ids.
-  - This integration has a user-set scan interval and config-flow error keys
-    (`auth`, `connection`) that predate core's rules (no polling option;
-    `invalid_auth`, `cannot_connect`, `unknown`). Don't change them without a
-    migration and the maintainer's decision, as users depend on them.
-- Follow the Home Assistant [AI policy](https://contributors.home-assistant.io/start/ai-policy/)
-  and [AI tools guide](https://contributors.home-assistant.io/start/ai-tools/):
-  a person reviews every change and every post before it goes out, and must be
-  able to explain it. Before committing, read your own diff and remove
-  unrequested changes, narrating comments and code you can't explain.
-- `AGENTS.md` links to this file so other AI tools read the same rules.
+We reuse existing skills instead of writing our own. Two sets are used, in this
+order of precedence: this file, then Home Assistant core's skills, then the
+community haci skills.
+
+1. **Home Assistant core skills** in `.claude/skills/` (copied unchanged; see
+   its `README.md`). Always load `ha-integration-knowledge` before starting
+   work. `ha-review` reviews a diff or PR; `ha-quality-scale-verify` checks a
+   quality scale rule.
+2. **[haci](https://github.com/jpawlowski/ha-custom-integration-skills) plugins**
+   for custom integrations, enabled in `.claude/settings.json` and pinned to a
+   release tag. Use `haci-change-review` before every push,
+   `haci-issue-triage` to work through issues, `haci-testing` and
+   `haci-breaking-changes` while changing code.
+
+Where these skills differ from this repository, this file wins:
+
+- **Treat this integration as stable.** Its version is below 1.0.0, but it has
+  many users. Apply haci's post-1.0 breaking-change rules: warn, migrate or
+  deprecate, never break silently.
+- **Never run `haci-issues`** (the fully autonomous mode). The HA AI policy does
+  not allow autonomous agents. `haci-issue-triage` labels and comments on
+  issues: ask the maintainer before any write to GitHub.
+- Tests here look up entities with `get_entity_id`, because entity names still
+  use the legacy naming. Core allows hard-coded entity_ids.
+- This integration has a user-set scan interval and config-flow error keys
+  (`auth`, `connection`) that predate core's rules (no polling option;
+  `invalid_auth`, `cannot_connect`, `unknown`). Don't change them without a
+  migration and the maintainer's decision, as users depend on them.
+
+Facts the skills ask for:
+
+- Class prefix: `Myenergi`. Virtualenv: `.venv`. Target quality tier: Silver.
+- Critical files: `config_flow.py`, `diagnostics.py`, `manifest.json`,
+  `services.yaml`, and anything that sets a `unique_id`.
+- Language files: agents change `translations/en.json` only, unless they can
+  translate reliably.
+
+Follow the Home Assistant [AI policy](https://contributors.home-assistant.io/start/ai-policy/)
+and [AI tools guide](https://contributors.home-assistant.io/start/ai-tools/):
+a person reviews every change and every post before it goes out, and must be
+able to explain it. Before committing, read your own diff and remove
+unrequested changes, narrating comments and code you can't explain.
+`AGENTS.md` links to this file so other AI tools read the same rules.
+
+## GitHub workflow
+
+- **CJNE/ha-myenergi** (upstream) is the real project: users install from it
+  through HACS, and the maintainer merges there. **AJediIAm/ha-myenergi** (the
+  fork) is the workspace AI tools push to.
+- Start every branch from the latest upstream `main`
+  (`git fetch upstream main && git checkout -b <branch> upstream/main`); the
+  fork's `main` may be behind. Push to the fork and give the maintainer the
+  compare link:
+  `https://github.com/CJNE/ha-myenergi/compare/main...AJediIAm:ha-myenergi:<branch>?expand=1`
+- When PRs depend on each other, say so in the PR body and merge them in order
+  with a merge commit (not squash).
+- Never push to `main` of either repository, force-push someone else's branch,
+  or post, close or merge on GitHub without the maintainer's approval.
 
 ## pymyenergi (the API library)
 
@@ -138,8 +179,8 @@ library:
 ## Pull requests
 
 - One concern per PR; keep diffs small. Never combine an issue fix, CI or
-  GitHub Actions changes, and skill or AI-guidance changes in one PR. See the
-  `github-workflow` skill.
+  GitHub Actions changes, tooling, dependency bumps, and skill or AI-guidance
+  changes in one PR.
 - Title: imperative, plain English (`Fix Zappi lock flags being read one bit out`).
 - Body: what users saw, the cause, the fix, how it's tested, and `Fixes #123`.
 - Flag anything user-visible (new/renamed entities, changed states, breaking
@@ -153,3 +194,5 @@ library:
   trade-offs and a recommendation before implementing.
 - Never post comments, close issues or merge on GitHub without explicit
   approval. Draft the text and ask.
+- When reviewing a PR for the maintainer, start with a plain verdict (merge,
+  merge after small fixes, or needs work), then what it changes for users.
