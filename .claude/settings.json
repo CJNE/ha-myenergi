@@ -1,0 +1,29 @@
+{
+  "extraKnownMarketplaces": {
+    "ha-custom-integration-skills": {
+      "source": {
+        "source": "github",
+        "repo": "jpawlowski/ha-custom-integration-skills",
+        "ref": "v1.1.0"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "haci-build@ha-custom-integration-skills": true,
+    "haci-quality@ha-custom-integration-skills": true,
+    "haci-review@ha-custom-integration-skills": true,
+    "haci-triage@ha-custom-integration-skills": true
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Before any work in this repository, load the ha-integration-knowledge skill and follow CLAUDE.md, including its GitHub workflow section.'"
+          }
+        ]
+      }
+    ]
+  }
+}

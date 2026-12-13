@@ -24,3 +24,5 @@ repos:
     rev: v3.1.0
     hooks:
       - id: prettier
+        # Skills copied from Home Assistant core stay unchanged.
+        exclude: ^\.claude/skills/ha-
