@@ -7,11 +7,12 @@ from homeassistant.components.number import SERVICE_SET_VALUE
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 
+from . import get_entity_id
 from . import setup_mock_myenergi_config_entry
 
-TEST_ZAPPI_NUMBER_GREEN_LEVEL = "number.myenergi_test_zappi_1_minimum_green_level"
-TEST_EDDI_NUMBER_HEATER_PRIORITY = "number.myenergi_test_eddi_1_heater_priority"
-TEST_EDDI_NUMBER_DEVICE_PRIORITY = "number.myenergi_test_eddi_1_device_priority"
+TEST_ZAPPI_NUMBER_GREEN_LEVEL = ("number", "77889900ab-16042300-minimum_green_level")
+TEST_EDDI_NUMBER_HEATER_PRIORITY = ("number", "77889900ab-10088800-heater_priority")
+TEST_EDDI_NUMBER_DEVICE_PRIORITY = ("number", "77889900ab-10088800-device_priority")
 
 
 async def test_number(hass: HomeAssistant, mock_zappi_set_green: MagicMock) -> None:
@@ -19,7 +20,7 @@ async def test_number(hass: HomeAssistant, mock_zappi_set_green: MagicMock) -> N
 
     await setup_mock_myenergi_config_entry(hass)
 
-    entity_state = hass.states.get(TEST_ZAPPI_NUMBER_GREEN_LEVEL)
+    entity_state = hass.states.get(get_entity_id(hass, *TEST_ZAPPI_NUMBER_GREEN_LEVEL))
     assert entity_state
     assert entity_state.state == "50"
     assert mock_zappi_set_green.call_count == 0
@@ -27,7 +28,7 @@ async def test_number(hass: HomeAssistant, mock_zappi_set_green: MagicMock) -> N
         NUMBER_DOMAIN,
         SERVICE_SET_VALUE,
         {
-            ATTR_ENTITY_ID: TEST_ZAPPI_NUMBER_GREEN_LEVEL,
+            ATTR_ENTITY_ID: get_entity_id(hass, *TEST_ZAPPI_NUMBER_GREEN_LEVEL),
             "value": "58",
         },
         blocking=False,
@@ -44,7 +45,9 @@ async def test_heater_priority(
 
     await setup_mock_myenergi_config_entry(hass)
 
-    entity_state = hass.states.get(TEST_EDDI_NUMBER_HEATER_PRIORITY)
+    entity_state = hass.states.get(
+        get_entity_id(hass, *TEST_EDDI_NUMBER_HEATER_PRIORITY)
+    )
     assert entity_state
     assert entity_state.state == "1"
     assert mock_eddi_heater.call_count == 0
@@ -52,7 +55,7 @@ async def test_heater_priority(
         NUMBER_DOMAIN,
         SERVICE_SET_VALUE,
         {
-            ATTR_ENTITY_ID: TEST_EDDI_NUMBER_HEATER_PRIORITY,
+            ATTR_ENTITY_ID: get_entity_id(hass, *TEST_EDDI_NUMBER_HEATER_PRIORITY),
             "value": "2",
         },
         blocking=False,
@@ -69,7 +72,9 @@ async def test_device_priority(
 
     await setup_mock_myenergi_config_entry(hass)
 
-    entity_state = hass.states.get(TEST_EDDI_NUMBER_DEVICE_PRIORITY)
+    entity_state = hass.states.get(
+        get_entity_id(hass, *TEST_EDDI_NUMBER_DEVICE_PRIORITY)
+    )
     assert entity_state
     assert entity_state.state == "2"
     assert mock_eddi_device.call_count == 0
@@ -77,7 +82,7 @@ async def test_device_priority(
         NUMBER_DOMAIN,
         SERVICE_SET_VALUE,
         {
-            ATTR_ENTITY_ID: TEST_EDDI_NUMBER_DEVICE_PRIORITY,
+            ATTR_ENTITY_ID: get_entity_id(hass, *TEST_EDDI_NUMBER_DEVICE_PRIORITY),
             "value": "3",
         },
         blocking=False,

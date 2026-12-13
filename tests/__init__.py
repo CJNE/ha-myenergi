@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.myenergi import DOMAIN
@@ -16,6 +17,18 @@ from custom_components.myenergi import DOMAIN
 from .const import MOCK_CONFIG
 
 TEST_CONFIG_ENTRY_ID = "77889900ab"
+
+
+def get_entity_id(hass: HomeAssistant, domain: str, unique_id: str) -> str:
+    """Return the entity_id registered for a myenergi unique_id.
+
+    Tests look entities up by unique_id, not by a hard-coded entity_id. The
+    unique_id is the stable contract with users; Home Assistant changes how it
+    builds new entity_ids between releases.
+    """
+    entity_id = er.async_get(hass).async_get_entity_id(domain, DOMAIN, unique_id)
+    assert entity_id, f"No {domain} entity with unique_id {unique_id}"
+    return entity_id
 
 
 def load_fixture_json(name):
