@@ -708,7 +708,7 @@ class MyenergiHubSensor(MyenergiHub, SensorEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return f"myenergi {self.coordinator.client.site_name} {self.meta['name']}"
+        return self.meta["name"]
 
     @property
     def state(self):
@@ -756,7 +756,7 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return f"myenergi {self.device.name} {self.meta['name']}"
+        return self.meta["name"]
 
     @property
     def state(self):
@@ -813,7 +813,7 @@ class MyenergiCTEnergySensor(MyenergiEntity, SensorEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return f"myenergi {self.device.name} {self.meta['name']}"
+        return self.meta["name"]
 
     @property
     def state(self):
@@ -868,7 +868,7 @@ class MyenergiCTPowerSensor(MyenergiEntity, SensorEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return f"myenergi {self.device.name} {self.meta['name']}"
+        return self.meta["name"]
 
     @property
     def state(self):

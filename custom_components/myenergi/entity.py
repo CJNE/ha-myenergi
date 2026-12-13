@@ -11,6 +11,8 @@ _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 
 class MyenergiEntity(CoordinatorEntity):
+    _attr_has_entity_name = True
+
     def __init__(self, coordinator, device, config_entry, meta=None):
         super().__init__(coordinator)
         self.device = device
@@ -98,6 +100,8 @@ class MyenergiEntity(CoordinatorEntity):
 
 
 class MyenergiHub(CoordinatorEntity):
+    _attr_has_entity_name = True
+
     def __init__(self, coordinator, config_entry, meta):
         super().__init__(coordinator)
         self.config_entry = config_entry

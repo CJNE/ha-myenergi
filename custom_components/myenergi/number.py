@@ -54,7 +54,7 @@ class HeaterPriorityNumber(MyenergiEntity, NumberEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return f"myenergi {self.device.name} Heater Priority"
+        return "Heater Priority"
 
     @property
     def native_value(self):
@@ -100,7 +100,7 @@ class DevicePriorityNumber(MyenergiEntity, NumberEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return f"myenergi {self.device.name} Device Priority"
+        return "Device Priority"
 
     @property
     def native_value(self):
@@ -149,7 +149,7 @@ class MinimumGreenLevelNumber(MyenergiEntity, NumberEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return f"myenergi {self.device.name} Minimum Green Level"
+        return "Minimum Green Level"
 
     @property
     def icon(self):
@@ -198,7 +198,7 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
     @property
     def name(self):
         """Return the name of the slider."""
-        return f"myenergi {self.device.name} Charge Target (%)"
+        return "Charge Target (%)"
 
     @property
     def native_value(self):
