@@ -8,15 +8,15 @@ repos:
       - id: trailing-whitespace
   - repo: local
     hooks:
-      - id: black
-        name: black
-        entry: black
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check --fix
         language: system
         types: [python]
         require_serial: true
-      - id: flake8
-        name: flake8
-        entry: flake8
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format
         language: system
         types: [python]
         require_serial: true
