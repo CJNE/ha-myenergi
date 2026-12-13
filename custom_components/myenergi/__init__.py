@@ -121,11 +121,15 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             await self.client.refresh()
             await self.client.refresh_history(utc_today, 24, "hour")
         except Exception as exception:
-            # Attach the message so the cause (cloud throttling, auth failure,
-            # connectivity) is visible in the HA log. Previously this was logged
-            # only at DEBUG and re-raised as a bare UpdateFailed(), leaving the
-            # coordinator's failure reason invisible at default log levels.
-            raise UpdateFailed(f"myenergi update failed: {exception}") from exception
+            # Name the cause (timeout, HTTP error, auth failure) in the HA log.
+            # pymyenergi raises its exceptions without a message, so fall back
+            # to their HTTP status text or the exception's type name.
+            reason = (
+                str(exception)
+                or getattr(exception, "message", "")
+                or type(exception).__name__
+            )
+            raise UpdateFailed(f"myenergi update failed: {reason}") from exception
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
