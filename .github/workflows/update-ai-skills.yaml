@@ -1,0 +1,90 @@
+name: Update AI skills
+
+# Once a month, refresh the Home Assistant core skills copied into .claude/skills/
+# and move the haci plugin pin in .claude/settings.json to its newest release.
+# Changes arrive as one pull request for the maintainer to review; nothing is
+# merged automatically. See .claude/skills/README.md.
+#
+# Needs "Allow GitHub Actions to create and approve pull requests" under
+# Settings > Actions > General.
+
+on:
+  schedule:
+    - cron: "0 6 1 * *" # 06:00 UTC on the 1st of each month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    name: Update AI skills
+    # The monthly run only happens upstream. Forks can still start it by hand
+    # to test changes to this workflow.
+    if: github.repository == 'CJNE/ha-myenergi' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+
+      - name: Copy Home Assistant core skills
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for dir in .claude/skills/ha-*/; do
+            name="$(basename "$dir")"
+            listing="$(gh api "repos/home-assistant/core/contents/.claude/skills/$name?ref=dev")"
+            if echo "$listing" | jq -e 'any(.[]; .type != "file")' > /dev/null; then
+              echo "::warning::$name has subfolders in Home Assistant core; copy them by hand."
+            fi
+            rm -rf "$dir"
+            mkdir -p "$dir"
+            echo "$listing" | jq -r '.[] | select(.type == "file") | [.name, .download_url] | @tsv' |
+              while IFS=$'\t' read -r file url; do
+                curl -fsSL "$url" -o "$dir/$file"
+              done
+          done
+          if [ -n "$(git status --porcelain -- '.claude/skills/ha-*')" ]; then
+            sed -i -E "s/^on [0-9]{4}-[0-9]{2}-[0-9]{2}, as recommended in$/on $(date -u +%F), as recommended in/" .claude/skills/README.md
+          fi
+
+      - name: Move the haci plugins to their newest release
+        id: haci
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          settings=.claude/settings.json
+          key=ha-custom-integration-skills
+          current="$(jq -r --arg k "$key" '.extraKnownMarketplaces[$k].source.ref' "$settings")"
+          latest="$(gh api "repos/jpawlowski/$key/tags?per_page=100" --jq '
+            [.[].name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))]
+            | sort_by(ltrimstr("v") | split(".") | map(tonumber)) | last')"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+          if [ -n "$latest" ] && [ "$latest" != "null" ] && [ "$latest" != "$current" ]; then
+            jq --arg k "$key" --arg t "$latest" '.extraKnownMarketplaces[$k].source.ref = $t' "$settings" > "$settings.new"
+            mv "$settings.new" "$settings"
+          fi
+
+      - name: Open or update the pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          branch: update-ai-skills
+          delete-branch: true
+          commit-message: Update AI skills
+          title: Update AI skills
+          body: |
+            Monthly refresh of the AI skills. No integration code changes.
+
+            - Home Assistant core skills in `.claude/skills/ha-*`: copied again from
+              the `dev` branch of [home-assistant/core](https://github.com/home-assistant/core/tree/dev/.claude/skills).
+            - haci plugins: `${{ steps.haci.outputs.current }}` → `${{ steps.haci.outputs.latest }}`
+              ([changes](https://github.com/jpawlowski/ha-custom-integration-skills/compare/${{ steps.haci.outputs.current }}...${{ steps.haci.outputs.latest }})).
+              No change when both are the same.
+
+            Before merging, check that nothing in the new skills conflicts with
+            `CLAUDE.md`, especially stability (no breaking changes) and the ban on
+            autonomous agents. A major haci release (`v2` and up) can change behaviour.
