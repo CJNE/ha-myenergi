@@ -30,7 +30,7 @@ custom_components/myenergi/   integration code
   sensor.py, select.py, ...   one file per platform
   services.yaml               service definitions (validated by Hassfest)
   translations/*.json         UI strings (en.json is the source)
-tests/                        pytest suite (pytest-homeassistant-custom-component)
+tests/                        pytest suite (pytest-homeassistant)
   __init__.py                 helpers: setup_mock_myenergi_config_entry, get_entity_id
   conftest.py                 fixtures that mock pymyenergi
   fixtures/*.json             recorded API responses

@@ -10,9 +10,16 @@ from unittest.mock import patch
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.myenergi import DOMAIN
+
+# Home Assistant ships its own test package, pytest-homeassistant, from
+# 2026.11. The CI job for the minimum supported Home Assistant still uses the
+# older community package, so fall back to it (same pattern as Powercalc).
+try:
+    from pytest_homeassistant.common import MockConfigEntry
+except ImportError:
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from .const import MOCK_CONFIG
 
