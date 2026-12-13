@@ -188,6 +188,7 @@ library:
   changes in one PR.
 - Title: imperative, plain English (`Fix Zappi lock flags being read one bit out`).
 - Body: what users saw, the cause, the fix, how it's tested, and `Fixes #123`.
+  Fill in every section of `.github/pull_request_template.md`.
 - Flag anything user-visible (new/renamed entities, changed states, breaking
   changes) at the top of the PR description.
 - Never skip, delete or loosen a test to get CI green.
