@@ -117,9 +117,9 @@ See the [myenergi support article](https://support.myenergi.com/hc/en-gb/article
 
 1. Go to `Settings` > `Devices & Services` > `+ Add Integration` button at bottom right 
 2. Search for `myenergi` and select it.
-3. Enter the Serial numer (`12345678`) and API key.
+3. Enter the serial number (`12345678`) and API key.
 
-Ther serial number and API key can both be found under Products at 
+The serial number and API key can both be found under Products at 
 [myenergi account page](https://myaccount.myenergi.com)
 
 ## Commonly used helpers and automations
