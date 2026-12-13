@@ -1,0 +1,140 @@
+"""Test sites where the cloud leaves a value out.
+
+The cloud does not always send every field: a clamp (CT) that is not set up,
+an Eddi with no temperature probe, a Zappi that has had no charge session.
+The integration must still set up, create only the entities that make sense,
+and log no warnings or errors.
+
+These tests only cover what works today. Known problems with missing values
+(#792 grid total, #813 sensor stays unavailable) are fixed in their own
+threads, which add their tests together with the fix.
+"""
+
+import copy
+import logging
+from unittest.mock import patch
+
+import pytest
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+
+from . import load_fixture_json
+
+
+def unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
+    """Return the unique_id of every entity of the config entry."""
+    return {
+        entity.unique_id
+        for entity in er.async_entries_for_config_entry(
+            er.async_get(hass), entry.entry_id
+        )
+    }
+
+
+def problems(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
+    """Return warnings and errors logged by the integration or pymyenergi."""
+    return [
+        record
+        for record in caplog.records
+        if record.levelno >= logging.WARNING
+        and record.name.startswith(("custom_components.myenergi", "pymyenergi"))
+    ]
+
+
+def device(data: list, kind: str, serial: int) -> dict:
+    """Return one device of a recorded site, so a test can change it."""
+    return next(
+        item
+        for group in data["devices"]
+        for key, devices in group.items()
+        if key == kind
+        for item in devices
+        if item["sno"] == serial
+    )
+
+
+async def set_up(hass, mock_config_entry, data) -> None:
+    """Set up the integration with a changed copy of a recorded site."""
+    with (
+        patch("pymyenergi.client.MyenergiClient.fetch_data", return_value=data),
+        patch(
+            "pymyenergi.zappi.Zappi.fetch_history_data",
+            return_value=load_fixture_json("history_zappi"),
+        ),
+        patch(
+            "pymyenergi.eddi.Eddi.fetch_history_data",
+            return_value=load_fixture_json("history_eddi"),
+        ),
+    ):
+        await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+
+
+@pytest.mark.parametrize("site", ["sites/zappi_ct6_missing"])
+async def test_zappi_without_ct6(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    init_integration: ConfigEntry,
+) -> None:
+    """A three-phase Zappi whose API leaves out clamp 6 (#786) sets up cleanly.
+
+    Clamps 4 and 5 get a power sensor, clamp 6 does not.
+    """
+    ids = unique_ids(hass, init_integration)
+    assert "77889900ab-10000221-ct4.power" in ids
+    assert "77889900ab-10000221-ct5.power" in ids
+    assert "77889900ab-10000221-ct6.power" not in ids
+    assert problems(caplog) == []
+
+
+@pytest.mark.parametrize("site", ["sites/two_of_each"])
+async def test_zappi_with_unused_ct4_to_ct6(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    init_integration: ConfigEntry,
+) -> None:
+    """Clamps 4 to 6 set to "None" get no sensors, and nothing is logged.
+
+    In two_of_each Zappi 2 has no clamps on 4 to 6 and Zappi 1 has three.
+    """
+    ids = unique_ids(hass, init_integration)
+    for clamp in (4, 5, 6):
+        assert f"77889900ab-10000021-ct{clamp}.power" in ids
+        assert f"77889900ab-10000321-ct{clamp}.power" not in ids
+    assert problems(caplog) == []
+
+
+async def test_eddi_without_temperature_probes(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    mock_config_entry: ConfigEntry,
+) -> None:
+    """An Eddi that sends no probe temperatures gets no temperature sensors."""
+    data = copy.deepcopy(load_fixture_json("sites/two_of_each"))
+    probes = device(data, "eddi", 10000002)
+    del probes["tp1"], probes["tp2"]
+
+    await set_up(hass, mock_config_entry, data)
+
+    ids = unique_ids(hass, mock_config_entry)
+    assert "77889900ab-10000002-temp_1" not in ids
+    assert "77889900ab-10000002-temp_2" not in ids
+    assert "77889900ab-10000001-temp_1" in ids  # the other Eddi still has them
+    assert problems(caplog) == []
+
+
+async def test_zappi_without_charge_session(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    mock_config_entry: ConfigEntry,
+) -> None:
+    """A Zappi that sends no session energy (`che`) still sets up without errors."""
+    data = copy.deepcopy(load_fixture_json("sites/two_of_each"))
+    del device(data, "zappi", 10000321)["che"]
+
+    await set_up(hass, mock_config_entry, data)
+
+    assert problems(caplog) == []
