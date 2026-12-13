@@ -1,0 +1,30 @@
+name: zizmor
+
+# Checks the GitHub Actions workflows for security problems, such as unpinned
+# actions, leaked credentials and code injection. Taken from the zizmor-action
+# README ("Usage without GitHub Advanced Security"), as used by Powercalc.
+# Settings are in .github/zizmor.yml.
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["**"]
+
+permissions: {}
+
+jobs:
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@v0.9.2
+        with:
+          advanced-security: false
