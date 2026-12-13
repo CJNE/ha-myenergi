@@ -1,2 +1,4 @@
 -r requirements_dev.txt
-pytest-homeassistant-custom-component
+# Pins Home Assistant and pytest to a matching, tested set. Dependabot bumps it.
+pytest-homeassistant-custom-component==0.13.375
+pymyenergi==0.2.3

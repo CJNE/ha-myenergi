@@ -8,11 +8,12 @@ from homeassistant.const import ATTR_OPTION
 from homeassistant.const import SERVICE_SELECT_OPTION
 from homeassistant.core import HomeAssistant
 
+from . import get_entity_id
 from . import setup_mock_myenergi_config_entry
 
-TEST_ZAPPI_SELECT_CHARGE_MODE = "select.myenergi_test_zappi_1_charge_mode"
-TEST_ZAPPI_SELECT_PHASE_SETTING = "select.myenergi_test_zappi_1_phase_setting"
-TEST_EDDI_SELECT_OP_MODE = "select.myenergi_test_eddi_1_operating_mode"
+TEST_ZAPPI_SELECT_CHARGE_MODE = ("select", "77889900ab-16042300-charge_mode")
+TEST_ZAPPI_SELECT_PHASE_SETTING = ("select", "77889900ab-16042300-phase_setting_select")
+TEST_EDDI_SELECT_OP_MODE = ("select", "77889900ab-10088800-operating_mode")
 
 
 async def test_zappi_select(
@@ -27,7 +28,7 @@ async def test_zappi_select(
         SELECT_DOMAIN,
         SERVICE_SELECT_OPTION,
         {
-            ATTR_ENTITY_ID: TEST_ZAPPI_SELECT_PHASE_SETTING,
+            ATTR_ENTITY_ID: get_entity_id(hass, *TEST_ZAPPI_SELECT_PHASE_SETTING),
             ATTR_OPTION: "1",
         },
         blocking=False,
@@ -49,7 +50,7 @@ async def test_zappi_phaseselect(
         SELECT_DOMAIN,
         SERVICE_SELECT_OPTION,
         {
-            ATTR_ENTITY_ID: TEST_ZAPPI_SELECT_CHARGE_MODE,
+            ATTR_ENTITY_ID: get_entity_id(hass, *TEST_ZAPPI_SELECT_CHARGE_MODE),
             ATTR_OPTION: "Eco+",
         },
         blocking=False,
@@ -71,7 +72,7 @@ async def test_eddi_select(
         SELECT_DOMAIN,
         SERVICE_SELECT_OPTION,
         {
-            ATTR_ENTITY_ID: TEST_EDDI_SELECT_OP_MODE,
+            ATTR_ENTITY_ID: get_entity_id(hass, *TEST_EDDI_SELECT_OP_MODE),
             ATTR_OPTION: "Stopped",
         },
         blocking=False,

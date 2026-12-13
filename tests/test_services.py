@@ -5,10 +5,11 @@ from unittest.mock import MagicMock
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 
+from . import get_entity_id
 from . import setup_mock_myenergi_config_entry
 
-TEST_ZAPPI_SELECT_CHARGE_MODE = "select.myenergi_test_zappi_1_charge_mode"
-TEST_EDDI_SELECT_OP_MODE = "select.myenergi_test_eddi_1_operating_mode"
+TEST_ZAPPI_SELECT_CHARGE_MODE = ("select", "77889900ab-16042300-charge_mode")
+TEST_EDDI_SELECT_OP_MODE = ("select", "77889900ab-10088800-operating_mode")
 
 
 async def test_boost(hass: HomeAssistant, mock_zappi_start_boost: MagicMock) -> None:
@@ -21,7 +22,7 @@ async def test_boost(hass: HomeAssistant, mock_zappi_start_boost: MagicMock) -> 
         "myenergi",
         "myenergi_boost",
         {
-            ATTR_ENTITY_ID: TEST_ZAPPI_SELECT_CHARGE_MODE,
+            ATTR_ENTITY_ID: get_entity_id(hass, *TEST_ZAPPI_SELECT_CHARGE_MODE),
             "amount": "44",
         },
         blocking=False,
@@ -43,7 +44,7 @@ async def test_smart_boost(
         "myenergi",
         "myenergi_smart_boost",
         {
-            ATTR_ENTITY_ID: TEST_ZAPPI_SELECT_CHARGE_MODE,
+            ATTR_ENTITY_ID: get_entity_id(hass, *TEST_ZAPPI_SELECT_CHARGE_MODE),
             "amount": "11",
             "when": "12:13:14",
         },
@@ -65,7 +66,11 @@ async def test_eddi_boost(
     await hass.services.async_call(
         "myenergi",
         "myenergi_eddi_boost",
-        {ATTR_ENTITY_ID: TEST_EDDI_SELECT_OP_MODE, "target": "Heater 1", "time": 44},
+        {
+            ATTR_ENTITY_ID: get_entity_id(hass, *TEST_EDDI_SELECT_OP_MODE),
+            "target": "Heater 1",
+            "time": 44,
+        },
         blocking=False,
     )
     await hass.async_block_till_done()
@@ -85,7 +90,7 @@ async def test_stop_boost(
         "myenergi",
         "myenergi_stop_boost",
         {
-            ATTR_ENTITY_ID: TEST_ZAPPI_SELECT_CHARGE_MODE,
+            ATTR_ENTITY_ID: get_entity_id(hass, *TEST_ZAPPI_SELECT_CHARGE_MODE),
         },
         blocking=False,
     )
@@ -103,7 +108,7 @@ async def test_unlock(hass: HomeAssistant, mock_zappi_unlock: MagicMock) -> None
         "myenergi",
         "myenergi_unlock",
         {
-            ATTR_ENTITY_ID: TEST_ZAPPI_SELECT_CHARGE_MODE,
+            ATTR_ENTITY_ID: get_entity_id(hass, *TEST_ZAPPI_SELECT_CHARGE_MODE),
         },
         blocking=False,
     )
