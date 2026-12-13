@@ -1,6 +1,6 @@
 name: Update AI skills
 
-# Once a week, refresh the Home Assistant core skills copied into .claude/skills/
+# Once a month, refresh the Home Assistant core skills copied into .claude/skills/
 # and move the haci plugin pin in .claude/settings.json to its newest release.
 # Changes arrive as one pull request for the maintainer to review; nothing is
 # merged automatically. See .claude/skills/README.md.
@@ -10,7 +10,7 @@ name: Update AI skills
 
 on:
   schedule:
-    - cron: "0 6 * * 1"
+    - cron: "0 6 1 * *" # 06:00 UTC on the 1st of each month
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,7 @@ permissions:
 jobs:
   update:
     name: Update AI skills
-    # The weekly run only happens upstream. Forks can still start it by hand
+    # The monthly run only happens upstream. Forks can still start it by hand
     # to test changes to this workflow.
     if: github.repository == 'CJNE/ha-myenergi' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -77,7 +77,7 @@ jobs:
           commit-message: Update AI skills
           title: Update AI skills
           body: |
-            Weekly refresh of the AI skills. No integration code changes.
+            Monthly refresh of the AI skills. No integration code changes.
 
             - Home Assistant core skills in `.claude/skills/ha-*`: copied again from
               the `dev` branch of [home-assistant/core](https://github.com/home-assistant/core/tree/dev/.claude/skills).
