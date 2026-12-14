@@ -1,13 +1,34 @@
 """MyenergiEntity class"""
 
 import logging
+from collections.abc import Awaitable
+from typing import Any
 
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from pymyenergi.exceptions import MyenergiException
+from pymyenergi.exceptions import TimeoutException
 
 from .const import DOMAIN
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
+
+
+async def send_command(command: Awaitable[Any]) -> Any:
+    """Send a command to the myenergi cloud; raise a readable error if it fails."""
+    try:
+        return await command
+    except TimeoutException as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="command_timeout"
+        ) from err
+    except MyenergiException as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="command_failed",
+            translation_placeholders={"reason": err.message or type(err).__name__},
+        ) from err
 
 
 class MyenergiEntity(CoordinatorEntity):
@@ -65,38 +86,38 @@ class MyenergiEntity(CoordinatorEntity):
     async def start_boost(self, amount: float) -> None:
         _LOGGER.debug("Start boost called, amount %s", amount)
         """Start boost"""
-        await self.device.start_boost(amount)
-        self.schedule_update_ha_state()
+        await send_command(self.device.start_boost(amount))
+        self.async_write_ha_state()
 
     async def start_eddi_boost(self, target: str, time: float) -> None:
         _LOGGER.debug("Start eddi boost called, time %s target %s", time, target)
         """Start eddi boost"""
-        await self.device.manual_boost(target, time)
-        self.schedule_update_ha_state()
+        await send_command(self.device.manual_boost(target, time))
+        self.async_write_ha_state()
 
     async def start_smart_boost(self, amount: float, when: str) -> None:
         _LOGGER.debug("Start smart boost called, amount %s when %s", amount, when)
         """Start boost"""
         when = when.replace(":", "")[:4]
-        await self.device.start_smart_boost(amount, when)
-        self.schedule_update_ha_state()
+        await send_command(self.device.start_smart_boost(amount, when))
+        self.async_write_ha_state()
 
     async def stop_boost(self) -> None:
         _LOGGER.debug("Stop boost called")
         """Stop boost"""
-        await self.device.stop_boost()
-        self.schedule_update_ha_state()
+        await send_command(self.device.stop_boost())
+        self.async_write_ha_state()
 
     async def unlock(self) -> None:
         _LOGGER.debug("unlock called")
         """Unlock"""
-        await self.device.unlock()
+        await send_command(self.device.unlock())
 
     async def libbi_set_charge_target(self, chargetarget: float) -> None:
         _LOGGER.debug("Setting libbi charge target to %s Wh", chargetarget)
         """Set libbi charge target"""
-        await self.device.set_charge_target(chargetarget)
-        self.schedule_update_ha_state()
+        await send_command(self.device.set_charge_target(chargetarget))
+        self.async_write_ha_state()
 
 
 class MyenergiHub(CoordinatorEntity):
