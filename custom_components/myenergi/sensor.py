@@ -254,6 +254,13 @@ async def async_setup_entry(hass, entry, async_add_devices):
         # Sensors available in all devices
 
         sensors.append(
+            MyenergiDeviceDataTimestampSensor(
+                coordinator,
+                device,
+                entry,
+            )
+        )
+        sensors.append(
             MyenergiSensor(
                 coordinator,
                 device,
@@ -781,6 +788,52 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
     def state_class(self):
         """Return de device class of the sensor."""
         return self.meta.get("state_class", None)
+
+
+class MyenergiDeviceDataTimestampSensor(MyenergiEntity, SensorEntity):
+    """Device-originated timestamp from the MyEnergi status payload."""
+
+    def __init__(self, coordinator, device, config_entry):
+        super().__init__(
+            coordinator,
+            device,
+            config_entry,
+            create_meta(
+                "Device data timestamp",
+                "device_data_timestamp",
+                category=ENTITY_CATEGORY_DIAGNOSTIC,
+                icon="mdi:clock-check-outline",
+            ),
+        )
+
+    @property
+    def unique_id(self):
+        """Return a stable unique ID for the entity."""
+        return (
+            f"{self.config_entry.entry_id}-{self.device.serial_number}"
+            "-device_data_timestamp"
+        )
+
+    @property
+    def name(self):
+        """Return the entity name."""
+        return f"myenergi {self.device.name} Device data timestamp"
+
+    @property
+    def available(self):
+        """Report availability only when both device clock fields are usable."""
+        return (
+            super().available
+            and self.device.date not in (None, "")
+            and self.device.time not in (None, "")
+        )
+
+    @property
+    def state(self):
+        """Return the raw device date and time."""
+        if not self.available:
+            return None
+        return f"{self.device.date} {self.device.time}"
 
 
 class MyenergiCTEnergySensor(MyenergiEntity, SensorEntity):
