@@ -1,12 +1,12 @@
 """Test the diagnostics a user downloads to attach to an issue."""
 
 import json
-from http import HTTPStatus
 
 import pytest
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.setup import async_setup_component
+
+from custom_components.myenergi.diagnostics import async_get_config_entry_diagnostics
 
 from . import load_fixture_json
 
@@ -24,29 +24,16 @@ def serial_numbers() -> list[str]:
     ]
 
 
-async def download_diagnostics(hass: HomeAssistant, hass_client, entry: ConfigEntry):
-    """Download the diagnostics of a config entry, as a user does from the UI.
-
-    The test packages for older Home Assistant versions have no helper for
-    this, so the request is made here.
-    """
-    assert await async_setup_component(hass, "diagnostics", {})
-    client = await hass_client()
-    response = await client.get(f"/api/diagnostics/config_entry/{entry.entry_id}")
-    assert response.status == HTTPStatus.OK
-    return (await response.json())["data"]
-
-
 @pytest.mark.parametrize("site", [SITE])
 async def test_diagnostics_hide_serial_numbers(
-    hass: HomeAssistant, hass_client, init_integration: ConfigEntry
+    hass: HomeAssistant, init_integration: ConfigEntry
 ) -> None:
     """Diagnostics show each device's data, but no serial number.
 
     Users post diagnostics in public GitHub issues. The hub serial is also the
     myenergi login name, so no serial may appear in them.
     """
-    diagnostics = await download_diagnostics(hass, hass_client, init_integration)
+    diagnostics = await async_get_config_entry_diagnostics(hass, init_integration)
 
     text = json.dumps(diagnostics)
     serials = serial_numbers()
