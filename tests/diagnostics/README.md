@@ -11,7 +11,7 @@ One file is one combination of devices (for example two Eddis, and a Zappi).
 | `eddi2_harvi2_zappi2` | Built from issue #618 plus devices from #611 and the maintainer's Zappi (below) | 2 Eddi, 2 Harvi, 2 Zappi | Every device type twice, each set up differently | Most tests |
 | `eddi2_harvi2_zappi1` | Issue #618, Jan 2025 | 2 Eddi, 2 Harvi, 1 Zappi | Three-phase, Eddi boosting | Not used yet |
 | `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Not used yet |
-| `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Not used yet |
+| `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Entity test (`zappi1.ambr`) |
 | `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | Missing-value test |
 
 In `eddi2_harvi2_zappi2`: Eddi 2 has heater 2 active with priority 2 and real
@@ -112,7 +112,23 @@ by itself. It only records what the integration shows. These are the rules:
 
 ### Where the files are
 
-Today, one file holds the expected output of `eddi2_harvi2_zappi2`:
-`tests/snapshots/test_snapshots.ambr`, used by `tests/test_snapshots.py`. The plan is
-to store each scenario's expected output next to its input, as
-`<name>.ambr` beside `<name>.json`.
+Next to its diagnostics file, with the same name: `zappi1.json` has
+`zappi1.ambr`. The test is `tests/test_diagnostics_entities.py`. It runs every
+scenario listed in it. A scenario that is not listed yet still uses the central
+file `tests/snapshots/test_snapshots.ambr` (`tests/test_snapshots.py`), and moves
+over one at a time.
+
+Expect a long file: about 2,400 lines for one Zappi. It holds, for each of the
+43 entities, the registry entry and the state.
+
+### Add or change a scenario
+
+1. Add the name to `SCENARIOS` in `tests/test_diagnostics_entities.py`.
+2. Run `pytest tests/test_diagnostics_entities.py --snapshot-update`. Delete the
+   old `<name>.ambr` first when you change an existing one, so entities that no
+   longer exist go too.
+3. Read the whole diff against the device or the myenergi app (see above), then
+   commit the `.json` and the `.ambr` together.
+
+The test also fails when the `.ambr` lists an entity that the integration no
+longer creates, because syrupy does not report that.
