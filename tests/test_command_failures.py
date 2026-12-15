@@ -5,9 +5,8 @@ the user and the entity must keep showing the real value. The next command
 works again once the cloud answers.
 
 The requests are stopped in the pymyenergi connection, so the library's own
-code runs. The type of the error the user sees is not checked: Home Assistant
-should get a clear message instead of the library's exception, and that is
-fixed in its own thread.
+code runs. The user gets a Home Assistant error with a readable message, not
+the library's exception.
 """
 
 from unittest.mock import AsyncMock
@@ -21,8 +20,11 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.const import ATTR_OPTION
 from homeassistant.const import SERVICE_SELECT_OPTION
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
+
+from custom_components.myenergi.const import DOMAIN
 
 from . import get_entity_id
 
@@ -33,11 +35,12 @@ pytestmark = [
     pytest.mark.parametrize("site", ["sites/two_of_each"]),
 ]
 
-# (domain, service, entity unique_id, service data, value that differs from today's)
+# (domain of the action, action, entity domain, entity unique_id, service data)
 CONTROLS = [
     pytest.param(
         SELECT_DOMAIN,
         SERVICE_SELECT_OPTION,
+        SELECT_DOMAIN,
         f"{ENTRY}-10000321-charge_mode",
         {ATTR_OPTION: "Eco"},
         id="zappi-charge-mode",
@@ -45,6 +48,7 @@ CONTROLS = [
     pytest.param(
         NUMBER_DOMAIN,
         SERVICE_SET_VALUE,
+        NUMBER_DOMAIN,
         f"{ENTRY}-10000321-minimum_green_level",
         {"value": 30},
         id="zappi-minimum-green-level",
@@ -52,38 +56,59 @@ CONTROLS = [
     pytest.param(
         SELECT_DOMAIN,
         SERVICE_SELECT_OPTION,
+        SELECT_DOMAIN,
         f"{ENTRY}-10000001-operating_mode",
         {ATTR_OPTION: "Stopped"},
         id="eddi-operating-mode",
     ),
+    pytest.param(
+        DOMAIN,
+        "myenergi_stop_boost",
+        SELECT_DOMAIN,
+        f"{ENTRY}-10000321-charge_mode",
+        {},
+        id="zappi-stop-boost-action",
+    ),
 ]
 
 
-@pytest.mark.parametrize("domain, service, unique_id, data", CONTROLS)
+@pytest.mark.parametrize("domain, service, entity_domain, unique_id, data", CONTROLS)
 @pytest.mark.parametrize(
-    "error",
-    [TimeoutException(), MyenergiException(503)],
+    ("error", "message"),
+    [
+        (
+            TimeoutException(),
+            "The myenergi cloud did not answer in time. Try again later",
+        ),
+        (
+            MyenergiException(503),
+            "The myenergi cloud refused the command (SERVICE_MAINTENANCE). Try again later",
+        ),
+    ],
     ids=["timeout", "server-error"],
 )
 async def test_failed_command(
     hass: HomeAssistant,
     domain: str,
     service: str,
+    entity_domain: str,
     unique_id: str,
     data: dict,
     error: Exception,
+    message: str,
 ) -> None:
-    """A failed command raises an error, leaves the state alone and can be retried."""
-    entity_id = get_entity_id(hass, domain, unique_id)
+    """A failed command shows a clear error, leaves the state alone and can be retried."""
+    entity_id = get_entity_id(hass, entity_domain, unique_id)
     before = hass.states.get(entity_id).state
     call = {ATTR_ENTITY_ID: entity_id, **data}
 
     with patch(
         "pymyenergi.connection.Connection.get", AsyncMock(side_effect=error)
     ) as failing:
-        with pytest.raises(Exception):  # noqa: B017, PT011
+        with pytest.raises(HomeAssistantError) as raised:
             await hass.services.async_call(domain, service, call, blocking=True)
     failing.assert_awaited_once()
+    assert str(raised.value) == message
     assert hass.states.get(entity_id).state == before
 
     with patch(

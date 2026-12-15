@@ -152,22 +152,19 @@ unrequested changes, narrating comments and code you can't explain.
 
 ## GitHub workflow
 
-- **CJNE/ha-myenergi** (upstream) is the real project: users install from it
-  through HACS, and the maintainer merges there. **AJediIAm/ha-myenergi** (the
-  fork) is the workspace AI tools push to.
-- Start every branch from the latest upstream `main`
-  (`git fetch upstream main && git checkout -b <branch> upstream/main`); the
-  fork's `main` may be behind. Push to the fork and give the maintainer the
-  compare link:
-  `https://github.com/CJNE/ha-myenergi/compare/main...AJediIAm:ha-myenergi:<branch>?expand=1`
+- **CJNE/ha-myenergi** is the real project: users install from it through
+  HACS, and the maintainer merges there. AI tools work on it directly.
+- Start every branch from the latest `main`
+  (`git fetch origin main && git checkout -b <branch> origin/main`), push the
+  branch to CJNE/ha-myenergi and open the PR there. Open it as a draft, and
+  mark it ready for review once CI is green.
 - When PRs depend on each other, say so in the PR body and merge them in order
   with a merge commit (not squash).
-- Never push to `main` of either repository, force-push someone else's branch,
-  or post, close or merge on GitHub without the maintainer's approval.
+- Never push to `main`, force-push someone else's branch, or post, close or
+  merge on GitHub without the maintainer's approval.
 - `.claude/settings.json` enforces this: it blocks force-pushes and pushes to
   `main`, and asks before `gh` commands that write to GitHub. Update a branch
-  by merging, not force-pushing. Sync the fork's `main` with GitHub's
-  "Sync fork" button.
+  by merging, not force-pushing.
 
 ## pymyenergi (the API library)
 
@@ -175,11 +172,12 @@ Many bugs live in `pymyenergi`, not here. When the root cause is in the
 library:
 
 1. Reproduce it with a test in this repo against a fixture, if possible.
-2. Fix it in a fork of `CJNE/pymyenergi` with its own test, and open a PR
-   upstream.
+2. Fix it in the project's fork of `pymyenergi` with its own test, and open
+   the PR in that fork. Offering it upstream to `CJNE/pymyenergi` is the
+   maintainer's decision.
 3. Until a release is out, don't point `manifest.json` at a fork. Either work
-   around it here (small, commented, with a test and a link to the upstream PR)
-   or wait for the release.
+   around it here (small, commented, with a test and a link to the pymyenergi
+   PR) or wait for the release.
 4. When bumping `pymyenergi`, update the pin in **both** `manifest.json` and
    `requirements_test.txt`, and read its changelog for behaviour changes.
 

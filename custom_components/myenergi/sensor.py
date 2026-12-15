@@ -767,13 +767,8 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
 
     @property
     def state(self):
-        """Return the state of the sensor."""
-        value = operator.attrgetter(self.meta["prop_name"])(self.device)
-        if value is not None:
-            self._attr_available = True
-            return value
-        else:
-            self._attr_available = False
+        """Return the state of the sensor, or None (unknown) when it is missing."""
+        return operator.attrgetter(self.meta["prop_name"])(self.device)
 
     @property
     def unit_of_measurement(self):
