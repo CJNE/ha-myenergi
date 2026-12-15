@@ -1,6 +1,8 @@
 """Sensor platform for myenergi."""
 
 import operator
+from datetime import UTC
+from datetime import datetime
 
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.components.sensor import SensorEntity
@@ -253,6 +255,13 @@ async def async_setup_entry(hass, entry, async_add_devices):
     for device in all_devices:
         # Sensors available in all devices
 
+        sensors.append(
+            MyenergiDeviceDataTimestampSensor(
+                coordinator,
+                device,
+                entry,
+            )
+        )
         sensors.append(
             MyenergiSensor(
                 coordinator,
@@ -781,6 +790,48 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
     def state_class(self):
         """Return de device class of the sensor."""
         return self.meta.get("state_class", None)
+
+
+class MyenergiDeviceDataTimestampSensor(MyenergiEntity, SensorEntity):
+    """When the myenergi cloud last got a status from the device.
+
+    The cloud keeps sending the last status when a device stops reporting, so
+    this timestamp stops moving. Users can alert on that (#805).
+    """
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, coordinator, device, config_entry):
+        super().__init__(
+            coordinator,
+            device,
+            config_entry,
+            create_meta(
+                "Last update",
+                "device_data_timestamp",
+                category=ENTITY_CATEGORY_DIAGNOSTIC,
+            ),
+        )
+
+    @property
+    def unique_id(self):
+        """Return a unique ID to use for this entity."""
+        return f"{self.config_entry.entry_id}-{self.device.serial_number}-{self.meta['prop_name']}"
+
+    @property
+    def name(self):
+        """Return the name of the sensor."""
+        return self.meta["name"]
+
+    @property
+    def native_value(self):
+        """Return the device date (dat) and time (tim), which are in UTC."""
+        try:
+            return datetime.strptime(
+                f"{self.device.date} {self.device.time}", "%d-%m-%Y %H:%M:%S"
+            ).replace(tzinfo=UTC)
+        except ValueError:
+            return None
 
 
 class MyenergiCTEnergySensor(MyenergiEntity, SensorEntity):

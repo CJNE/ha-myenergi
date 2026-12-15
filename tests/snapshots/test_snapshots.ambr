@@ -1960,6 +1960,58 @@
     'state': '0',
   })
 # ---
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_last_update-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000001)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_eddi_1_last_update',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Last update',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Last update',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000001-device_data_timestamp',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_last_update-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Last update',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_eddi_1_last_update',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2025-01-17T13:36:15+00:00',
+  })
+# ---
 # name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_none_ct2-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -2733,6 +2785,58 @@
     'state': '2698',
   })
 # ---
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_last_update-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000002)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_eddi_2_last_update',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Last update',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Last update',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000002-device_data_timestamp',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_last_update-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Last update',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_eddi_2_last_update',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2025-01-17T13:36:15+00:00',
+  })
+# ---
 # name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_none_ct2-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -3344,6 +3448,58 @@
     'state': '1451',
   })
 # ---
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_last_update-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000011)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_harvi_1_last_update',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Last update',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Last update',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000011-device_data_timestamp',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_last_update-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 1 Last update',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_harvi_1_last_update',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2025-01-17T13:35:44+00:00',
+  })
+# ---
 # name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_power_ct_generation_battery-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -3616,6 +3772,58 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '-12',
+  })
+# ---
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_last_update-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000111)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_harvi_2_last_update',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Last update',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Last update',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000111-device_data_timestamp',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_last_update-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 2 Last update',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_harvi_2_last_update',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2025-01-02T09:30:17+00:00',
   })
 # ---
 # name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_none_ct3-entry]
@@ -5296,6 +5504,58 @@
     'state': '0',
   })
 # ---
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_last_update-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000021)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_zappi_1_last_update',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Last update',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Last update',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000021-device_data_timestamp',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_last_update-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Last update',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_zappi_1_last_update',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2025-01-17T13:36:15+00:00',
+  })
+# ---
 # name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_number_of_phases-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -6113,6 +6373,58 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '0',
+  })
+# ---
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_last_update-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_zappi_2_last_update',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Last update',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_icon': None,
+    'original_name': 'Last update',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000321-device_data_timestamp',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_last_update-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Last update',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_zappi_2_last_update',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2026-12-13T17:05:36+00:00',
   })
 # ---
 # name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_number_of_phases-entry]
