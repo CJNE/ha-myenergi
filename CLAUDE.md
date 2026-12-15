@@ -172,8 +172,8 @@ Many bugs live in `pymyenergi`, not here. When the root cause is in the
 library:
 
 1. Reproduce it with a test in this repo against a fixture, if possible.
-2. Fix it in the fork **AJediIAm/pymyenergi** with its own test, and open the
-   PR in that fork. Offering it upstream to `CJNE/pymyenergi` is the
+2. Fix it in the project's fork of `pymyenergi` with its own test, and open
+   the PR in that fork. Offering it upstream to `CJNE/pymyenergi` is the
    maintainer's decision.
 3. Until a release is out, don't point `manifest.json` at a fork. Either work
    around it here (small, commented, with a test and a link to the pymyenergi
