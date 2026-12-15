@@ -27,7 +27,7 @@ ENTRY = "77889900ab"
 EDDIS = [10000001, 10000002]
 ZAPPIS = [10000021, 10000321]
 
-pytestmark = pytest.mark.parametrize("site", ["sites/two_of_each"])
+pytestmark = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 
 
 async def _assert_calls_device(

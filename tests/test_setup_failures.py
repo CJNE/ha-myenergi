@@ -24,10 +24,10 @@ from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
 
 from . import create_mock_myenergi_config_entry
-from . import load_fixture_json
+from . import load_diagnostics
 from .const import MOCK_CONFIG
 
-pytestmark = pytest.mark.parametrize("site", ["sites/two_of_each"])
+pytestmark = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 
 
 def _entities(hass: HomeAssistant, entry: ConfigEntry) -> list[er.RegistryEntry]:
@@ -44,7 +44,7 @@ def _entities(hass: HomeAssistant, entry: ConfigEntry) -> list[er.RegistryEntry]
             {
                 "return_value": {
                     "devices": {"status": -14},
-                    "keys": load_fixture_json("sites/two_of_each")["keys"],
+                    "keys": load_diagnostics("eddi2_harvi2_zappi2")["keys"],
                 }
             },
             id="unexpected-reply",

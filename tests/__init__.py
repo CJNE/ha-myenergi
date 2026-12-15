@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -41,6 +42,57 @@ def load_fixture_json(name: str) -> Any:
     with open(f"tests/fixtures/{name}.json") as json_file:
         data = json.load(json_file)
         return data
+
+
+# What the myenergi cloud reports about the hub. Every diagnostics file in
+# tests/diagnostics/ is combined with this, so a user's download is all a test
+# needs from a site.
+HUB = {"asn": "s18.myenergi.net", "fwv": "3401S5.007"}
+HUB_SERIAL = "10000000"
+SITE_NAME = "Test Site"
+# deviceClass in a diagnostics file -> (group in the cloud reply, key letter)
+DEVICE_KINDS = {
+    "EDDI": ("eddi", "E"),
+    "HARVI": ("harvi", "H"),
+    "LIBBI": ("libbi", "L"),
+    "ZAPPI": ("zappi", "Z"),
+}
+
+
+def load_diagnostics(name: str) -> dict:
+    """Load tests/diagnostics/<name>.json as the reply the myenergi cloud sends.
+
+    The file holds the `data` part of a diagnostics download: a list of devices
+    with their serial numbers replaced by mock ones. The hub entry and the device
+    names ("Test Zappi 1", numbered per kind in file order) are added here.
+    """
+    with open(f"tests/diagnostics/{name}.json") as json_file:
+        devices = json.load(json_file)["devices"]
+
+    groups = {group: [] for group, _ in DEVICE_KINDS.values()}
+    names = []
+    for device in devices:
+        group, letter = DEVICE_KINDS[device["deviceClass"]]
+        groups[group].append(device)
+        number = len(groups[group])
+        names.append(
+            {"key": f"{letter}{device['sno']}", "val": f"Test {group.title()} {number}"}
+        )
+    # The cloud lists Eddi, Zappi, Harvi, Libbi in that order.
+    names.sort(key=lambda item: "EZHL".index(item["key"][0]))
+    return {
+        "keys": {
+            f"H{HUB_SERIAL}": [*names, {"key": "siteName", "val": SITE_NAME}],
+        },
+        "devices": [{group: found} for group, found in groups.items()] + [HUB],
+    }
+
+
+def load_site(name: str) -> dict:
+    """Return the cloud reply for a diagnostics file, or for an older fixture."""
+    if os.path.exists(f"tests/diagnostics/{name}.json"):
+        return load_diagnostics(name)
+    return load_fixture_json(name)
 
 
 def create_mock_myenergi_config_entry(

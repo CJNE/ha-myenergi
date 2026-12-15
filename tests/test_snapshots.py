@@ -1,7 +1,7 @@
 """Test every entity against the recorded two_of_each site.
 
 two_of_each has two Eddis, two Zappis and two Harvis, each set up
-differently (see tests/fixtures/sites/README.md).
+differently (see tests/diagnostics/README.md).
 
 A snapshot stores each entity's registry entry (unique_id, name, device class,
 unit, state class) and its state. Any change to what users see makes these
@@ -22,7 +22,7 @@ from syrupy.assertion import SnapshotAssertion
 
 from custom_components.myenergi import DOMAIN
 
-from . import load_fixture_json
+from . import load_site
 
 # Snapshots match one Home Assistant version: the one pinned in
 # requirements_test.txt. The job for the minimum supported version uses the
@@ -31,7 +31,7 @@ pytest.importorskip("pytest_homeassistant")
 
 from pytest_homeassistant.common import snapshot_platform  # noqa: E402
 
-SITE = "sites/two_of_each"
+SITE = "eddi2_harvi2_zappi2"
 
 # Switches only exist for Libbi, and the site has no Libbi yet.
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SELECT, Platform.NUMBER]
@@ -62,7 +62,7 @@ async def test_every_device_is_created(
     """Each device in the API response becomes a device in Home Assistant."""
     serials = {
         device["sno"]
-        for group in load_fixture_json(SITE)["devices"]
+        for group in load_site(SITE)["devices"]
         for kind in ("eddi", "zappi", "harvi", "libbi")
         for device in group.get(kind, [])
     }
