@@ -47,7 +47,7 @@ instead of the real one, because the serial is also an entity and is tested.
 1. Ask the user for their diagnostics file, or download your own.
 2. Check there is nothing personal left (names, addresses, email, the list of
    other custom components). Delete the sections you don't need.
-4. Save it as `<devices>[__<case>].json` (naming below) and add it to the table.
+3. Save it as `<devices>[__<case>].json` (naming below) and add it to the table.
 
 A download from a recent release will have a mock serial number. 
 From an older release, replace each real serial with mock one: 
@@ -66,7 +66,9 @@ a number starting with `90000` or `1000`, different for each device.
 
 ## Tests
 
-Diagnostics test compare the actual output with the expected output specified in `.ambr` file, 
+A diagnostics test sets up the integration with a file, reads what Home Assistant
+shows for every entity, and compares it with the expected output stored in the
+`.ambr` file of that scenario (see "Expected output" below).
 
 ### What the test adds
 
@@ -84,10 +86,10 @@ inside a test.
 
 ## Expected output
 
-Today, the expected output of `eddi2_harvi2_zappi2` is
-`tests/snapshots/test_snapshots.ambr`, written by `tests/test_snapshots.py`.
-For every entity it stores the registry entry (unique_id, name, device class,
-unit) and the state. If anything users see changes, the test fails:
+The expected output of a file is a snapshot: a text file in the `.ambr` format
+(from the `syrupy` test tool) that lists every entity with its unique_id, name,
+device class, unit and state. The test compares it with what the integration
+shows now. If anything differs, it fails and shows the stored value and the new one:
 
 ```
 FAILED tests/test_snapshots.py::test_entities[select-eddi2_harvi2_zappi2]
@@ -95,7 +97,22 @@ E             -   'state': 'Eco+',     <- expected (stored)
 E             +   'state': 'Eco',      <- actual (what the integration now shows)
 ```
 
-If the change is intended, update the stored output with
-`pytest tests/test_snapshots.py --snapshot-update`, read the diff, and say in the
-pull request what users will notice. A later change moves the expected output
-next to each file here, as `<name>.expected.json`.
+### Who specifies the expected output
+
+**The person who adds the file does.** The snapshot is not a proof of correctness
+by itself. It only records what the integration shows. These are the rules:
+
+- The `.ambr` file is generated once with `--snapshot-update`, only to get the
+  formatting right without typing it by hand. It is then committed, so the
+  expected output is under change control like code.
+- Before committing, read every line and check it against the device or the
+  myenergi app. A wrong value that goes in unread becomes the expected value.
+- A later change to the file is a change users see. Update it only on purpose,
+  read the diff, and say in the pull request what users will notice.
+
+### Where the files are
+
+Today, one file holds the expected output of `eddi2_harvi2_zappi2`:
+`tests/snapshots/test_snapshots.ambr`, used by `tests/test_snapshots.py`. The plan is
+to store each scenario's expected output next to its input, as
+`<name>.ambr` beside `<name>.json`.
