@@ -114,14 +114,14 @@ by itself. It only records what the integration shows. These are the rules:
 
 In `tests/diagnostics/snapshots/`, with the same name as the diagnostics file:
 `zappi1.json` has `snapshots/zappi1.ambr`. The test is
-`tests/test_diagnostics_entities.py`. It runs every `.json` file in this folder.
+`tests/diagnostics/test_entities.py`. It runs every `.json` file in this folder.
 
 One Zappi gives about 50 lines: one table for the site and one for the Zappi.
 
 ### Add or change a scenario
 
 1. Add the `.json` file to this folder. The test picks it up by itself.
-2. Run `pytest tests/test_diagnostics_entities.py --snapshot-update`. Delete the
+2. Run `pytest tests/test_entities.py --snapshot-update`. Delete the
    old `snapshots/<name>.ambr` first when you change an existing one, so entities that no
    longer exist go too.
 3. Read the whole diff against the device or the myenergi app (see above), then

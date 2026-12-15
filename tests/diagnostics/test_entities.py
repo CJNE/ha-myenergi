@@ -18,7 +18,7 @@ from syrupy.extensions.amber import AmberSnapshotExtension
 # package without the fixtures used here, so these tests only run in the main job.
 pytest.importorskip("pytest_homeassistant")
 
-FOLDER = Path(__file__).parent / "diagnostics"
+FOLDER = Path(__file__).parent
 SNAPSHOTS = FOLDER / "snapshots"
 SCENARIOS = sorted(path.stem for path in FOLDER.glob("*.json"))
 
