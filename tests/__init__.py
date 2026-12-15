@@ -60,14 +60,23 @@ DEVICE_KINDS = {
 
 
 def load_diagnostics(name: str) -> dict:
-    """Load tests/diagnostics/<name>.json as the reply the myenergi cloud sends.
-
-    The file holds the `data` part of a diagnostics download: a list of devices
-    with their serial numbers replaced by mock ones. The hub entry and the device
-    names ("Test Zappi 1", numbered per kind in file order) are added here.
-    """
+    """Load tests/diagnostics/<name>.json as the reply the myenergi cloud sends."""
     with open(f"tests/diagnostics/{name}.json") as json_file:
-        devices = json.load(json_file)["devices"]
+        return diagnostics_to_site(json.load(json_file))
+
+
+def diagnostics_to_site(download: dict) -> dict:
+    """Turn a diagnostics download into the reply the myenergi cloud sends.
+
+    Only the `data` section is used; the others (home_assistant,
+    custom_components, integration_manifest, setup_times, issues) may be there or
+    not. `data` lists the devices as `{"devices": [...]}`, or, in older releases,
+    as a dict keyed by serial. Each device keeps the serial it has in the file.
+    The hub entry and the device names ("Test Zappi 1", numbered per kind in file
+    order) are added here.
+    """
+    data = download["data"]
+    devices = data["devices"] if "devices" in data else list(data.values())
 
     groups = {group: [] for group, _ in DEVICE_KINDS.values()}
     names = []

@@ -7,28 +7,34 @@ devices (for example two Eddi, two Harvi and two Zappi).
 
 ## What a file contains
 
-The `data` part of the diagnostics download that Home Assistant offers for the
-integration (Settings → Devices & services → myenergi → ⋮ → Download
-diagnostics):
+The diagnostics download that Home Assistant offers for the integration
+(Settings → Devices & services → myenergi → ⋮ → Download diagnostics), used as
+it is. Only the `data` section is needed; the other sections (`home_assistant`,
+`custom_components`, `integration_manifest`, `setup_times`, `issues`) may be left
+in or out:
 
 ```json
-{ "devices": [ { "deviceClass": "ZAPPI", "sno": 10000021, "dat": "17-01-2025", ... } ] }
+{ "data": { "devices": [ { "deviceClass": "ZAPPI", "sno": 90000001, "dat": "17-01-2025", ... } ] } }
 ```
 
-Each device is the status the cloud sends for it. It says what kind of device it
-is (`deviceClass`: `EDDI`, `HARVI`, `LIBBI` or `ZAPPI`). The download is not
-the full cloud reply: it has no hub entry and no device names. Tests add those
-(see below).
+Each device is the status the cloud sends for it. `deviceClass` says what it is
+(`EDDI`, `HARVI`, `LIBBI` or `ZAPPI`). Downloads from older releases key the
+devices by serial (`"data": { "17062286": { ... } }`); that works too. The
+download has no hub entry and no device names. Tests add those (see below).
+
+The download shows each device with a mock serial (`90000001`, `90000002`, ...)
+instead of the real one, because the serial is also an entity and is tested.
 
 ## How to add a file
 
 1. Ask the user for their diagnostics download, or download your own.
-2. Keep only the `data` part: `{"devices": [...]}`. The download already
-   replaces each serial number (`sno`) with a redaction marker.
-3. Give every device a mock serial: a number starting with `1000`, different
-   for each device in the file. Real serials must never be committed.
-4. Check there is nothing personal left (names, addresses, email).
-5. Save it as `<devices>[__<case>].json` (naming below) and add it to the table.
+2. Check the serials. A download from a release with the mock serial change
+   already has them. From an older release, replace each real serial with a
+   mock one: a number starting with `90000` or `1000`, different for each
+   device. Real serials must never be committed.
+3. Check there is nothing personal left (names, addresses, email, the list of
+   other custom components). Delete the sections you don't need.
+4. Save it as `<devices>[__<case>].json` (naming below) and add it to the table.
 
 ## Names
 
@@ -44,7 +50,7 @@ the full cloud reply: it has no hub entry and no device names. Tests add those
 ## What the test adds
 
 `load_diagnostics(name)` in `tests/__init__.py` turns a file into the reply the
-cloud sends:
+cloud sends (`diagnostics_to_site` does the same for a download already in memory):
 
 - the standard hub entry: hub serial `10000000`, server `s18.myenergi.net`,
   firmware `3401S5.007`, site name `Test Site`;
