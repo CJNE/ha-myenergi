@@ -1,11 +1,26 @@
 # Diagnostics files
 
-A diagnostics file is the data of one myenergi installation, taken from a real
-install and cleaned of personal data. A test sets up the integration with it,
-as if the myenergi cloud had sent that data. One file is one combination of
-devices (for example two Eddi, two Harvi and two Zappi).
+A diagnostics file contains real world data, taken from a installation. 
+It can be used for testing as if the myenergi cloud had sent that data. 
+One file is one combination of devices (for example two Eddis, and a Zappi).
 
-## What a file contains
+## Files
+
+| File | Source | Devices | What is special | Used by |
+| --- | --- | --- | --- | --- |
+| `eddi2_harvi2_zappi2` | Built from issue #618 plus devices from #611 and the maintainer's Zappi (below) | 2 Eddi, 2 Harvi, 2 Zappi | Every device type twice, each set up differently | Most tests |
+| `eddi2_harvi2_zappi1` | Issue #618, Jan 2025 | 2 Eddi, 2 Harvi, 1 Zappi | Three-phase, Eddi boosting | Not used yet |
+| `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Not used yet |
+| `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Not used yet |
+| `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | Missing-value test |
+
+In `eddi2_harvi2_zappi2`: Eddi 2 has heater 2 active with priority 2 and real
+tank readings (48 and 61) instead of 127 (no probe fitted). Zappi 2 is the
+maintainer's Zappi with its grid clamps set to `None`, so the site has one grid
+measurement, on Zappi 1. Harvi 2 is the single-phase Harvi from #611 with clamp
+1 changed from `Grid` to `Generation` for the same reason.
+
+### What a file contains
 
 The diagnostics download that Home Assistant offers for the integration
 (Settings → Devices & services → myenergi → ⋮ → Download diagnostics), used as
@@ -25,18 +40,20 @@ download has no hub entry and no device names. Tests add those (see below).
 The download shows each device with a mock serial (`90000001`, `90000002`, ...)
 instead of the real one, because the serial is also an entity and is tested.
 
-## How to add a file
+### How to add a file
 
-1. Ask the user for their diagnostics download, or download your own.
-2. Check the serials. A download from a release with the mock serial change
-   already has them. From an older release, replace each real serial with a
-   mock one: a number starting with `90000` or `1000`, different for each
-   device. Real serials must never be committed.
-3. Check there is nothing personal left (names, addresses, email, the list of
+<img width="476" height="361" alt="image" src="https://github.com/user-attachments/assets/f3502a0f-ee8a-4ee8-af1b-ecb30011421b" />
+
+1. Ask the user for their diagnostics file, or download your own.
+2. Check there is nothing personal left (names, addresses, email, the list of
    other custom components). Delete the sections you don't need.
 4. Save it as `<devices>[__<case>].json` (naming below) and add it to the table.
 
-## Names
+A download from a recent release will have a mock serial number. 
+From an older release, replace each real serial with mock one: 
+a number starting with `90000` or `1000`, different for each device. 
+
+### Naming convention
 
 `<devices>[__<case>].json`
 
@@ -47,7 +64,11 @@ instead of the real one, because the serial is also an entity and is tested.
   snake_case: `zappi1__ct6_missing`. One phase or three phases is not a case.
 - Issue numbers and dates go in the table below, not in the name.
 
-## What the test adds
+## Tests
+
+Diagnostics test compare the actual output with the expected output specified in `.ambr` file, 
+
+### What the test adds
 
 `load_diagnostics(name)` in `tests/__init__.py` turns a file into the reply the
 cloud sends (`diagnostics_to_site` does the same for a download already in memory):
@@ -60,22 +81,6 @@ cloud sends (`diagnostics_to_site` does the same for a download already in memor
 Tests choose a file with `@pytest.mark.parametrize("site", ["<name>"])` and
 the `mock_myenergi` fixture, or call `load_diagnostics("<name>")` to change it
 inside a test.
-
-## Files
-
-| File | Source | Devices | What is special | Used by |
-| --- | --- | --- | --- | --- |
-| `eddi2_harvi2_zappi2` | Built from issue #618 plus devices from #611 and the maintainer's Zappi (below) | 2 Eddi, 2 Harvi, 2 Zappi | Every device type twice, each set up differently | Most tests |
-| `eddi2_harvi2_zappi1` | Issue #618, Jan 2025 | 2 Eddi, 2 Harvi, 1 Zappi | Three-phase, Eddi boosting | Not used yet |
-| `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Not used yet |
-| `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Not used yet |
-| `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | Missing-value test |
-
-In `eddi2_harvi2_zappi2`: Eddi 2 has heater 2 active with priority 2 and real
-tank readings (48 and 61) instead of 127 (no probe fitted). Zappi 2 is the
-maintainer's Zappi with its grid clamps set to `None`, so the site has one grid
-measurement, on Zappi 1. Harvi 2 is the single-phase Harvi from #611 with clamp
-1 changed from `Grid` to `Generation` for the same reason.
 
 ## Expected output
 
