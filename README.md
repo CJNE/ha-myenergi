@@ -89,7 +89,7 @@ Common sensor entities may also include:
 - Serial number
 - Firmware version
 - Device priority; used for deciding which gets power first
-- Device data timestamp (diagnostic): shows the date and time reported in the device's status payload. A timestamp that stops advancing can indicate stale telemetry.
+- Last update (diagnostic): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting.
 
 This Home Assistant integration talks to the myenergi API using the [pymyenergi python library](https://github.com/cjne/pymyenergi).
 
