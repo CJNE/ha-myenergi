@@ -5,6 +5,7 @@ from homeassistant.helpers.entity import EntityCategory
 
 from .const import DOMAIN
 from .entity import MyenergiEntity
+from .entity import send_command
 
 ENTITY_CATEGORY_CONFIG = EntityCategory.CONFIG
 
@@ -63,7 +64,7 @@ class HeaterPriorityNumber(MyenergiEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         """Change the selected option."""
-        await self.device.set_heater_priority(f"heater{int(value)}")
+        await send_command(self.device.set_heater_priority(f"heater{int(value)}"))
         self.async_schedule_update_ha_state()
 
     @property
@@ -109,7 +110,7 @@ class DevicePriorityNumber(MyenergiEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         """Change the selected option."""
-        await self.device.set_priority(int(value))
+        await send_command(self.device.set_priority(int(value)))
         self.async_schedule_update_ha_state()
 
     @property
@@ -163,7 +164,7 @@ class MinimumGreenLevelNumber(MyenergiEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         """Change the selected option."""
-        await self.device.set_minimum_green_level(int(value))
+        await send_command(self.device.set_minimum_green_level(int(value)))
         self.async_schedule_update_ha_state()
 
     @property
@@ -213,7 +214,7 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
         """Set a new charge target percentage (converted to Wh)."""
         if self.device.battery_size:
             target_wh = int((value / 100) * (self.device.battery_size * 1000))
-            await self.device.set_charge_target(target_wh)
+            await send_command(self.device.set_charge_target(target_wh))
             self.async_schedule_update_ha_state()
 
     @property

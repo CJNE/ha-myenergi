@@ -41,5 +41,13 @@
         }
       }
     }
+  },
+  "exceptions": {
+    "command_timeout": {
+      "message": "The myenergi cloud did not answer in time. Try again later"
+    },
+    "command_failed": {
+      "message": "The myenergi cloud refused the command ({reason}). Try again later"
+    }
   }
 }
