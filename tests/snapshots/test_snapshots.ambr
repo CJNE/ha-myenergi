@@ -1,5 +1,5 @@
 # serializer version: 1
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_eddi_1_relay_1-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_eddi_1_relay_1-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -36,7 +36,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_eddi_1_relay_1-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_eddi_1_relay_1-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Relay 1',
@@ -50,7 +50,7 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_eddi_1_relay_2-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_eddi_1_relay_2-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -87,7 +87,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_eddi_1_relay_2-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_eddi_1_relay_2-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Relay 2',
@@ -101,7 +101,7 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_eddi_2_relay_1-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_eddi_2_relay_1-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -138,7 +138,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_eddi_2_relay_1-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_eddi_2_relay_1-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Relay 1',
@@ -152,7 +152,7 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_eddi_2_relay_2-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_eddi_2_relay_2-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -189,7 +189,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_eddi_2_relay_2-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_eddi_2_relay_2-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Relay 2',
@@ -203,7 +203,7 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_1_charge_when_locked-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_1_charge_when_locked-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -240,7 +240,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_1_charge_when_locked-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_1_charge_when_locked-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Charge When Locked',
@@ -254,7 +254,7 @@
     'state': 'on',
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_1_lock_when_plugged_in-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_1_lock_when_plugged_in-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -291,7 +291,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_1_lock_when_plugged_in-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_1_lock_when_plugged_in-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Lock when Plugged In',
@@ -305,7 +305,7 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_1_lock_when_unplugged-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_1_lock_when_unplugged-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -342,7 +342,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_1_lock_when_unplugged-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_1_lock_when_unplugged-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Lock when Unplugged',
@@ -356,7 +356,7 @@
     'state': 'on',
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_1_locked-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_1_locked-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -393,7 +393,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_1_locked-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_1_locked-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Locked',
@@ -407,7 +407,7 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_1_update_available-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_1_update_available-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -444,7 +444,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_1_update_available-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_1_update_available-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Update available',
@@ -458,7 +458,7 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_2_charge_when_locked-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_2_charge_when_locked-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -495,7 +495,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_2_charge_when_locked-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_2_charge_when_locked-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Charge When Locked',
@@ -509,7 +509,7 @@
     'state': 'on',
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_2_lock_when_plugged_in-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_2_lock_when_plugged_in-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -546,7 +546,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_2_lock_when_plugged_in-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_2_lock_when_plugged_in-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Lock when Plugged In',
@@ -560,7 +560,7 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_2_lock_when_unplugged-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_2_lock_when_unplugged-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -597,7 +597,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_2_lock_when_unplugged-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_2_lock_when_unplugged-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Lock when Unplugged',
@@ -611,7 +611,7 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_2_locked-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_2_locked-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -648,7 +648,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_2_locked-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_2_locked-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Locked',
@@ -662,7 +662,7 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_2_update_available-entry]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_2_update_available-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -699,7 +699,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor-sites/two_of_each][binary_sensor.test_zappi_2_update_available-state]
+# name: test_entities[binary_sensor-eddi2_harvi2_zappi2][binary_sensor.test_zappi_2_update_available-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Update available',
@@ -713,7 +713,7 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_eddi_1_device_priority-entry]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_eddi_1_device_priority-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -755,7 +755,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_eddi_1_device_priority-state]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_eddi_1_device_priority-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Device Priority',
@@ -774,7 +774,7 @@
     'state': '3',
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_eddi_1_heater_priority-entry]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_eddi_1_heater_priority-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -816,7 +816,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_eddi_1_heater_priority-state]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_eddi_1_heater_priority-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Heater Priority',
@@ -834,7 +834,7 @@
     'state': '1',
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_eddi_2_device_priority-entry]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_eddi_2_device_priority-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -876,7 +876,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_eddi_2_device_priority-state]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_eddi_2_device_priority-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Device Priority',
@@ -895,7 +895,7 @@
     'state': '2',
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_eddi_2_heater_priority-entry]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_eddi_2_heater_priority-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -937,7 +937,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_eddi_2_heater_priority-state]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_eddi_2_heater_priority-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Heater Priority',
@@ -955,7 +955,7 @@
     'state': '2',
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_zappi_1_device_priority-entry]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_zappi_1_device_priority-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -997,7 +997,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_zappi_1_device_priority-state]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_zappi_1_device_priority-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Device Priority',
@@ -1016,7 +1016,7 @@
     'state': '1',
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_zappi_1_minimum_green_level-entry]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_zappi_1_minimum_green_level-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1058,7 +1058,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_zappi_1_minimum_green_level-state]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_zappi_1_minimum_green_level-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Minimum Green Level',
@@ -1077,7 +1077,7 @@
     'state': '100',
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_zappi_2_device_priority-entry]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_zappi_2_device_priority-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1119,7 +1119,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_zappi_2_device_priority-state]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_zappi_2_device_priority-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Device Priority',
@@ -1138,7 +1138,7 @@
     'state': '2',
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_zappi_2_minimum_green_level-entry]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_zappi_2_minimum_green_level-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1180,7 +1180,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[number-sites/two_of_each][number.test_zappi_2_minimum_green_level-state]
+# name: test_entities[number-eddi2_harvi2_zappi2][number.test_zappi_2_minimum_green_level-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Minimum Green Level',
@@ -1199,7 +1199,7 @@
     'state': '100',
   })
 # ---
-# name: test_entities[select-sites/two_of_each][select.test_eddi_1_operating_mode-entry]
+# name: test_entities[select-eddi2_harvi2_zappi2][select.test_eddi_1_operating_mode-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1241,7 +1241,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[select-sites/two_of_each][select.test_eddi_1_operating_mode-state]
+# name: test_entities[select-eddi2_harvi2_zappi2][select.test_eddi_1_operating_mode-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Operating Mode',
@@ -1259,7 +1259,7 @@
     'state': 'Normal',
   })
 # ---
-# name: test_entities[select-sites/two_of_each][select.test_eddi_2_operating_mode-entry]
+# name: test_entities[select-eddi2_harvi2_zappi2][select.test_eddi_2_operating_mode-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1301,7 +1301,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[select-sites/two_of_each][select.test_eddi_2_operating_mode-state]
+# name: test_entities[select-eddi2_harvi2_zappi2][select.test_eddi_2_operating_mode-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Operating Mode',
@@ -1319,7 +1319,7 @@
     'state': 'Normal',
   })
 # ---
-# name: test_entities[select-sites/two_of_each][select.test_zappi_1_charge_mode-entry]
+# name: test_entities[select-eddi2_harvi2_zappi2][select.test_zappi_1_charge_mode-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1363,7 +1363,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[select-sites/two_of_each][select.test_zappi_1_charge_mode-state]
+# name: test_entities[select-eddi2_harvi2_zappi2][select.test_zappi_1_charge_mode-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Charge Mode',
@@ -1384,7 +1384,7 @@
     'state': 'Eco+',
   })
 # ---
-# name: test_entities[select-sites/two_of_each][select.test_zappi_1_phase_setting-entry]
+# name: test_entities[select-eddi2_harvi2_zappi2][select.test_zappi_1_phase_setting-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1427,7 +1427,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[select-sites/two_of_each][select.test_zappi_1_phase_setting-state]
+# name: test_entities[select-eddi2_harvi2_zappi2][select.test_zappi_1_phase_setting-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Phase Setting',
@@ -1447,7 +1447,7 @@
     'state': '3',
   })
 # ---
-# name: test_entities[select-sites/two_of_each][select.test_zappi_2_charge_mode-entry]
+# name: test_entities[select-eddi2_harvi2_zappi2][select.test_zappi_2_charge_mode-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1491,7 +1491,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[select-sites/two_of_each][select.test_zappi_2_charge_mode-state]
+# name: test_entities[select-eddi2_harvi2_zappi2][select.test_zappi_2_charge_mode-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Charge Mode',
@@ -1512,7 +1512,7 @@
     'state': 'Fast',
   })
 # ---
-# name: test_entities[select-sites/two_of_each][select.test_zappi_2_phase_setting-entry]
+# name: test_entities[select-eddi2_harvi2_zappi2][select.test_zappi_2_phase_setting-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1555,7 +1555,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[select-sites/two_of_each][select.test_zappi_2_phase_setting-state]
+# name: test_entities[select-eddi2_harvi2_zappi2][select.test_zappi_2_phase_setting-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Phase Setting',
@@ -1575,7 +1575,7 @@
     'state': '1',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_active_heater-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_active_heater-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1612,7 +1612,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_active_heater-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_active_heater-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Active Heater',
@@ -1627,7 +1627,7 @@
     'state': '1',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_ct_internal_load_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_ct_internal_load_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1666,7 +1666,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_ct_internal_load_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_ct_internal_load_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -1683,7 +1683,7 @@
     'state': '1.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_energy_consumed_session-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_energy_consumed_session-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1722,7 +1722,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_energy_consumed_session-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_energy_consumed_session-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -1739,7 +1739,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_energy_used_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_energy_used_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1778,7 +1778,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_energy_used_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_energy_used_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -1795,7 +1795,7 @@
     'state': '2.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_firmware-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_firmware-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1832,7 +1832,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_firmware-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_firmware-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Firmware',
@@ -1847,7 +1847,7 @@
     'state': '3200S5.402',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_green_energy_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_green_energy_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1886,7 +1886,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_green_energy_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_green_energy_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -1903,7 +1903,7 @@
     'state': '1.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_internal_load_ct1-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_internal_load_ct1-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1942,7 +1942,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_internal_load_ct1-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_internal_load_ct1-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -1960,7 +1960,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_last_update-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_last_update-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -1997,7 +1997,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_last_update-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_last_update-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
@@ -2012,7 +2012,7 @@
     'state': '2025-01-17T13:36:15+00:00',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_none_ct2-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_none_ct2-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2051,7 +2051,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_none_ct2-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_none_ct2-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -2069,7 +2069,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_none_ct3-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_none_ct3-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2108,7 +2108,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_none_ct3-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_none_ct3-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -2126,7 +2126,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_power_ct_internal_load-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_power_ct_internal_load-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2165,7 +2165,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_power_ct_internal_load-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_power_ct_internal_load-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -2182,7 +2182,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_serial_number-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_serial_number-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2219,7 +2219,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_serial_number-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_serial_number-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Serial number',
@@ -2234,7 +2234,7 @@
     'state': '10000001',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_status-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_status-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2271,7 +2271,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_status-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_status-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Status',
@@ -2286,7 +2286,7 @@
     'state': 'Paused',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_temp_tank_2-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_temp_tank_2-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2325,7 +2325,7 @@
     'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_temp_tank_2-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_temp_tank_2-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
@@ -2343,7 +2343,7 @@
     'state': '127',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_temp_underfloor-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_temp_underfloor-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2382,7 +2382,7 @@
     'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_1_temp_underfloor-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_1_temp_underfloor-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
@@ -2400,7 +2400,7 @@
     'state': '127',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_active_heater-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_active_heater-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2437,7 +2437,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_active_heater-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_active_heater-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Active Heater',
@@ -2452,7 +2452,7 @@
     'state': '2',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_ct_internal_load_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_ct_internal_load_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2491,7 +2491,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_ct_internal_load_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_ct_internal_load_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -2508,7 +2508,7 @@
     'state': '1.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_energy_consumed_session-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_energy_consumed_session-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2547,7 +2547,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_energy_consumed_session-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_energy_consumed_session-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -2564,7 +2564,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_energy_used_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_energy_used_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2603,7 +2603,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_energy_used_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_energy_used_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -2620,7 +2620,7 @@
     'state': '2.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_firmware-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_firmware-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2657,7 +2657,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_firmware-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_firmware-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Firmware',
@@ -2672,7 +2672,7 @@
     'state': '3202S5.408',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_green_energy_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_green_energy_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2711,7 +2711,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_green_energy_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_green_energy_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -2728,7 +2728,7 @@
     'state': '1.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_internal_load_ct1-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_internal_load_ct1-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2767,7 +2767,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_internal_load_ct1-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_internal_load_ct1-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -2785,7 +2785,7 @@
     'state': '2698',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_last_update-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_last_update-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2822,7 +2822,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_last_update-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_last_update-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
@@ -2837,7 +2837,7 @@
     'state': '2025-01-17T13:36:15+00:00',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_none_ct2-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_none_ct2-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2876,7 +2876,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_none_ct2-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_none_ct2-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -2894,7 +2894,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_none_ct3-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_none_ct3-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2933,7 +2933,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_none_ct3-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_none_ct3-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -2951,7 +2951,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_power_ct_internal_load-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_power_ct_internal_load-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2990,7 +2990,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_power_ct_internal_load-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_power_ct_internal_load-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -3007,7 +3007,7 @@
     'state': '2698',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_serial_number-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_serial_number-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3044,7 +3044,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_serial_number-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_serial_number-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Serial number',
@@ -3059,7 +3059,7 @@
     'state': '10000002',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_status-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_status-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3096,7 +3096,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_status-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_status-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Status',
@@ -3111,7 +3111,7 @@
     'state': 'Boosting',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_temp_tank_1-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_temp_tank_1-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3150,7 +3150,7 @@
     'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_temp_tank_1-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_temp_tank_1-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
@@ -3168,7 +3168,7 @@
     'state': '61',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_temp_tank_2-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_temp_tank_2-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3207,7 +3207,7 @@
     'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_eddi_2_temp_tank_2-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_eddi_2_temp_tank_2-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
@@ -3225,7 +3225,7 @@
     'state': '48',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_firmware-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_firmware-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3262,7 +3262,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_firmware-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_firmware-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 1 Firmware',
@@ -3277,7 +3277,7 @@
     'state': '3170S0.000',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_generation_battery_ct1-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_generation_battery_ct1-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3316,7 +3316,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_generation_battery_ct1-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_generation_battery_ct1-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -3334,7 +3334,7 @@
     'state': '-1857',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_generation_battery_ct2-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_generation_battery_ct2-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3373,7 +3373,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_generation_battery_ct2-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_generation_battery_ct2-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -3391,7 +3391,7 @@
     'state': '2093',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_generation_battery_ct3-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_generation_battery_ct3-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3430,7 +3430,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_generation_battery_ct3-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_generation_battery_ct3-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -3448,7 +3448,7 @@
     'state': '1451',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_last_update-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_last_update-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3485,7 +3485,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_last_update-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_last_update-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
@@ -3500,7 +3500,7 @@
     'state': '2025-01-17T13:35:44+00:00',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_power_ct_generation_battery-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_power_ct_generation_battery-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3539,7 +3539,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_power_ct_generation_battery-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_power_ct_generation_battery-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -3556,7 +3556,7 @@
     'state': '1687',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_serial_number-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_serial_number-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3593,7 +3593,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_1_serial_number-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_1_serial_number-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 1 Serial number',
@@ -3608,7 +3608,7 @@
     'state': '10000011',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_firmware-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_firmware-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3645,7 +3645,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_firmware-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_firmware-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 2 Firmware',
@@ -3660,7 +3660,7 @@
     'state': '3170S0.000',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_generation_battery_ct2-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_generation_battery_ct2-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3699,7 +3699,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_generation_battery_ct2-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_generation_battery_ct2-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -3717,7 +3717,7 @@
     'state': '353',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_generation_ct1-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_generation_ct1-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3756,7 +3756,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_generation_ct1-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_generation_ct1-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -3774,7 +3774,7 @@
     'state': '-12',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_last_update-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_last_update-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3811,7 +3811,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_last_update-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_last_update-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
@@ -3826,7 +3826,7 @@
     'state': '2025-01-02T09:30:17+00:00',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_none_ct3-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_none_ct3-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3865,7 +3865,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_none_ct3-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_none_ct3-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -3883,7 +3883,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_power_ct_generation-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_power_ct_generation-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3922,7 +3922,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_power_ct_generation-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_power_ct_generation-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -3939,7 +3939,7 @@
     'state': '-12',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_power_ct_generation_battery-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_power_ct_generation_battery-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -3978,7 +3978,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_power_ct_generation_battery-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_power_ct_generation_battery-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -3995,7 +3995,7 @@
     'state': '353',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_serial_number-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_serial_number-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4032,7 +4032,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_harvi_2_serial_number-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_harvi_2_serial_number-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 2 Serial number',
@@ -4047,7 +4047,7 @@
     'state': '10000111',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_frequency_grid-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_frequency_grid-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4086,7 +4086,7 @@
     'unit_of_measurement': <UnitOfFrequency.HERTZ: 'Hz'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_frequency_grid-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_frequency_grid-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Frequency grid',
@@ -4103,7 +4103,7 @@
     'state': '50.01',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_generated_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_generated_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4142,7 +4142,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_generated_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_generated_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -4159,7 +4159,7 @@
     'state': '10.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_green_energy_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_green_energy_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4198,7 +4198,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_green_energy_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_green_energy_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -4215,7 +4215,7 @@
     'state': '1.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_grid_export_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_grid_export_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4254,7 +4254,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_grid_export_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_grid_export_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -4271,7 +4271,7 @@
     'state': '3.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_grid_import_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_grid_import_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4310,7 +4310,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_grid_import_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_grid_import_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -4327,7 +4327,7 @@
     'state': '4.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_home_consumption-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_home_consumption-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4366,7 +4366,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_home_consumption-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_home_consumption-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -4384,7 +4384,7 @@
     'state': '13990',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_hub_firmware-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_hub_firmware-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4421,7 +4421,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_hub_firmware-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_hub_firmware-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Hub firmware',
@@ -4436,7 +4436,7 @@
     'state': '3401S5.007',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_hub_serial_number-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_hub_serial_number-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4473,7 +4473,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_hub_serial_number-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_hub_serial_number-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Hub serial number',
@@ -4488,7 +4488,7 @@
     'state': 'test_username',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_power_charging-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_power_charging-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4527,7 +4527,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_power_charging-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_power_charging-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -4545,7 +4545,7 @@
     'state': '2698',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_power_export-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_power_export-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4584,7 +4584,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_power_export-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_power_export-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -4602,7 +4602,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_power_generation-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_power_generation-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4641,7 +4641,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_power_generation-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_power_generation-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -4659,7 +4659,7 @@
     'state': '-12',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_power_grid-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_power_grid-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4698,7 +4698,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_power_grid-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_power_grid-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -4716,7 +4716,7 @@
     'state': '16700',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_power_import-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_power_import-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4755,7 +4755,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_power_import-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_power_import-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -4773,7 +4773,7 @@
     'state': '16700',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_voltage_grid-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_voltage_grid-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4812,7 +4812,7 @@
     'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_site_voltage_grid-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_site_voltage_grid-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
@@ -4830,7 +4830,7 @@
     'state': '229.4',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_charge_added_session-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_charge_added_session-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4869,7 +4869,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_charge_added_session-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_charge_added_session-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -4886,7 +4886,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_ct_grid_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_ct_grid_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4925,7 +4925,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_ct_grid_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_ct_grid_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -4942,7 +4942,7 @@
     'state': 'unknown',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_ct_internal_load_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_ct_internal_load_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -4981,7 +4981,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_ct_internal_load_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_ct_internal_load_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -4998,7 +4998,7 @@
     'state': '1.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_energy_used_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_energy_used_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5037,7 +5037,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_energy_used_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_energy_used_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -5054,7 +5054,7 @@
     'state': '2.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_firmware-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_firmware-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5091,7 +5091,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_firmware-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_firmware-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Firmware',
@@ -5106,7 +5106,7 @@
     'state': '3560S5.402',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_green_energy_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_green_energy_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5145,7 +5145,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_green_energy_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_green_energy_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -5162,7 +5162,7 @@
     'state': '1.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_grid_ct4-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_grid_ct4-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5201,7 +5201,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_grid_ct4-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_grid_ct4-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -5219,7 +5219,7 @@
     'state': '5191',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_grid_ct5-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_grid_ct5-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5258,7 +5258,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_grid_ct5-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_grid_ct5-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -5276,7 +5276,7 @@
     'state': '5745',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_grid_ct6-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_grid_ct6-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5315,7 +5315,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_grid_ct6-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_grid_ct6-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -5333,7 +5333,7 @@
     'state': '5764',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_internal_load_ct1-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_internal_load_ct1-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5372,7 +5372,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_internal_load_ct1-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_internal_load_ct1-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -5390,7 +5390,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_internal_load_ct2-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_internal_load_ct2-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5429,7 +5429,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_internal_load_ct2-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_internal_load_ct2-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -5447,7 +5447,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_internal_load_ct3-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_internal_load_ct3-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5486,7 +5486,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_internal_load_ct3-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_internal_load_ct3-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -5504,7 +5504,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_last_update-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_last_update-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5541,7 +5541,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_last_update-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_last_update-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
@@ -5556,7 +5556,7 @@
     'state': '2025-01-17T13:36:15+00:00',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_number_of_phases-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_number_of_phases-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5593,7 +5593,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_number_of_phases-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_number_of_phases-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'diagnostic',
@@ -5608,7 +5608,7 @@
     'state': '3',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_plug_status-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_plug_status-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5645,7 +5645,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_plug_status-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_plug_status-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Plug status',
@@ -5660,7 +5660,7 @@
     'state': 'EV Disconnected',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_power_ct_grid-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_power_ct_grid-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5699,7 +5699,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_power_ct_grid-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_power_ct_grid-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -5716,7 +5716,7 @@
     'state': '16700',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_power_ct_internal_load-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_power_ct_internal_load-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5755,7 +5755,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_power_ct_internal_load-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_power_ct_internal_load-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -5772,7 +5772,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_pwm-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_pwm-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5809,7 +5809,7 @@
     'unit_of_measurement': '%',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_pwm-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_pwm-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 PWM',
@@ -5824,7 +5824,7 @@
     'state': '10.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_serial_number-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_serial_number-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5861,7 +5861,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_serial_number-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_serial_number-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Serial number',
@@ -5876,7 +5876,7 @@
     'state': '10000021',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_status-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_status-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5913,7 +5913,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_1_status-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_1_status-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Status',
@@ -5928,7 +5928,7 @@
     'state': 'Boosting',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_charge_added_session-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_charge_added_session-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -5967,7 +5967,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_charge_added_session-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_charge_added_session-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -5984,7 +5984,7 @@
     'state': '39.8',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_ct_internal_load_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_ct_internal_load_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6023,7 +6023,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_ct_internal_load_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_ct_internal_load_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -6040,7 +6040,7 @@
     'state': '1.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_energy_used_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_energy_used_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6079,7 +6079,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_energy_used_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_energy_used_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -6096,7 +6096,7 @@
     'state': '2.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_firmware-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_firmware-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6133,7 +6133,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_firmware-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_firmware-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Firmware',
@@ -6148,7 +6148,7 @@
     'state': '3560S5.418',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_green_energy_today-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_green_energy_today-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6187,7 +6187,7 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_green_energy_today-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_green_energy_today-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
@@ -6204,7 +6204,7 @@
     'state': '1.0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_internal_load_ct1-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_internal_load_ct1-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6243,7 +6243,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_internal_load_ct1-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_internal_load_ct1-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -6261,7 +6261,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_internal_load_ct2-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_internal_load_ct2-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6300,7 +6300,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_internal_load_ct2-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_internal_load_ct2-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -6318,7 +6318,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_internal_load_ct3-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_internal_load_ct3-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6357,7 +6357,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_internal_load_ct3-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_internal_load_ct3-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -6375,7 +6375,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_last_update-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_last_update-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6412,7 +6412,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_last_update-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_last_update-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'timestamp',
@@ -6427,7 +6427,7 @@
     'state': '2026-12-13T17:05:36+00:00',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_number_of_phases-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_number_of_phases-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6464,7 +6464,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_number_of_phases-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_number_of_phases-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'diagnostic',
@@ -6479,7 +6479,7 @@
     'state': '1',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_plug_status-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_plug_status-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6516,7 +6516,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_plug_status-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_plug_status-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Plug status',
@@ -6531,7 +6531,7 @@
     'state': 'EV Disconnected',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_power_ct_internal_load-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_power_ct_internal_load-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6570,7 +6570,7 @@
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_power_ct_internal_load-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_power_ct_internal_load-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
@@ -6587,7 +6587,7 @@
     'state': '0',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_pwm-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_pwm-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6624,7 +6624,7 @@
     'unit_of_measurement': '%',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_pwm-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_pwm-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 PWM',
@@ -6639,7 +6639,7 @@
     'state': '40.14',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_serial_number-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_serial_number-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6676,7 +6676,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_serial_number-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_serial_number-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Serial number',
@@ -6691,7 +6691,7 @@
     'state': '10000321',
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_status-entry]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_status-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -6728,7 +6728,7 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[sensor-sites/two_of_each][sensor.test_zappi_2_status-state]
+# name: test_entities[sensor-eddi2_harvi2_zappi2][sensor.test_zappi_2_status-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Status',

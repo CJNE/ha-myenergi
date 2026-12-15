@@ -18,7 +18,7 @@ from pymyenergi.exceptions import TimeoutException
 
 from custom_components.myenergi.const import DOMAIN
 
-pytestmark = pytest.mark.parametrize("site", ["sites/two_of_each"])
+pytestmark = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 
 
 async def _next_update(hass: HomeAssistant, entry: ConfigEntry) -> None:

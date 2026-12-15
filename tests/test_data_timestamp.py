@@ -16,9 +16,10 @@ from homeassistant.core import HomeAssistant
 from custom_components.myenergi import DOMAIN
 
 from . import get_entity_id
+from . import load_diagnostics
 from . import load_fixture_json
 
-pytestmark = pytest.mark.parametrize("site", ["sites/two_of_each"])
+pytestmark = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 
 ZAPPI_SERIAL = 10000021
 ZAPPI_TIMESTAMP = ("sensor", f"77889900ab-{ZAPPI_SERIAL}-device_data_timestamp")
@@ -63,7 +64,7 @@ async def test_timestamp_follows_device_status(
     first = hass.states.get(entity_id)
     assert first.state == "2025-01-17T13:36:15+00:00"
 
-    data = copy.deepcopy(load_fixture_json("sites/two_of_each"))
+    data = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))
     await poll(hass, init_integration, data)
     assert hass.states.get(entity_id).last_changed == first.last_changed
 

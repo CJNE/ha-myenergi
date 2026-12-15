@@ -25,6 +25,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.myenergi import DOMAIN
 
 from . import get_entity_id
+from . import load_diagnostics
 from . import load_fixture_json
 
 
@@ -85,7 +86,7 @@ async def set_up(hass, mock_config_entry, data) -> None:
     assert mock_config_entry.state is ConfigEntryState.LOADED
 
 
-@pytest.mark.parametrize("site", ["sites/zappi_ct6_missing"])
+@pytest.mark.parametrize("site", ["zappi1__ct6_missing"])
 async def test_zappi_without_ct6(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
@@ -102,7 +103,7 @@ async def test_zappi_without_ct6(
     assert problems(caplog) == []
 
 
-@pytest.mark.parametrize("site", ["sites/two_of_each"])
+@pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 async def test_zappi_with_unused_ct4_to_ct6(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
@@ -125,7 +126,7 @@ async def test_eddi_without_temperature_probes(
     mock_config_entry: ConfigEntry,
 ) -> None:
     """An Eddi that sends no probe temperatures gets no temperature sensors."""
-    data = copy.deepcopy(load_fixture_json("sites/two_of_each"))
+    data = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))
     probes = device(data, "eddi", 10000002)
     del probes["tp1"], probes["tp2"]
 
@@ -144,7 +145,7 @@ async def test_zappi_without_charge_session(
     mock_config_entry: ConfigEntry,
 ) -> None:
     """A Zappi that sends no session energy (`che`) still sets up without errors."""
-    data = copy.deepcopy(load_fixture_json("sites/two_of_each"))
+    data = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))
     del device(data, "zappi", 10000321)["che"]
 
     await set_up(hass, mock_config_entry, data)
@@ -178,7 +179,7 @@ async def _poll_changed_site(
         (10000321, "None", "Grid"),  # a clamp is put to use
     ],
 )
-@pytest.mark.parametrize("site", ["sites/two_of_each"])
+@pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 async def test_clamp_role_changes_while_running(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
@@ -193,7 +194,7 @@ async def test_clamp_role_changes_while_running(
     sensor after a restart. That is accepted. The poll must still succeed and
     log nothing.
     """
-    data = copy.deepcopy(load_fixture_json("sites/two_of_each"))
+    data = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))
     zappi = device(data, "zappi", serial)
     assert zappi["ectt4"] == before
     zappi["ectt4"] = after
@@ -210,7 +211,7 @@ async def test_clamp_role_changes_while_running(
     assert problems(caplog) == []
 
 
-@pytest.mark.parametrize("site", ["sites/two_of_each"])
+@pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 async def test_sensor_comes_back_after_missing_value(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
@@ -225,7 +226,7 @@ async def test_sensor_comes_back_after_missing_value(
     value = hass.states.get(entity_id).state
     assert value != STATE_UNAVAILABLE
 
-    data = copy.deepcopy(load_fixture_json("sites/two_of_each"))
+    data = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))
     del device(data, "zappi", 10000021)["che"]
     await _poll_changed_site(hass, init_integration, data)
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
@@ -233,7 +234,7 @@ async def test_sensor_comes_back_after_missing_value(
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
 
     await _poll_changed_site(
-        hass, init_integration, load_fixture_json("sites/two_of_each")
+        hass, init_integration, load_diagnostics("eddi2_harvi2_zappi2")
     )
     assert hass.states.get(entity_id).state == value
     assert problems(caplog) == []

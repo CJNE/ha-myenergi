@@ -32,7 +32,7 @@ ENTRY = "77889900ab"
 
 pytestmark = [
     pytest.mark.usefixtures("init_integration"),
-    pytest.mark.parametrize("site", ["sites/two_of_each"]),
+    pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"]),
 ]
 
 # (domain of the action, action, entity domain, entity unique_id, service data)
