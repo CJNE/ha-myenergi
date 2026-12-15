@@ -8,11 +8,11 @@ One file is one combination of devices (for example two Eddis, and a Zappi).
 
 | File | Source | Devices | What is special | Used by |
 | --- | --- | --- | --- | --- |
-| `eddi2_harvi2_zappi2` | Built from issue #618 plus devices from #611 and the maintainer's Zappi (below) | 2 Eddi, 2 Harvi, 2 Zappi | Every device type twice, each set up differently | Most tests |
-| `eddi2_harvi2_zappi1` | Issue #618, Jan 2025 | 2 Eddi, 2 Harvi, 1 Zappi | Three-phase, Eddi boosting | Not used yet |
-| `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Not used yet |
-| `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Entity test (`zappi1.ambr`) |
-| `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | Missing-value test |
+| `eddi2_harvi2_zappi2` | Built from issue #618 plus devices from #611 and the maintainer's Zappi (below) | 2 Eddi, 2 Harvi, 2 Zappi | Every device type twice, each set up differently | Entity test and most other tests |
+| `eddi2_harvi2_zappi1` | Issue #618, Jan 2025 | 2 Eddi, 2 Harvi, 1 Zappi | Three-phase, Eddi boosting | Entity test |
+| `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Entity test |
+| `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Entity test |
+| `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | Entity test and missing-value test |
 
 In `eddi2_harvi2_zappi2`: Eddi 2 has heater 2 active with priority 2 and real
 tank readings (48 and 61) instead of 127 (no probe fitted). Zappi 2 is the
@@ -112,19 +112,17 @@ by itself. It only records what the integration shows. These are the rules:
 
 ### Where the files are
 
-Next to its diagnostics file, with the same name: `zappi1.json` has
-`zappi1.ambr`. The test is `tests/test_diagnostics_entities.py`. It runs every
-scenario listed in it. A scenario that is not listed yet still uses the central
-file `tests/snapshots/test_snapshots.ambr` (`tests/test_snapshots.py`), and moves
-over one at a time.
+In `tests/diagnostics/snapshots/`, with the same name as the diagnostics file:
+`zappi1.json` has `snapshots/zappi1.ambr`. The test is
+`tests/test_diagnostics_entities.py`. It runs every `.json` file in this folder.
 
 One Zappi gives about 50 lines: one table for the site and one for the Zappi.
 
 ### Add or change a scenario
 
-1. Add the name to `SCENARIOS` in `tests/test_diagnostics_entities.py`.
+1. Add the `.json` file to this folder. The test picks it up by itself.
 2. Run `pytest tests/test_diagnostics_entities.py --snapshot-update`. Delete the
-   old `<name>.ambr` first when you change an existing one, so entities that no
+   old `snapshots/<name>.ambr` first when you change an existing one, so entities that no
    longer exist go too.
 3. Read the whole diff against the device or the myenergi app (see above), then
    commit the `.json` and the `.ambr` together.

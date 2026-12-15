@@ -19,15 +19,16 @@ from syrupy.extensions.amber import AmberSnapshotExtension
 pytest.importorskip("pytest_homeassistant")
 
 FOLDER = Path(__file__).parent / "diagnostics"
-SCENARIOS = ["zappi1"]
+SNAPSHOTS = FOLDER / "snapshots"
+SCENARIOS = sorted(path.stem for path in FOLDER.glob("*.json"))
 
 
 class ScenarioExtension(AmberSnapshotExtension):
-    """Store the expected output next to the diagnostics file: <name>.ambr."""
+    """Store the expected output in diagnostics/snapshots/<name>.ambr."""
 
     @classmethod
     def dirname(cls, *, test_location):
-        return str(FOLDER)
+        return str(SNAPSHOTS)
 
     @classmethod
     def get_file_basename(cls, *, test_location, index):
@@ -35,17 +36,16 @@ class ScenarioExtension(AmberSnapshotExtension):
         return test_location.testname.split("[", 1)[1].rstrip("]")
 
     def discover_snapshots(self, *, test_location, ignore_extensions=None):
-        # Take only the .ambr files of the folder. By default syrupy takes every
-        # file in it (the .json inputs, the README) for expected output, and
-        # --snapshot-update deletes them.
+        # Take only the .ambr files of the snapshots folder, so nothing else can
+        # be taken for expected output and deleted by --snapshot-update.
         collections = SnapshotCollections()
-        for path in sorted(FOLDER.glob("*.ambr")):
+        for path in sorted(SNAPSHOTS.glob("*.ambr")):
             collections.add(self.read_snapshot_collection(snapshot_location=str(path)))
         return collections
 
     @classmethod
     def discovery_dirname(cls, *, test_location):
-        return str(FOLDER)
+        return str(SNAPSHOTS)
 
 
 @pytest.mark.usefixtures("entity_registry_enabled_by_default", "mock_myenergi")
