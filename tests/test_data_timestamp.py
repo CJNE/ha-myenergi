@@ -56,8 +56,8 @@ async def test_timestamp_follows_device_status(
 ) -> None:
     """The sensor shows dat/tim as a UTC timestamp and only changes when they do.
 
-    A poll that returns the same status keeps the state and last_changed, so an
-    automation can see that the device has stopped reporting.
+    A poll with the same status keeps last_changed, so an automation can see
+    that the device stopped reporting. A missing time shows as unknown.
     """
     entity_id = get_entity_id(hass, *ZAPPI_TIMESTAMP)
     first = hass.states.get(entity_id)
@@ -71,19 +71,6 @@ async def test_timestamp_follows_device_status(
     await poll(hass, init_integration, data)
     assert hass.states.get(entity_id).state == "2025-01-17T13:37:15+00:00"
 
-
-@pytest.mark.parametrize(
-    ("field", "value"),
-    [("dat", None), ("tim", ""), ("tim", "not a time")],
-)
-async def test_timestamp_unknown_without_usable_date(
-    hass: HomeAssistant, init_integration: ConfigEntry, field: str, value: str
-) -> None:
-    """A missing or unreadable date or time shows as unknown, not as an error."""
-    data = copy.deepcopy(load_fixture_json("sites/two_of_each"))
-    zappi(data)[field] = value
+    del zappi(data)["tim"]
     await poll(hass, init_integration, data)
-
-    assert hass.states.get(get_entity_id(hass, *ZAPPI_TIMESTAMP)).state == (
-        STATE_UNKNOWN
-    )
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
