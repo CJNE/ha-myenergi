@@ -87,14 +87,14 @@ inside a test.
 ## Expected output
 
 The expected output of a file is a snapshot: a text file in the `.ambr` format
-(from the `syrupy` test tool) that lists every entity with its unique_id, name,
-device class, unit and state. The test compares it with what the integration
-shows now. If anything differs, it fails and shows the stored value and the new one:
+(from the `syrupy` test tool) with one table per device. Each row is one entity:
+unique_id, platform, device class, unit, state class, category and state. The
+test compares it with what the integration shows now. If anything differs, it
+fails and shows the stored row and the new one:
 
 ```
-FAILED tests/test_snapshots.py::test_entities[select-eddi2_harvi2_zappi2]
-E             -   'state': 'Eco+',     <- expected (stored)
-E             +   'state': 'Eco',      <- actual (what the integration now shows)
+E         -     '10000321-status | sensor |  |  |  |  | Boosted',
+E         +     '10000321-status | sensor |  |  |  |  | Boosting',
 ```
 
 ### Who specifies the expected output
@@ -118,8 +118,7 @@ scenario listed in it. A scenario that is not listed yet still uses the central
 file `tests/snapshots/test_snapshots.ambr` (`tests/test_snapshots.py`), and moves
 over one at a time.
 
-Expect a long file: about 2,400 lines for one Zappi. It holds, for each of the
-43 entities, the registry entry and the state.
+One Zappi gives about 50 lines: one table for the site and one for the Zappi.
 
 ### Add or change a scenario
 
@@ -130,5 +129,4 @@ Expect a long file: about 2,400 lines for one Zappi. It holds, for each of the
 3. Read the whole diff against the device or the myenergi app (see above), then
    commit the `.json` and the `.ambr` together.
 
-The test also fails when the `.ambr` lists an entity that the integration no
-longer creates, because syrupy does not report that.
+A row that is missing, extra or different fails the test.

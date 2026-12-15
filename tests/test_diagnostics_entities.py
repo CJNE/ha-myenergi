@@ -3,33 +3,22 @@
 See tests/diagnostics/README.md.
 """
 
-import re
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from syrupy.assertion import SnapshotAssertion
 from syrupy.data import SnapshotCollections
-
-# Snapshots match one Home Assistant version: the one pinned in
-# requirements_test.txt. The job for the minimum supported version uses the
-# older test package, so these tests only run in the main job.
-pytest.importorskip("pytest_homeassistant")
-
-from pytest_homeassistant.common import snapshot_platform  # noqa: E402
-from pytest_homeassistant.syrupy import HomeAssistantSnapshotExtension  # noqa: E402
+from syrupy.extensions.amber import AmberSnapshotExtension
 
 FOLDER = Path(__file__).parent / "diagnostics"
 SCENARIOS = ["zappi1"]
-# Switches only exist for Libbi, and no scenario has a Libbi yet.
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SELECT, Platform.NUMBER]
 
 
-class ScenarioExtension(HomeAssistantSnapshotExtension):
+class ScenarioExtension(AmberSnapshotExtension):
     """Store the expected output next to the diagnostics file: <name>.ambr."""
 
     @classmethod
@@ -38,8 +27,8 @@ class ScenarioExtension(HomeAssistantSnapshotExtension):
 
     @classmethod
     def get_file_basename(cls, *, test_location, index):
-        # The test id is test_entities[<platform>-<scenario>].
-        return test_location.testname.split("-", 1)[1].rstrip("]")
+        # The test id is test_entities[<scenario>].
+        return test_location.testname.split("[", 1)[1].rstrip("]")
 
     def discover_snapshots(self, *, test_location, ignore_extensions=None):
         # Take only the .ambr files of the folder. By default syrupy takes every
@@ -57,45 +46,43 @@ class ScenarioExtension(HomeAssistantSnapshotExtension):
 
 @pytest.mark.usefixtures("entity_registry_enabled_by_default", "mock_myenergi")
 @pytest.mark.parametrize("site", SCENARIOS)
-@pytest.mark.parametrize("platform", PLATFORMS)
 async def test_entities(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
+    device_registry: dr.DeviceRegistry,
     snapshot: SnapshotAssertion,
     mock_config_entry: ConfigEntry,
-    platform: Platform,
     site: str,
 ) -> None:
-    """Each entity matches the expected output stored next to its diagnostics file."""
-    with patch("custom_components.myenergi.PLATFORMS", [platform]):
-        await hass.config_entries.async_setup(mock_config_entry.entry_id)
-        await hass.async_block_till_done()
+    """Each device's entities match the expected output next to the diagnostics file.
 
-    await snapshot_platform(
-        hass,
-        entity_registry,
-        snapshot.use_extension(ScenarioExtension),
-        mock_config_entry.entry_id,
-    )
+    One row per entity: unique_id | platform | device class | unit | state class
+    | category | state.
+    """
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
 
-    # syrupy does not report entries in the file for entities that no longer
-    # exist, so check that here: an entity that disappears is a change users see.
-    # The file does not exist yet while it is being created.
-    expected_file = FOLDER / f"{site}.ambr"
-    if not expected_file.exists():
-        return
-    stored = {
-        match.group(1)
-        for match in re.finditer(
-            rf"^# name: test_entities\[{platform}-{site}\]\[(.+)-(?:entry|state)\]$",
-            expected_file.read_text(),
-            re.MULTILINE,
+    devices: dict[str, list[str]] = {}
+    for entry in er.async_entries_for_config_entry(
+        entity_registry, mock_config_entry.entry_id
+    ):
+        device = device_registry.async_get(entry.device_id)
+        state = hass.states.get(entry.entity_id)
+        columns = [
+            entry.unique_id.removeprefix(f"{mock_config_entry.entry_id}-"),
+            entry.domain,
+            entry.device_class or entry.original_device_class,
+            state.attributes.get("unit_of_measurement"),
+            state.attributes.get("state_class"),
+            entry.entity_category,
+            state.state,
+        ]
+        devices.setdefault(device.name, []).append(
+            " | ".join(
+                "" if c is None else str(getattr(c, "value", c)) for c in columns
+            )
         )
-    }
-    shown = {
-        entry.entity_id
-        for entry in er.async_entries_for_config_entry(
-            entity_registry, mock_config_entry.entry_id
-        )
-    }
-    assert stored == shown
+    for rows in devices.values():
+        rows.sort()
+
+    assert dict(sorted(devices.items())) == snapshot(extension_class=ScenarioExtension)
