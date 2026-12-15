@@ -1,5 +1,7 @@
 """Global fixtures for myenergi integration."""
 
+from collections.abc import Awaitable
+from collections.abc import Callable
 from typing import Any
 from unittest.mock import patch
 
@@ -9,6 +11,9 @@ from homeassistant.core import HomeAssistant
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
 
+from custom_components.myenergi import DOMAIN
+
+from . import REMOVED
 from . import create_mock_myenergi_config_entry
 from . import load_fixture_json
 from . import load_site
@@ -46,12 +51,18 @@ def site() -> str:
 
 
 @pytest.fixture
-def mock_myenergi(site: str):
+def site_data(site: str) -> dict:
+    """Return the reply the mocked myenergi cloud sends; tests may change it."""
+    return load_site(site)
+
+
+@pytest.fixture
+def mock_myenergi(site_data: dict):
     """Make pymyenergi return a recorded site instead of calling the cloud."""
     with (
         patch(
             "pymyenergi.client.MyenergiClient.fetch_data",
-            return_value=load_site(site),
+            return_value=site_data,
         ),
         patch(
             "pymyenergi.zappi.Zappi.fetch_history_data",
@@ -79,6 +90,36 @@ async def init_integration(
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     return mock_config_entry
+
+
+@pytest.fixture
+def set_device_field(
+    hass: HomeAssistant, init_integration: ConfigEntry, site_data: dict
+) -> Callable[[int, str, Any], Awaitable[None]]:
+    """Return a function that changes one field of one device, then polls.
+
+    `await set_device_field(10000021, "sta", 3)` makes the mocked cloud send
+    sta=3 for the device with that serial, and runs the next poll, so entity
+    states show the new value. Pass REMOVED to leave the field out.
+    """
+
+    async def set_field(serial: int, field: str, value: Any) -> None:
+        device = next(
+            item
+            for group in site_data["devices"]
+            for devices in group.values()
+            if isinstance(devices, list)
+            for item in devices
+            if item["sno"] == serial
+        )
+        if value is REMOVED:
+            device.pop(field, None)
+        else:
+            device[field] = value
+        await hass.data[DOMAIN][init_integration.entry_id].async_refresh()
+        await hass.async_block_till_done()
+
+    return set_field
 
 
 # In this fixture, we are forcing calls to async_get_data to raise an Exception. This is useful
