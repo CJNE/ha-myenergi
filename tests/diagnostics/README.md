@@ -8,11 +8,11 @@ One file is one combination of devices (for example two Eddis, and a Zappi).
 
 | File | Source | Devices | What is special | Used by |
 | --- | --- | --- | --- | --- |
-| `eddi2_harvi2_zappi2` | Built from issue #618 plus devices from #611 and the maintainer's Zappi (below) | 2 Eddi, 2 Harvi, 2 Zappi | Every device type twice, each set up differently | Most tests |
-| `eddi2_harvi2_zappi1` | Issue #618, Jan 2025 | 2 Eddi, 2 Harvi, 1 Zappi | Three-phase, Eddi boosting | Not used yet |
-| `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Not used yet |
-| `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Not used yet |
-| `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | Missing-value test |
+| `eddi2_harvi2_zappi2` | Built from issue #618 plus devices from #611 and the maintainer's Zappi (below) | 2 Eddi, 2 Harvi, 2 Zappi | Every device type twice, each set up differently | Entity test and most other tests |
+| `eddi2_harvi2_zappi1` | Issue #618, Jan 2025 | 2 Eddi, 2 Harvi, 1 Zappi | Three-phase, Eddi boosting | Entity test |
+| `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Entity test |
+| `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Entity test |
+| `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | Entity test and missing-value test |
 
 In `eddi2_harvi2_zappi2`: Eddi 2 has heater 2 active with priority 2 and real
 tank readings (48 and 61) instead of 127 (no probe fitted). Zappi 2 is the
@@ -87,14 +87,14 @@ inside a test.
 ## Expected output
 
 The expected output of a file is a snapshot: a text file in the `.ambr` format
-(from the `syrupy` test tool) that lists every entity with its unique_id, name,
-device class, unit and state. The test compares it with what the integration
-shows now. If anything differs, it fails and shows the stored value and the new one:
+(from the `syrupy` test tool) with one table per device. Each row is one entity:
+unique_id, platform, device class, unit, state class, category and state. The
+test compares it with what the integration shows now. If anything differs, it
+fails and shows the stored row and the new one:
 
 ```
-FAILED tests/test_snapshots.py::test_entities[select-eddi2_harvi2_zappi2]
-E             -   'state': 'Eco+',     <- expected (stored)
-E             +   'state': 'Eco',      <- actual (what the integration now shows)
+E         -     '10000321-status | sensor |  |  |  |  | Boosted',
+E         +     '10000321-status | sensor |  |  |  |  | Boosting',
 ```
 
 ### Who specifies the expected output
@@ -112,7 +112,19 @@ by itself. It only records what the integration shows. These are the rules:
 
 ### Where the files are
 
-Today, one file holds the expected output of `eddi2_harvi2_zappi2`:
-`tests/snapshots/test_snapshots.ambr`, used by `tests/test_snapshots.py`. The plan is
-to store each scenario's expected output next to its input, as
-`<name>.ambr` beside `<name>.json`.
+In `tests/diagnostics/snapshots/`, with the same name as the diagnostics file:
+`zappi1.json` has `snapshots/zappi1.ambr`. The test is
+`tests/diagnostics/test_entities.py`. It runs every `.json` file in this folder.
+
+One Zappi gives about 50 lines: one table for the site and one for the Zappi.
+
+### Add or change a scenario
+
+1. Add the `.json` file to this folder. The test picks it up by itself.
+2. Run `pytest tests/test_entities.py --snapshot-update`. Delete the
+   old `snapshots/<name>.ambr` first when you change an existing one, so entities that no
+   longer exist go too.
+3. Read the whole diff against the device or the myenergi app (see above), then
+   commit the `.json` and the `.ambr` together.
+
+A row that is missing, extra or different fails the test.
