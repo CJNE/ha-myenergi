@@ -14,6 +14,10 @@ from syrupy.assertion import SnapshotAssertion
 from syrupy.data import SnapshotCollections
 from syrupy.extensions.amber import AmberSnapshotExtension
 
+# The job for the minimum supported Home Assistant version uses an older test
+# package without the fixtures used here, so these tests only run in the main job.
+pytest.importorskip("pytest_homeassistant")
+
 FOLDER = Path(__file__).parent / "diagnostics"
 SCENARIOS = ["zappi1"]
 
