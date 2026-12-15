@@ -15,7 +15,7 @@ from homeassistant.helpers import entity_registry as er
 
 from custom_components.myenergi import DOMAIN
 
-from . import load_fixture_json
+from . import load_diagnostics
 from .test_missing_devices import serials_with_entities
 from .test_missing_devices import without
 from .test_missing_values import _poll_changed_site
@@ -35,7 +35,7 @@ def _unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
     ]
 
 
-@pytest.mark.parametrize("site", ["sites/two_of_each"])
+@pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 async def test_device_added_after_setup(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
@@ -43,7 +43,7 @@ async def test_device_added_after_setup(
     mock_myenergi: None,
 ) -> None:
     """A device added after setup gets its entities after a reload, with no duplicates."""
-    full_site = load_fixture_json("sites/two_of_each")
+    full_site = load_diagnostics("eddi2_harvi2_zappi2")
     await set_up(hass, mock_config_entry, without(full_site, "eddi"))
     before = _unique_ids(hass, mock_config_entry)
     assert not EDDIS & serials_with_entities(hass, mock_config_entry)

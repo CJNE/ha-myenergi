@@ -11,6 +11,7 @@ from pymyenergi.exceptions import WrongCredentials
 
 from . import create_mock_myenergi_config_entry
 from . import load_fixture_json
+from . import load_site
 
 
 @pytest.fixture(name="auto_enable_custom_integrations", autouse=True)
@@ -39,7 +40,7 @@ def site() -> str:
     """Return the recorded API response that the mocked myenergi cloud sends.
 
     Names are files in tests/fixtures/, without .json. Pick another one with
-    @pytest.mark.parametrize("site", ["sites/two_of_each"]).
+    @pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"]).
     """
     return "client"
 
@@ -50,7 +51,7 @@ def mock_myenergi(site: str):
     with (
         patch(
             "pymyenergi.client.MyenergiClient.fetch_data",
-            return_value=load_fixture_json(site),
+            return_value=load_site(site),
         ),
         patch(
             "pymyenergi.zappi.Zappi.fetch_history_data",

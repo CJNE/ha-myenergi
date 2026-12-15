@@ -1,0 +1,90 @@
+# Diagnostics files
+
+A diagnostics file is the data of one myenergi installation, taken from a real
+install and cleaned of personal data. A test sets up the integration with it,
+as if the myenergi cloud had sent that data. One file is one combination of
+devices (for example two Eddi, two Harvi and two Zappi).
+
+## What a file contains
+
+The `data` part of the diagnostics download that Home Assistant offers for the
+integration (Settings → Devices & services → myenergi → ⋮ → Download
+diagnostics):
+
+```json
+{ "devices": [ { "deviceClass": "ZAPPI", "sno": 10000021, "dat": "17-01-2025", ... } ] }
+```
+
+Each device is the status the cloud sends for it. It says what kind of device it
+is (`deviceClass`: `EDDI`, `HARVI`, `LIBBI` or `ZAPPI`). The download is not
+the full cloud reply: it has no hub entry and no device names. Tests add those
+(see below).
+
+## How to add a file
+
+1. Ask the user for their diagnostics download, or download your own.
+2. Keep only the `data` part: `{"devices": [...]}`. The download already
+   replaces each serial number (`sno`) with a redaction marker.
+3. Give every device a mock serial: a number starting with `1000`, different
+   for each device in the file. Real serials must never be committed.
+4. Check there is nothing personal left (names, addresses, email).
+5. Save it as `<devices>[__<case>].json` (naming below) and add it to the table.
+
+## Names
+
+`<devices>[__<case>].json`
+
+- **Devices:** full product name plus how many, in alphabetical order
+  (`eddi`, `harvi`, `libbi`, `zappi`). Kinds the site doesn't have are left
+  out: `eddi2_harvi2_zappi2`, `harvi1_zappi1`.
+- **Case:** only when the data is unusual, after a double underscore, in
+  snake_case: `zappi1__ct6_missing`. One phase or three phases is not a case.
+- Issue numbers and dates go in the table below, not in the name.
+
+## What the test adds
+
+`load_diagnostics(name)` in `tests/__init__.py` turns a file into the reply the
+cloud sends:
+
+- the standard hub entry: hub serial `10000000`, server `s18.myenergi.net`,
+  firmware `3401S5.007`, site name `Test Site`;
+- device names `Test Eddi 1`, `Test Eddi 2`, `Test Zappi 1`, ... numbered per
+  kind in file order.
+
+Tests choose a file with `@pytest.mark.parametrize("site", ["<name>"])` and
+the `mock_myenergi` fixture, or call `load_diagnostics("<name>")` to change it
+inside a test.
+
+## Files
+
+| File | Source | Devices | What is special | Used by |
+| --- | --- | --- | --- | --- |
+| `eddi2_harvi2_zappi2` | Built from issue #618 plus devices from #611 and the maintainer's Zappi (below) | 2 Eddi, 2 Harvi, 2 Zappi | Every device type twice, each set up differently | Most tests |
+| `eddi2_harvi2_zappi1` | Issue #618, Jan 2025 | 2 Eddi, 2 Harvi, 1 Zappi | Three-phase, Eddi boosting | Not used yet |
+| `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Not used yet |
+| `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Not used yet |
+| `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | Missing-value test |
+
+In `eddi2_harvi2_zappi2`: Eddi 2 has heater 2 active with priority 2 and real
+tank readings (48 and 61) instead of 127 (no probe fitted). Zappi 2 is the
+maintainer's Zappi with its grid clamps set to `None`, so the site has one grid
+measurement, on Zappi 1. Harvi 2 is the single-phase Harvi from #611 with clamp
+1 changed from `Grid` to `Generation` for the same reason.
+
+## Expected output
+
+Today, the expected output of `eddi2_harvi2_zappi2` is
+`tests/snapshots/test_snapshots.ambr`, written by `tests/test_snapshots.py`.
+For every entity it stores the registry entry (unique_id, name, device class,
+unit) and the state. If anything users see changes, the test fails:
+
+```
+FAILED tests/test_snapshots.py::test_entities[select-eddi2_harvi2_zappi2]
+E             -   'state': 'Eco+',     <- expected (stored)
+E             +   'state': 'Eco',      <- actual (what the integration now shows)
+```
+
+If the change is intended, update the stored output with
+`pytest tests/test_snapshots.py --snapshot-update`, read the diff, and say in the
+pull request what users will notice. A later change moves the expected output
+next to each file here, as `<name>.expected.json`.

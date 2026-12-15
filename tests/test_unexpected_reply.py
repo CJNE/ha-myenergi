@@ -19,19 +19,19 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 
-from . import load_fixture_json
+from . import load_diagnostics
 from .test_unavailable import _next_update
 from .test_unavailable import _problems
 from .test_unavailable import _states
 
-pytestmark = pytest.mark.parametrize("site", ["sites/two_of_each"])
+pytestmark = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 
 ERROR_REPLY = {"status": -14, "statustext": "Service unavailable"}
 
 
 def _reply_with_devices(devices) -> dict:
     """Return what MyenergiClient.fetch_data returns, with another device list."""
-    reply = copy.deepcopy(load_fixture_json("sites/two_of_each"))
+    reply = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))
     reply["devices"] = devices
     return reply
 

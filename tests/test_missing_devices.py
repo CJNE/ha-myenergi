@@ -18,7 +18,7 @@ from homeassistant.helpers import entity_registry as er
 
 from custom_components.myenergi import DOMAIN
 
-from . import load_fixture_json
+from . import load_diagnostics
 from .test_missing_values import _poll_changed_site
 from .test_missing_values import problems
 from .test_missing_values import set_up
@@ -67,7 +67,7 @@ async def test_site_with_only_some_device_types(
 ) -> None:
     """A site that has only some device types gets entities for those only."""
     data = without(
-        load_fixture_json("sites/two_of_each"),
+        load_diagnostics("eddi2_harvi2_zappi2"),
         *(kind for kind in ALL_DEVICES if kind not in kept),
     )
 
@@ -78,7 +78,7 @@ async def test_site_with_only_some_device_types(
     assert problems(caplog) == []
 
 
-@pytest.mark.parametrize("site", ["sites/two_of_each"])
+@pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 async def test_device_missing_from_one_poll(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
@@ -90,7 +90,7 @@ async def test_device_missing_from_one_poll(
     has them again works as before.
     """
     coordinator = hass.data[DOMAIN][init_integration.entry_id]
-    full_site = load_fixture_json("sites/two_of_each")
+    full_site = load_diagnostics("eddi2_harvi2_zappi2")
     before = serials_with_entities(hass, init_integration)
 
     await _poll_changed_site(hass, init_integration, without(full_site, "eddi"))
