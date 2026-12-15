@@ -6,8 +6,8 @@ The integration must still set up, create only the entities that make sense,
 and log no warnings or errors.
 
 These tests only cover what works today. Known problems with missing values
-(#792 grid total, #813 sensor stays unavailable) are fixed in their own
-threads, which add their tests together with the fix.
+(#792 grid total) are fixed in their own threads, which add their tests
+together with the fix.
 """
 
 import copy
@@ -17,11 +17,14 @@ from unittest.mock import patch
 import pytest
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.myenergi import DOMAIN
 
+from . import get_entity_id
 from . import load_fixture_json
 
 
@@ -204,4 +207,33 @@ async def test_clamp_role_changes_while_running(
     assert polled.ct4.name == after  # the changed data reached the integration
     assert init_integration.state is ConfigEntryState.LOADED
     assert coordinator.last_update_success
+    assert problems(caplog) == []
+
+
+@pytest.mark.parametrize("site", ["sites/two_of_each"])
+async def test_sensor_comes_back_after_missing_value(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    init_integration: ConfigEntry,
+) -> None:
+    """A sensor whose value goes missing shows it again once it is back (#747, #813).
+
+    While the cloud leaves the value out the sensor is unknown, which is how
+    Home Assistant shows a value it doesn't have. It never stays unavailable.
+    """
+    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000021-charge_added")
+    value = hass.states.get(entity_id).state
+    assert value != STATE_UNAVAILABLE
+
+    data = copy.deepcopy(load_fixture_json("sites/two_of_each"))
+    del device(data, "zappi", 10000021)["che"]
+    await _poll_changed_site(hass, init_integration, data)
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
+    await _poll_changed_site(hass, init_integration, data)
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+    await _poll_changed_site(
+        hass, init_integration, load_fixture_json("sites/two_of_each")
+    )
+    assert hass.states.get(entity_id).state == value
     assert problems(caplog) == []
