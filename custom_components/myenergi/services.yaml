@@ -4,6 +4,7 @@ myenergi_boost:
   description: Start manual boost
   target:
     entity:
+      integration: myenergi
       domain: select
   fields:
     amount:
@@ -19,6 +20,7 @@ myenergi_eddi_boost:
   description: Start manual boost
   target:
     entity:
+      integration: myenergi
       domain: select
   fields:
     target:
@@ -44,9 +46,8 @@ myenergi_smart_boost:
   name: Smart boost
   description: Start smart boost
   target:
-    device:
-      model: Zappi
     entity:
+      integration: myenergi
       domain: select
   fields:
     amount:
@@ -67,24 +68,23 @@ myenergi_stop_boost:
   name: Stop boost
   description: Stop boost
   target:
-    device:
-      model: Zappi
     entity:
+      integration: myenergi
       domain: select
 myenergi_unlock:
   name: Unlock
   description: Unlock
   target:
-    device:
-      model: Zappi
     entity:
+      integration: myenergi
       domain: select
 myenergi_libbi_charge_target:
   name: Charge target
   description: Set charge target for libbi
   target:
-    device:
-      model: Libbi
+    entity:
+      integration: myenergi
+      domain: select
   fields:
     chargetarget:
       name: Charge Target

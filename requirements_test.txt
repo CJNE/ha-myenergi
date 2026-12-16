@@ -1,2 +1,6 @@
 -r requirements_dev.txt
-pytest-homeassistant-custom-component
+# Pins Home Assistant and pytest to a matching, tested set. Dependabot bumps it.
+pytest-homeassistant==2026.12.2
+# The old test package brought pytest-cov along; the official one does not.
+pytest-cov==7.1.0
+pymyenergi==0.2.3

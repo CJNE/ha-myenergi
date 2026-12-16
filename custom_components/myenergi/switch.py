@@ -8,6 +8,7 @@ from pymyenergi import LIBBI
 
 from .const import DOMAIN
 from .entity import MyenergiEntity
+from .entity import send_command
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -47,7 +48,7 @@ class MyenergiSwitch(MyenergiEntity, SwitchEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return f"myenergi {self.device.name} {self.meta['name']}"
+        return self.meta["name"]
 
     @property
     def unique_id(self):
@@ -68,11 +69,15 @@ class MyenergiSwitch(MyenergiEntity, SwitchEntity):
     async def async_turn_on(self, **kwargs):
         """Turn the entity on."""
         _LOGGER.debug("libbi charging from grid is now ON")
-        await operator.methodcaller(self.meta["update_func"], True)(self.device)
+        await send_command(
+            operator.methodcaller(self.meta["update_func"], True)(self.device)
+        )
         self.async_schedule_update_ha_state()
 
     async def async_turn_off(self, **kwargs):
         """Turn the entity off."""
         _LOGGER.debug("libbi charging from grid is now OFF")
-        await operator.methodcaller(self.meta["update_func"], False)(self.device)
+        await send_command(
+            operator.methodcaller(self.meta["update_func"], False)(self.device)
+        )
         self.async_schedule_update_ha_state()

@@ -355,12 +355,28 @@ def test_build_schedules_splits_a_week_for_a_one_off_cheap_hour():
         ([{"days": [1], "bands": []}], "non-empty"),
         ([{"bands": [{"from": "00:00", "to": "24:00", "price": 7}]}], "needs 'days'"),
         ([], "non-empty"),
-        ([{"days": [1], "bands": ["nope"]}], "'from'"),
         ([{"days": [1], "bands": [{"from": "00:00", "to": "24:00"}]}], "'price'"),
     ],
 )
 def test_build_schedules_rejects_bad_input(schedules, message):
     with pytest.raises(ValueError, match=message):
+        build_schedules(schedules, "setup-id")
+
+
+@pytest.mark.parametrize(
+    "schedules,message",
+    [
+        (["nope"], "'days' and 'bands'"),
+        ([{"days": [1], "bands": ["nope"]}], "'from'"),
+    ],
+)
+def test_build_schedules_rejects_things_that_are_not_mappings(schedules, message):
+    """A schedule or band of the wrong type is a TypeError, not a ValueError.
+
+    async_set_tariff_prices catches both and reports them as
+    ServiceValidationError, so the caller still sees a readable message.
+    """
+    with pytest.raises(TypeError, match=message):
         build_schedules(schedules, "setup-id")
 
 

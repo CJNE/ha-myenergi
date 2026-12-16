@@ -11,11 +11,10 @@ config-entries manager.
 from unittest.mock import AsyncMock
 from unittest.mock import patch
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-
 from custom_components.myenergi import async_reload_entry
 from custom_components.myenergi.const import DOMAIN
 
+from . import MockConfigEntry
 from .const import MOCK_CONFIG
 
 

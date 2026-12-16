@@ -9,18 +9,19 @@ import asyncio
 import logging
 from datetime import timedelta
 
-import voluptuous as vol
 import homeassistant.util.dt as dt_util
+import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core_config import Config
 from homeassistant.core import HomeAssistant
 from homeassistant.core import ServiceCall
+from homeassistant.core_config import Config
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.update_coordinator import UpdateFailed
-from homeassistant.helpers.httpx_client import get_async_client
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
 from pymyenergi.exceptions import WrongCredentials
@@ -57,6 +58,9 @@ SET_ENERGY_TARIFF_SCHEMA = vol.Schema(
     {vol.Required("supplier"): cv.string, vol.Required("tariff"): cv.string}
 )
 
+# Set up from the UI only; there is no YAML configuration.
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 
@@ -78,11 +82,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     async_client = get_async_client(hass)
 
-    conn = await hass.async_add_executor_job(
-        Connection, username, password, app_password, app_email, 20, async_client
-    )
-    if app_email and app_password:
-        await conn.discoverLocations()
+    # The app login and location lookup need the internet. When they fail (for
+    # example Home Assistant starts before the internet is back), let Home
+    # Assistant retry the setup later instead of giving up (#812).
+    try:
+        conn = await hass.async_add_executor_job(
+            Connection, username, password, app_password, app_email, 20, async_client
+        )
+        if app_email and app_password:
+            await conn.discoverLocations()
+    except Exception as exception:
+        raise ConfigEntryNotReady(
+            f"myenergi app login failed: {type(exception).__name__}"
+        ) from exception
 
     client = MyenergiClient(conn)
 
@@ -163,11 +175,15 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             await self.client.refresh()
             await self.client.refresh_history(utc_today, 24, "hour")
         except Exception as exception:
-            # Attach the message so the cause (cloud throttling, auth failure,
-            # connectivity) is visible in the HA log. Previously this was logged
-            # only at DEBUG and re-raised as a bare UpdateFailed(), leaving the
-            # coordinator's failure reason invisible at default log levels.
-            raise UpdateFailed(f"myenergi update failed: {exception}") from exception
+            # Name the cause (timeout, HTTP error, auth failure) in the HA log.
+            # pymyenergi raises its exceptions without a message, so fall back
+            # to their HTTP status text or the exception's type name.
+            reason = (
+                str(exception)
+                or getattr(exception, "message", "")
+                or type(exception).__name__
+            )
+            raise UpdateFailed(f"myenergi update failed: {reason}") from exception
 
 
 class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
@@ -303,7 +319,11 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
         setup_id = await energy_setup_id(coordinator)
         try:
             schedules = build_schedules(call.data["schedules"], setup_id)
-        except ValueError as err:
+        except (TypeError, ValueError) as err:
+            # TypeError covers a schedule or band that is not a mapping;
+            # ValueError covers the values inside one being wrong. Both are
+            # the caller's mistake, so both become ServiceValidationError
+            # rather than reaching the user as a raw traceback.
             raise ServiceValidationError(str(err)) from err
 
         absent = missing_days(schedules)

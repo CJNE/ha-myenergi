@@ -4,12 +4,17 @@ on:
     branches:
       - main
       - master
+permissions: {}
+
 jobs:
   draft_release:
     name: Release Drafter
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create and update the draft release
+      pull-requests: read
     steps:
       - name: Run release-drafter
-        uses: release-drafter/release-drafter@v7.6.0
+        uses: release-drafter/release-drafter@v7.11.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

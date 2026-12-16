@@ -1,0 +1,20 @@
+# Ruff settings for lint and format. The version is pinned in requirements_dev.txt
+# so CI and local runs give the same result.
+target-version = "py314"
+line-length = 88
+
+[lint]
+select = [
+  "E",    # pycodestyle errors
+  "W",    # pycodestyle warnings
+  "F",    # pyflakes: unused names, undefined names
+  "I",    # import sorting
+  "B",    # bugbear: likely bugs
+  "UP",   # pyupgrade: modern Python syntax
+  "ASYNC",# blocking calls inside async code
+]
+ignore = ["E501"]  # long lines are left to the formatter
+
+[lint.isort]
+force-single-line = true
+known-first-party = ["custom_components.myenergi", "tests"]

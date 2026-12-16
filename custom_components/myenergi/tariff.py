@@ -370,7 +370,7 @@ def build_schedules(raw_schedules, energy_setup_id) -> list:
     built = []
     for raw in raw_schedules:
         if not isinstance(raw, dict):
-            raise ValueError("each schedule must have 'days' and 'bands'")
+            raise TypeError("each schedule must have 'days' and 'bands'")
 
         days = raw.get("days")
         if days is None:
@@ -393,7 +393,7 @@ def build_schedules(raw_schedules, energy_setup_id) -> list:
         bands = []
         for band in raw_bands:
             if not isinstance(band, dict):
-                raise ValueError("each band must have 'from', 'to' and 'price'")
+                raise TypeError("each band must have 'from', 'to' and 'price'")
             if "from" in band or "to" in band:
                 start = parse_minutes(band.get("from"))
                 end = parse_minutes(band.get("to"))
