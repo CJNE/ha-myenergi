@@ -27,6 +27,12 @@ PRICE_MAX = 99
 # myenergi day numbers, Monday first. 0 is Sunday.
 ALL_DAYS = [1, 2, 3, 4, 5, 6, 0]
 
+# Named rather than written inline as `except (KeyError, TypeError):` because
+# Ruff's formatter targets py314 and strips the now-optional parentheses
+# (PEP 758). That is a SyntaxError on the Python 3.13 this project still tests,
+# and on the 3.12 that the minimum supported Home Assistant 2024.12 runs on.
+MALFORMED_BAND_ERRORS = (KeyError, TypeError)
+
 TARIFF_DUAL = "dual"
 TARIFF_DYNAMIC = "dynamic"
 TARIFF_SINGLE = "single"
@@ -205,7 +211,7 @@ def round_trip_matches(bands: list) -> bool:
     """
     try:
         rebuilt = slots_to_bands(bands_to_slots(bands))
-    except (KeyError, TypeError):
+    except MALFORMED_BAND_ERRORS:
         return False
 
     def as_slot_prices(band_list):
@@ -219,7 +225,7 @@ def round_trip_matches(bands: list) -> bool:
 
     try:
         return as_slot_prices(bands) == as_slot_prices(rebuilt)
-    except (KeyError, TypeError):
+    except MALFORMED_BAND_ERRORS:
         return False
 
 
