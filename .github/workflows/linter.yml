@@ -20,19 +20,19 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
+      - name: Checkout code # zizmor: ignore[artipacked] this job pushes the fixes back
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.head_ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.14"
 
       - name: Install Ruff
-        run: pip install --upgrade ruff
+        run: pip install "$(grep '^ruff==' requirements_dev.txt)"
 
       - name: Run ruff check --fix
         run: ruff check --fix custom_components/myenergi tests
@@ -59,15 +59,17 @@ jobs:
       fail-fast: false # complete all jobs
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.14"
 
       - name: Install Ruff
-        run: pip install --upgrade ruff
+        run: pip install "$(grep '^ruff==' requirements_dev.txt)"
 
       - name: Ruff format check
         run: ruff format --check custom_components/myenergi tests
@@ -82,10 +84,12 @@ jobs:
       fail-fast: false # complete all jobs
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
-      
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Run Codespell
-        uses: codespell-project/actions-codespell@v2
+        uses: codespell-project/actions-codespell@v2.2
         with:
           ignore_words_list: hass
           skip: de.json,fr.json,nb.json,sv.json

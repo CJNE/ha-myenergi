@@ -1,12 +1,20 @@
 {
   "domain": "myenergi",
   "name": "myenergi",
+  "categories": [
+    "energy.ev_charging",
+    "energy.solar_batteries",
+    "climate.water_heaters"
+  ],
   "codeowners": [
     "@cjne",
     "@g6ejd",
     "@AJediIAm"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
   "dependencies": [],
   "documentation": "https://github.com/cjne/ha-myenergi",
   "iot_class": "cloud_polling",

@@ -9,6 +9,7 @@ from pymyenergi.zappi import CHARGE_MODES
 
 from .const import DOMAIN
 from .entity import MyenergiEntity
+from .entity import send_command
 
 LIBBI_MODE_NAMES = {"STOP": "Stopped", "BALANCE": "Normal", "DRAIN": "Export"}
 
@@ -111,7 +112,7 @@ class EddiOperatingModeSelect(MyenergiEntity, SelectEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return f"myenergi {self.device.name} Operating Mode"
+        return "Operating Mode"
 
     @property
     def current_option(self):
@@ -122,7 +123,7 @@ class EddiOperatingModeSelect(MyenergiEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
-        await self.device.set_operating_mode(option)
+        await send_command(self.device.set_operating_mode(option))
         self.async_schedule_update_ha_state()
 
     @property
@@ -137,7 +138,7 @@ class ZappiPhaseSettingSelect(MyenergiEntity, SelectEntity):
         super().__init__(coordinator, device, config_entry)
         self._attr_icon = "mdi:ev-station"
         self._attr_unique_id = f"{self.config_entry.entry_id}-{self.device.serial_number}-phase_setting_select"
-        self._attr_name = f"myenergi {self.device.name} Phase Setting"
+        self._attr_name = "Phase Setting"
         self._attr_translation_key = "phase_setting"
         self._attr_options = ZAPPI_PHASE_SETTING
 
@@ -148,7 +149,7 @@ class ZappiPhaseSettingSelect(MyenergiEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
-        await self.device.set_phase_setting(option)
+        await send_command(self.device.set_phase_setting(option))
         self.async_schedule_update_ha_state()
 
 
@@ -161,7 +162,7 @@ class ZappiChargeModeSelect(MyenergiEntity, SelectEntity):
         self._attr_unique_id = (
             f"{self.config_entry.entry_id}-{self.device.serial_number}-charge_mode"
         )
-        self._attr_name = f"myenergi {self.device.name} Charge Mode"
+        self._attr_name = "Charge Mode"
         self._attr_translation_key = "phase_setting"
         self._attr_options = CHARGE_MODES[1:]
 
@@ -172,7 +173,7 @@ class ZappiChargeModeSelect(MyenergiEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
-        await self.device.set_charge_mode(option)
+        await send_command(self.device.set_charge_mode(option))
         self.async_schedule_update_ha_state()
 
 
@@ -192,7 +193,7 @@ class LibbiOperatingModeSelect(MyenergiEntity, SelectEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return f"myenergi {self.device.name} Operating Mode"
+        return "Operating Mode"
 
     @property
     def current_option(self):
@@ -201,7 +202,7 @@ class LibbiOperatingModeSelect(MyenergiEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
-        await self.device.set_operating_mode(option)
+        await send_command(self.device.set_operating_mode(option))
         self.async_schedule_update_ha_state()
 
     @property
