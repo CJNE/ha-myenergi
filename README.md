@@ -52,10 +52,10 @@ It will create HA devices depending on what you have installed:
 
 - Eddi
 
-  - Operating mode selector that let you switch between Stopped (no heating will take place) and Normal modes
+  - Operating mode selector that lets you switch between Stopped (no heating will take place) and Normal modes
   - Power sensors for internal and external CT clamps (W)
   - Temperature sensors if fitted
-  - Service to start boost (provide boost amount in minutes as parameter)
+  - Service to start boost (`myenergi.myenergi_eddi_boost`): select the Eddi operating mode entity, specify `target` (`Heater 1`, `Heater 2`, `Relay 1` or `Relay 2`) and `time` in minutes (the action selector offers 1–240 minutes)
   - Heater priority; whether the first or second heater should be used first
 
 - Harvi
@@ -83,6 +83,7 @@ It will create HA devices depending on what you have installed:
     - Battery charge today (kWh)
     - Charge from grid (kWh)
     - Charge target (kWh)
+  - Service to set charge target (`myenergi.myenergi_libbi_charge_target`): provide `chargetarget` in Wh (not kWh)
 
 Common sensor entities may also include:
 
@@ -173,7 +174,7 @@ go to:
 
 - `HACS` > `Myenergi`.
 - from the 3-dot menu, select `Redownload`.
-- slecht `Need a different version`.
+- Select `Need a different version`.
 - Choose the latest (beta) version.
 
 ### Updating API key
