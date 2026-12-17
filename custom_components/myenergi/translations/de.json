@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "description": "Benötigen Sie Hilfe bei der Konfiguration sollten Sie nachsehen unter: https://github.com/cjne/ha-myenergi",
+        "description": "Benötigen Sie Hilfe bei der Konfiguration sollten Sie nachsehen unter: {docs_url}",
         "data": {
           "username": "Hub serial number",
           "password": "API key / Password"

@@ -1,0 +1,65 @@
+name: Report a problem or suggest an idea
+description: Something is broken in the myenergi integration, or you would like it to do something new.
+body:
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before you start
+      options:
+        - label: >-
+            I followed the [troubleshooting steps](https://github.com/CJNE/ha-myenergi#troubleshooting)
+            and searched the [existing issues](https://github.com/CJNE/ha-myenergi/issues?q=is%3Aissue).
+          required: true
+
+  - type: dropdown
+    id: type
+    validations:
+      required: true
+    attributes:
+      label: Is this a problem or an idea?
+      options:
+        - Problem (something does not work)
+        - Idea (new feature or improvement)
+
+  - type: dropdown
+    id: device
+    validations:
+      required: true
+    attributes:
+      label: Which device is it about?
+      multiple: true
+      options:
+        - Zappi
+        - Eddi
+        - Harvi
+        - Libbi
+        - Setting up the integration
+        - Something else
+
+  - type: textarea
+    id: description
+    validations:
+      required: true
+    attributes:
+      label: What happened, or what would you like?
+      description: >-
+        For a problem: what you did, what you expected and what happened instead.
+        For an idea: what you want to achieve.
+
+  - type: input
+    id: versions
+    validations:
+      required: true
+    attributes:
+      label: Integration and Home Assistant versions
+      description: >-
+        Shown under **Settings** > **Devices & services** > **myenergi**, and under **Settings** > **About**.
+      placeholder: myenergi 0.2.1, Home Assistant 2026.12.2
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (for a problem)
+      description: >-
+        Anything about myenergi in your Home Assistant logs. Remove serial numbers and other private details.
+      render: plain text

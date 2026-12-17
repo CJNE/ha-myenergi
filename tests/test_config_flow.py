@@ -3,12 +3,16 @@
 from unittest.mock import patch
 
 import pytest
-from custom_components.myenergi.const import CONF_SCAN_INTERVAL
-from custom_components.myenergi.const import DOMAIN
 from homeassistant import config_entries
 from homeassistant import data_entry_flow
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.myenergi.const import CONF_APP_EMAIL
+from custom_components.myenergi.const import CONF_APP_PASSWORD
+from custom_components.myenergi.const import CONF_SCAN_INTERVAL
+from custom_components.myenergi.const import DOCS_URL
+from custom_components.myenergi.const import DOMAIN
+
+from . import MockConfigEntry
 from .const import MOCK_CONFIG
 
 
@@ -18,20 +22,23 @@ from .const import MOCK_CONFIG
 @pytest.fixture(autouse=True)
 def bypass_setup_fixture():
     """Prevent setup."""
-    with patch(
-        "custom_components.myenergi.async_setup",
-        return_value=True,
-    ), patch(
-        "custom_components.myenergi.async_setup_entry",
-        return_value=True,
+    with (
+        patch(
+            "custom_components.myenergi.async_setup",
+            return_value=True,
+        ),
+        patch(
+            "custom_components.myenergi.async_setup_entry",
+            return_value=True,
+        ),
     ):
         yield
 
 
 # Here we simiulate a successful config flow from the backend.
-# Note that we use the `bypass_get_data` fixture here because
+# Note that we use the `mock_myenergi` fixture here because
 # we want the config flow validation to succeed during the test.
-async def test_successful_config_flow(hass, bypass_get_data):
+async def test_successful_config_flow(hass, mock_myenergi):
     """Test a successful config flow."""
     # Initialize a config flow
     result = await hass.config_entries.flow.async_init(
@@ -41,6 +48,9 @@ async def test_successful_config_flow(hass, bypass_get_data):
     # Check that the config flow shows the user form as the first step
     assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["step_id"] == "user"
+    # Translations may not contain URLs (Hassfest rule), so the help link is
+    # passed in as a placeholder.
+    assert result["description_placeholders"] == {"docs_url": DOCS_URL}
 
     # If a user were to enter `test_username` for username and `test_password`
     # for password, it would result in this function call
@@ -57,7 +67,7 @@ async def test_successful_config_flow(hass, bypass_get_data):
 
 
 # In this case, we want to simulate a failure during the config flow.
-# We use the `error_on_get_data` mock instead of `bypass_get_data`
+# We use the `error_on_get_data` mock instead of `mock_myenergi`
 # (note the function parameters) to raise an Exception during
 # validation of the input config.
 async def test_failed_config_flow(hass, error_on_get_data):
@@ -79,7 +89,7 @@ async def test_failed_config_flow(hass, error_on_get_data):
 
 
 # In this case, we want to simulate a failure during the config flow.
-# We use the `error_on_get_data` mock instead of `bypass_get_data`
+# We use the `error_on_get_data` mock instead of `mock_myenergi`
 # (note the function parameters) to raise an Exception during
 # validation of the input config.
 async def test_failed_auth_config_flow(hass, auth_error_on_get_data):
@@ -101,7 +111,7 @@ async def test_failed_auth_config_flow(hass, auth_error_on_get_data):
 
 
 # In this case, we want to simulate a failure during the config flow.
-# We use the `error_on_get_data` mock instead of `bypass_get_data`
+# We use the `error_on_get_data` mock instead of `mock_myenergi`
 # (note the function parameters) to raise an Exception during
 # validation of the input config.
 async def test_failed_timeout_config_flow(hass, timeout_error_on_get_data):
@@ -149,3 +159,30 @@ async def test_options_flow(hass):
 
     # Verify that the options were updated
     assert entry.options == {CONF_SCAN_INTERVAL: 22}
+
+
+async def test_options_flow_keeps_app_login(hass):
+    """Saving the options form without retyping keeps the stored app login."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            **MOCK_CONFIG,
+            CONF_APP_EMAIL: "app@example.com",
+            CONF_APP_PASSWORD: "app_password",
+        },
+        entry_id="test",
+    )
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    # Submit only the scan interval, so the form falls back to its defaults
+    # for the app login, as when the user saves without touching those fields.
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={CONF_SCAN_INTERVAL: 22},
+    )
+
+    assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert entry.data[CONF_APP_EMAIL] == "app@example.com"
+    assert entry.data[CONF_APP_PASSWORD] == "app_password"

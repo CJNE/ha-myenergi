@@ -11,11 +11,13 @@ from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core_config import Config
 from homeassistant.core import HomeAssistant
+from homeassistant.core_config import Config
+from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.update_coordinator import UpdateFailed
-from homeassistant.helpers.httpx_client import get_async_client
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
 
@@ -29,6 +31,9 @@ from .const import PLATFORMS
 from .const import STARTUP_MESSAGE
 
 SCAN_INTERVAL = timedelta(seconds=60)
+
+# Set up from the UI only; there is no YAML configuration.
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -51,11 +56,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     async_client = get_async_client(hass)
 
-    conn = await hass.async_add_executor_job(
-        Connection, username, password, app_password, app_email, 20, async_client
-    )
-    if app_email and app_password:
-        await conn.discoverLocations()
+    # The app login and location lookup need the internet. When they fail (for
+    # example Home Assistant starts before the internet is back), let Home
+    # Assistant retry the setup later instead of giving up (#812).
+    try:
+        conn = await hass.async_add_executor_job(
+            Connection, username, password, app_password, app_email, 20, async_client
+        )
+        if app_email and app_password:
+            await conn.discoverLocations()
+    except Exception as exception:
+        raise ConfigEntryNotReady(
+            f"myenergi app login failed: {type(exception).__name__}"
+        ) from exception
 
     client = MyenergiClient(conn)
 
@@ -70,10 +83,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
             # await hass.config_entries.async_forward_entry_setups(entry, platform)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    entry.add_update_listener(async_reload_entry)
-
-    # once we reconfigure the integration, we (possibly) need to use the new credentials
-    entry.async_on_unload(entry.add_update_listener(config_update_listener))
+    # Reload the entry when its options change (e.g. scan_interval). Register the
+    # listener through async_on_unload so the unsub handle is tracked and the
+    # listener is removed on unload — otherwise every setup stacks another copy
+    # and an options change fires the reload handler multiple times.
+    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 
     return True
 
@@ -93,7 +107,13 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             )
         )
 
-        super().__init__(hass, _LOGGER, name=DOMAIN, update_interval=scan_interval)
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=DOMAIN,
+            update_interval=scan_interval,
+        )
 
     async def _async_update_data(self):
         """Update data via library."""
@@ -110,8 +130,15 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             await self.client.refresh()
             await self.client.refresh_history(utc_today, 24, "hour")
         except Exception as exception:
-            _LOGGER.debug(exception)
-            raise UpdateFailed() from exception
+            # Name the cause (timeout, HTTP error, auth failure) in the HA log.
+            # pymyenergi raises its exceptions without a message, so fall back
+            # to their HTTP status text or the exception's type name.
+            reason = (
+                str(exception)
+                or getattr(exception, "message", "")
+                or type(exception).__name__
+            )
+            raise UpdateFailed(f"myenergi update failed: {reason}") from exception
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -133,10 +160,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Reload config entry."""
-    await async_unload_entry(hass, entry)
-    await async_setup_entry(hass, entry)
+    """Reload config entry.
 
-
-async def config_update_listener(hass, entry):
-    """Handle options update."""
+    Delegate to the config-entries manager rather than calling unload+setup
+    directly. The manager serialises the unload/setup cycle and rebuilds the
+    coordinator (and its refresh scheduler) cleanly; the previous hand-rolled
+    approach could race on an options update and leave the entry loaded with a
+    coordinator whose polling loop never restarted, stranding all entities as
+    unavailable until a full Home Assistant restart.
+    """
+    await hass.config_entries.async_reload(entry.entry_id)
