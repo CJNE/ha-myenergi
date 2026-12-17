@@ -264,12 +264,14 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
     async def call_with_token(coordinator, action):
         """Run a call with a fresh token, retrying once if it is rejected.
 
-        pymyenergi does not refresh or retry on a 401 by itself.
+        pymyenergi does not refresh or retry on a 401 by itself. The first
+        token refresh is inside the try as well, because a wrong app password
+        is rejected there rather than by the call itself (#811).
         """
-        await hass.async_add_executor_job(
-            coordinator.api.connection.checkAndUpdateToken
-        )
         try:
+            await hass.async_add_executor_job(
+                coordinator.api.connection.checkAndUpdateToken
+            )
             return await action()
         except WrongCredentials:
             _LOGGER.debug("myenergi rejected the tariff call, refreshing the token")

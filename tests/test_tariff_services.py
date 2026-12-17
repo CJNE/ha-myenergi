@@ -46,17 +46,24 @@ EVERY_DAY = [{"days": [1, 2, 3, 4, 5, 6, 0], "bands": TWO_BAND_DAY}]
 class StubTariffApi:
     """Stands in for MyenergiTariffApi, recording what the services ask of it."""
 
-    def __init__(self, locations=None, providers=None, save_reply=None):
+    def __init__(
+        self, locations=None, providers=None, save_reply=None, token_failures=0
+    ):
         self._locations = [LOCATION] if locations is None else locations
         self._providers = PROVIDERS if providers is None else providers
         self.save_reply = {"status": 1} if save_reply is None else save_reply
         self.saved = None
         self.set_to = None
         self.token_refreshes = 0
+        # How many of the first refreshes myenergi should reject.
+        self.token_failures = token_failures
         self.connection = SimpleNamespace(checkAndUpdateToken=self._count_token_refresh)
 
     def _count_token_refresh(self):
         self.token_refreshes += 1
+        if self.token_failures:
+            self.token_failures -= 1
+            raise WrongCredentials("token refresh rejected")
 
     async def locations(self):
         return self._locations
@@ -286,3 +293,26 @@ async def test_set_energy_tariff_raises_when_myenergi_refuses(hass: HomeAssistan
     await register(hass, make_coordinator(api=StubTariffApi(save_reply={"status": 0})))
     with pytest.raises(HomeAssistantError, match="did not accept the new tariff"):
         await set_tariff(hass, "Octopus", "Intelligent Octopus Go")
+
+
+async def test_a_rejected_initial_token_refresh_is_retried(hass: HomeAssistant):
+    """A wrong app password is rejected by the refresh, not by the call itself.
+
+    The first checkAndUpdateToken has to be inside the retry for that to produce
+    the intended error rather than escaping raw (review finding on PR #811).
+    """
+    api = StubTariffApi(token_failures=1)
+    coordinator = await register(hass, make_coordinator(api=api))
+
+    await set_prices(hass, EVERY_DAY)
+    assert coordinator.api.saved is not None
+
+
+async def test_a_token_refresh_rejected_twice_becomes_a_clear_error(
+    hass: HomeAssistant,
+):
+    api = StubTariffApi(token_failures=99)
+    await register(hass, make_coordinator(api=api))
+
+    with pytest.raises(HomeAssistantError, match="rejected the app credentials"):
+        await set_prices(hass, EVERY_DAY)
