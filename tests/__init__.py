@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from typing import Any
 
+import pytest
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -119,3 +121,34 @@ def create_mock_myenergi_config_entry(
     )
     config_entry.add_to_hass(hass)
     return config_entry
+
+
+async def next_update(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Run the next scheduled poll of the myenergi cloud.
+
+    Refreshing the coordinator directly keeps the tests independent of how
+    each Home Assistant version schedules its timers.
+    """
+    await hass.data[DOMAIN][entry.entry_id].async_refresh()
+    await hass.async_block_till_done()
+
+
+def states(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
+    """Return the state of every enabled entity of the config entry."""
+    return {
+        entity.entity_id: hass.states.get(entity.entity_id).state
+        for entity in er.async_entries_for_config_entry(
+            er.async_get(hass), entry.entry_id
+        )
+        if not entity.disabled
+    }
+
+
+def logged_problems(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
+    """Return warnings and errors logged by the integration or pymyenergi."""
+    return [
+        record
+        for record in caplog.records
+        if record.levelno >= logging.WARNING
+        and record.name.startswith(("custom_components.myenergi", "pymyenergi"))
+    ]

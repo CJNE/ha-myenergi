@@ -52,9 +52,9 @@ from pymyenergi.zappi import CHARGE_MODES
 from custom_components.myenergi.const import CONF_USERNAME
 
 from . import get_entity_id
+from . import logged_problems
+from . import next_update
 from .const import MOCK_CONFIG
-from .test_unavailable import _next_update
-from .test_unavailable import _problems
 
 FIXTURES = Path(__file__).parent / "fixtures" / "http"
 # The recorded replies come from the server s99, the Zappi has serial 10000002.
@@ -218,7 +218,7 @@ async def test_happy_read(
 
     assert mock_config_entry.state is ConfigEntryState.LOADED
     assert _last_update(hass, mock_config_entry) == RECORDED_AT.isoformat()
-    assert _problems(caplog) == []
+    assert logged_problems(caplog) == []
     assert _requests_with_login(cloud) == [
         "/cgi-jstatus-E",
         ROUTES["keys"],
@@ -226,7 +226,7 @@ async def test_happy_read(
         ROUTES["history"],
     ]
 
-    await _next_update(hass, mock_config_entry)
+    await next_update(hass, mock_config_entry)
 
     requested = _requests_with_login(cloud)
     assert requested.count("/cgi-jstatus-E") == 1
@@ -258,7 +258,7 @@ async def test_happy_write(
 
     assert cloud["command"].call_count == 1
     assert _charge_mode(hass, cloud_integration) == NEW_CHARGE_MODE
-    assert _problems(caplog) == []
+    assert logged_problems(caplog) == []
 
 
 # rejected_write
@@ -314,7 +314,7 @@ async def test_no_devices(
     )
     assert entries
     assert all("-hub-" in entry.unique_id for entry in entries)
-    assert _problems(caplog) == []
+    assert logged_problems(caplog) == []
 
 
 # unexpected_reply and server_unavailable: what the log and the entity show
@@ -336,18 +336,18 @@ async def _assert_outage_and_recovery(
     """
     cloud["status"].mock(**failing)
     for _ in range(3):
-        await _next_update(hass, entry)
+        await next_update(hass, entry)
 
     assert entry.state is ConfigEntryState.LOADED
     assert _last_update(hass, entry) == STATE_UNAVAILABLE
-    problems = _problems(caplog)
+    problems = logged_problems(caplog)
     assert len(problems) == 1
     assert problems[0].exc_info is None
     if cause:
         assert problems[0].getMessage().endswith(f"myenergi update failed: {cause}")
 
     cloud["status"].mock(side_effect=lambda _: _status_one_minute_later())
-    await _next_update(hass, entry)
+    await next_update(hass, entry)
 
     assert _last_update(hass, entry) == (RECORDED_AT + timedelta(minutes=1)).isoformat()
     recovered = [r for r in caplog.records if r.levelno == logging.INFO]
@@ -461,7 +461,7 @@ async def test_server_unavailable_asks_the_director_again(
     new server without a restart.
     """
     cloud["status"].mock(**_error(503))
-    await _next_update(hass, cloud_integration)
+    await next_update(hass, cloud_integration)
     assert _last_update(hass, cloud_integration) == STATE_UNAVAILABLE
 
     new_server = "s19.myenergi.net"
@@ -474,7 +474,7 @@ async def test_server_unavailable_asks_the_director_again(
                 "recorded", f"{name}.json", new_server
             )
         )
-    await _next_update(hass, cloud_integration)
+    await next_update(hass, cloud_integration)
 
     assert cloud["status new"].called
     assert _last_update(hass, cloud_integration) == RECORDED_AT.isoformat()
