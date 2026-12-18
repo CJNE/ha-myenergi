@@ -13,6 +13,9 @@ diagnostics tests check every entity.
 The one entity is the Zappi's "Last update" sensor. It shows the time the
 cloud last heard from the Zappi, so a poll that brought new data moves it.
 
+The fake cloud checks the login only on the recorded replies: a reply a test
+swaps in (an error, a later status) is sent without that check.
+
 Scenarios:
     happy_read            the recorded replies
     happy_write           a command the cloud accepts
@@ -25,6 +28,9 @@ Scenarios:
 import logging
 from collections.abc import AsyncIterator
 from collections.abc import Callable
+from datetime import UTC
+from datetime import datetime
+from datetime import timedelta
 from pathlib import Path
 
 import httpx
@@ -41,6 +47,7 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from pymyenergi.zappi import CHARGE_MODES
 
 from custom_components.myenergi.const import CONF_USERNAME
 
@@ -53,23 +60,25 @@ FIXTURES = Path(__file__).parent / "fixtures" / "http"
 # The recorded replies come from the server s99, the Zappi has serial 10000002.
 SERVER = "s99.myenergi.net"
 ZAPPI = "10000002"
-# The recording was made at 20:37:58 in Amsterdam. The history request names
-# the start of that local day in UTC, so the clock and the time zone are set.
-CAPTURED_AT = "2026-12-18 19:37:58+00:00"
+# The recording was made at 20:37:58 in Amsterdam, and the recorded status
+# carries that time as the Zappi's last update. The clock is frozen at it, and
+# the time zone is set, because the history request names the start of that
+# local day in UTC.
+RECORDED_AT = datetime(2026, 12, 18, 19, 37, 58, tzinfo=UTC)
 TIME_ZONE = "Europe/Amsterdam"
-LAST_UPDATE = "2026-12-18T19:37:58+00:00"  # what the recorded status says
-ONE_MINUTE_LATER = ("19:37:58", "19:38:58")  # (recorded, new) time in the status
-LATER_UPDATE = "2026-12-18T19:38:58+00:00"
 
 CHALLENGE = 'Digest realm="MyEnergi Telemetry", nonce="n", qop="auth", opaque="o"'
 # The cloud answers a request without a login like this, as the recording shows.
 CHALLENGE_REPLY = {"WWW-Authenticate": CHALLENGE, "X_MYENERGI-asn": "undefined"}
 
-ROUTES = {  # name -> path, the requests a poll makes (and the command of the tests)
+NEW_CHARGE_MODE = "Eco"  # the mode the tests switch the Zappi to
+
+# The paths of the requests a poll makes, and of the charge mode command.
+ROUTES = {
     "keys": "/cgi-get-app-key-",
     "status": "/cgi-jstatus-*",
     "history": f"/cgi-jdayhour-Z{ZAPPI}-2026-12-17-23-24",
-    "command": f"/cgi-zappi-mode-Z{ZAPPI}-2-0-0-0000",  # charge mode Eco
+    "command": f"/cgi-zappi-mode-Z{ZAPPI}-{CHARGE_MODES.index(NEW_CHARGE_MODE)}-0-0-0000",
 }
 
 
@@ -123,7 +132,7 @@ async def cloud(
     The routes are named after what they answer: director, keys, status,
     history and command. A test makes the cloud fail by changing one of them.
     """
-    freezer.move_to(CAPTURED_AT)
+    freezer.move_to(RECORDED_AT)
     await hass.config.async_set_time_zone(TIME_ZONE)
 
     with respx.mock(assert_all_called=False) as router:
@@ -174,7 +183,8 @@ def _charge_mode(hass: HomeAssistant, entry: ConfigEntry) -> str:
 
 def _status_one_minute_later() -> httpx.Response:
     """Return the recorded status, as the Zappi reported it a minute later."""
-    recorded, later = ONE_MINUTE_LATER
+    recorded = f"{RECORDED_AT:%H:%M:%S}"
+    later = f"{RECORDED_AT + timedelta(minutes=1):%H:%M:%S}"
     text = _text("recorded", "status.json").replace(recorded, later)
     return httpx.Response(200, headers={"X_MYENERGI-asn": SERVER}, content=text)
 
@@ -199,13 +209,15 @@ async def test_happy_read(
 ) -> None:
     """The recorded replies set up the integration; the cloud sees the expected requests.
 
-    The director is asked once which server holds the account. Every request
-    carries the login, and a second poll goes straight to that server.
+    The director is asked once which server holds the account, and a second
+    poll goes straight to that server. The first request of all gets the
+    login challenge from the cloud, which is why the director route is called
+    twice for one logged-in request.
     """
     await _set_up(hass, mock_config_entry)
 
     assert mock_config_entry.state is ConfigEntryState.LOADED
-    assert _last_update(hass, mock_config_entry) == LAST_UPDATE
+    assert _last_update(hass, mock_config_entry) == RECORDED_AT.isoformat()
     assert _problems(caplog) == []
     assert _requests_with_login(cloud) == [
         "/cgi-jstatus-E",
@@ -216,8 +228,10 @@ async def test_happy_read(
 
     await _next_update(hass, mock_config_entry)
 
+    requested = _requests_with_login(cloud)
+    assert requested.count("/cgi-jstatus-E") == 1
+    assert requested.count(ROUTES["status"]) == 2
     assert cloud["director"].call_count == 2  # the challenge and the request
-    assert cloud["status"].call_count == 2
 
 
 # happy_write
@@ -238,12 +252,12 @@ async def test_happy_write(
     await hass.services.async_call(
         SELECT_DOMAIN,
         SERVICE_SELECT_OPTION,
-        {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: "Eco"},
+        {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: NEW_CHARGE_MODE},
         blocking=True,
     )
 
     assert cloud["command"].call_count == 1
-    assert _charge_mode(hass, cloud_integration) == "Eco"
+    assert _charge_mode(hass, cloud_integration) == NEW_CHARGE_MODE
     assert _problems(caplog) == []
 
 
@@ -270,7 +284,7 @@ async def test_rejected_write(
         await hass.services.async_call(
             SELECT_DOMAIN,
             SERVICE_SELECT_OPTION,
-            {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: "Eco"},
+            {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: NEW_CHARGE_MODE},
             blocking=True,
         )
 
@@ -335,7 +349,7 @@ async def _assert_outage_and_recovery(
     cloud["status"].mock(side_effect=lambda _: _status_one_minute_later())
     await _next_update(hass, entry)
 
-    assert _last_update(hass, entry) == LATER_UPDATE
+    assert _last_update(hass, entry) == (RECORDED_AT + timedelta(minutes=1)).isoformat()
     recovered = [r for r in caplog.records if r.levelno == logging.INFO]
     assert any("recovered" in record.getMessage() for record in recovered)
 
@@ -463,4 +477,4 @@ async def test_server_unavailable_asks_the_director_again(
     await _next_update(hass, cloud_integration)
 
     assert cloud["status new"].called
-    assert _last_update(hass, cloud_integration) == LAST_UPDATE
+    assert _last_update(hass, cloud_integration) == RECORDED_AT.isoformat()
