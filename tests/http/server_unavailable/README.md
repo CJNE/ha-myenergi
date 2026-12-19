@@ -4,7 +4,7 @@ The cloud does not answer, or answers with an error.
 
 | File | Request | Reply |
 | --- | --- | --- |
-| none | `/cgi-jstatus-*` | an error status (429, 500, 502, 503, 504), with or without the server header, a timeout, or no connection; set by the test |
+| none | `/cgi-jstatus-*` | a 503 with or without the server header, a timeout, or no connection; set by the test |
 
 ## Capture
 
@@ -26,4 +26,5 @@ pytest tests/http --no-cov -k test_server_unavailable
 
 A reply without the header that names the server (an error page of a proxy) is
 shown as `WrongCredentials` today. That is misleading and changes with the
-pymyenergi fix.
+pymyenergi fix. The causes of the other statuses (429, 500, 502, 504) are tested
+in pymyenergi.

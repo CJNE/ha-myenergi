@@ -18,7 +18,7 @@ others start from; a scenario swaps one reply of it.
 | `unexpected_reply/` | A reply that is not a device status is an outage, not a crash | `error_object.json`, `maintenance.html` (written by hand) |
 | `server_unavailable/` | Errors, timeouts and no connection are retried at setup and recovered from | none (the tests set them) |
 
-The error statuses (404, 429, 5xx, timeouts) have no file: the tests set them.
+The errors (404, 503, timeouts) have no file: the tests set them.
 
 Serials are anonymous: hub `10000001`, Zappi `10000002`. Never commit the API
 key, a real serial or an address.
