@@ -19,7 +19,8 @@ swaps in (an error, a later status) is sent without that check.
 Scenarios:
     happy_read            the recorded replies
     happy_write           a command the cloud accepts
-    rejected_write        a command the cloud refuses
+    rejected_write        a command the cloud refuses (shown as accepted, a known bug)
+    failed_write          a command that fails with a server error
     no_devices            an account without devices
     unexpected_reply      replies that are not the status of the devices
     server_unavailable    the cloud does not answer, or answers with an error
@@ -234,6 +235,19 @@ async def test_happy_read(
     assert cloud["director"].call_count == 2  # the challenge and the request
 
 
+def _select_new_charge_mode(hass: HomeAssistant, entry: ConfigEntry):
+    """Switch the Zappi's charge mode select to the new mode, as a user does."""
+    entity_id = get_entity_id(
+        hass, SELECT_DOMAIN, f"{entry.entry_id}-{ZAPPI}-charge_mode"
+    )
+    return hass.services.async_call(
+        SELECT_DOMAIN,
+        SERVICE_SELECT_OPTION,
+        {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: NEW_CHARGE_MODE},
+        blocking=True,
+    )
+
+
 # happy_write
 
 
@@ -245,16 +259,8 @@ async def test_happy_write(
 ) -> None:
     """A command the cloud accepts changes the charge mode and logs no problem."""
     assert _charge_mode(hass, cloud_integration) == "Fast"
-    entity_id = get_entity_id(
-        hass, SELECT_DOMAIN, f"{cloud_integration.entry_id}-{ZAPPI}-charge_mode"
-    )
 
-    await hass.services.async_call(
-        SELECT_DOMAIN,
-        SERVICE_SELECT_OPTION,
-        {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: NEW_CHARGE_MODE},
-        blocking=True,
-    )
+    await _select_new_charge_mode(hass, cloud_integration)
 
     assert cloud["command"].call_count == 1
     assert _charge_mode(hass, cloud_integration) == NEW_CHARGE_MODE
@@ -270,30 +276,47 @@ async def test_rejected_write(
     cloud: respx.MockRouter,
     cloud_integration: ConfigEntry,
 ) -> None:
-    """A command that fails on the server shows the user an error and keeps the old mode.
+    """A command the cloud refuses is shown as accepted. That is a known bug.
 
-    This is a server error (503) answering the command. The cloud's own
-    refusal is different: a 200 with `{"status": "-12"}` (recorded on 19 Dec
-    2026, for a serial that does not exist). pymyenergi counts any 200 as
-    success, so such a refusal is not tested here; it is a bug for its own PR.
+    The cloud refuses with a 200 and `{"status": "-12"}` (recorded on 19 Dec
+    2026, for a serial that does not exist; here it answers the Zappi's own
+    command). pymyenergi counts every 200 as success, so the select shows the
+    new mode and the user gets no error.
 
-    The error reaches the user, not only the log: no traceback and no entry
-    that stops working.
+    This test records today's behaviour, for comparison with a failed write.
+    When pymyenergi checks the status, it changes: the user gets an error and
+    the select keeps its mode.
     """
-    cloud["command"].mock(**_error(503))
-    entity_id = get_entity_id(
-        hass, SELECT_DOMAIN, f"{cloud_integration.entry_id}-{ZAPPI}-charge_mode"
+    cloud["command"].mock(
+        side_effect=lambda _: _reply("rejected_write", "command.json")
     )
 
-    with pytest.raises(HomeAssistantError) as refused:
-        await hass.services.async_call(
-            SELECT_DOMAIN,
-            SERVICE_SELECT_OPTION,
-            {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: NEW_CHARGE_MODE},
-            blocking=True,
-        )
+    await _select_new_charge_mode(hass, cloud_integration)
 
-    assert "SERVICE_MAINTENANCE" in str(refused.value)
+    assert _charge_mode(hass, cloud_integration) == NEW_CHARGE_MODE
+    assert _problems(caplog) == []
+
+
+# failed_write
+
+
+async def test_failed_write(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    cloud: respx.MockRouter,
+    cloud_integration: ConfigEntry,
+) -> None:
+    """A command that fails on the server shows the user an error and keeps the old mode.
+
+    The server answers the command with a 503. The error reaches the user, not
+    only the log: no traceback and no entry that stops working.
+    """
+    cloud["command"].mock(**_error(503))
+
+    with pytest.raises(HomeAssistantError) as failed:
+        await _select_new_charge_mode(hass, cloud_integration)
+
+    assert "SERVICE_MAINTENANCE" in str(failed.value)
     assert cloud_integration.state is ConfigEntryState.LOADED
     assert _charge_mode(hass, cloud_integration) == "Fast"
     assert [record for record in caplog.records if record.exc_info] == []
