@@ -10,9 +10,9 @@ others start from; a scenario swaps one reply of it.
 
 | Folder | What it proves | Reply files |
 | --- | --- | --- |
-| `read/` | The integration sets up and polls from the captured replies | `capture.txt`, made by `capture_read.sh` |
-| `write/` | A charge mode command the cloud accepts changes the mode | `capture.txt`, made by `capture_write.sh` |
-| `rejected_write/` | A command the cloud refuses is shown as accepted (known bug) | `capture.txt`, made by `capture_rejected_write.sh` (a serial that does not exist) |
+| `read/` | The integration sets up and polls from the captured replies | `director.txt`, `keys.txt`, `status.txt`, `history.txt`, made by `capture_read.sh` |
+| `write/` | A charge mode command the cloud accepts changes the mode | `command.txt`, made by `capture_write.sh` |
+| `rejected_write/` | A command the cloud refuses is shown as accepted (known bug) | `command.txt`, made by `capture_rejected_write.sh` |
 | `no_devices/` | An account without devices loads with the hub's entities only | `status.json` (the captured status with every list emptied) |
 | `unexpected_reply/` | A 200 that is not a device status is an outage, not a crash | `error_object.json` (generated, as in #806), `maintenance.html` (generated) |
 

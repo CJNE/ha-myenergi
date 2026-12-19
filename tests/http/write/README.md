@@ -1,31 +1,24 @@
 # write
 
-The cloud's answer to a charge mode command it accepts. `test_write` switches
-the Zappi's charge mode select and checks that the mode changes and no problem
-is logged.
+The cloud's answer to a charge mode command it accepts.
 
 ## Capture
 
-`capture_write.sh` sends the charge mode command for your Zappi. It sets the
-mode the Zappi already has, so nothing changes.
+1. Fill in `HUB`, `KEY`, `ZAPPI` and `MODE` at the top of `capture_write.sh`.
+   `MODE` is the mode the Zappi has now (see the myenergi app), so the command
+   changes nothing.
+2. Run it in this folder: `bash capture_write.sh`
 
-1. Fill in `HUB`, `KEY`, `ZAPPI` and `MODE` at the top of the script. `MODE` is
-   the mode the Zappi has now: 1 Fast, 2 Eco, 3 Eco+, 4 Stopped. Check it in the
-   myenergi app first.
-2. Run it and keep the output:
+`command.txt` is the reply: the request, the status, the server header, an empty
+line and the body. The API key is never saved. Your serials become `10000001`
+and `10000002`.
 
-   ```bash
-   bash capture_write.sh > capture.txt
-   ```
-
-`capture.txt` is that output as it was printed. The API key is never printed
-and your serials are replaced by `10000001` and `10000002`.
-
-The test sends only the reply from this capture. It answers its own command,
-which switches to Eco, so the mode in the captured URL does not matter.
-
-## Run
+## Test
 
 ```bash
 pytest tests/http --no-cov -k test_write
 ```
+
+`test_write` picks Eco in the charge mode select (the Zappi has Fast) and
+checks that the select shows Eco and nothing wrong is logged. Only the body of
+`command.txt` is used; the test sends its own command.

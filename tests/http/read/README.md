@@ -1,38 +1,36 @@
 # read
 
-What the myenergi cloud sends when the integration reads the status of a Zappi.
-This capture is the base of every HTTP test: the director, the keys, the status
-and the history of the day.
+What the myenergi cloud sends when the integration reads a Zappi. These four
+replies are the base of every HTTP test.
+
+| File | Request | Reply |
+| --- | --- | --- |
+| `director.txt` | `/cgi-jstatus-E` on the director | the server that holds the account |
+| `keys.txt` | `/cgi-get-app-key-` | the names of the hub and the devices |
+| `status.txt` | `/cgi-jstatus-*` | the status of every device |
+| `history.txt` | `/cgi-jdayhour-Z<serial>-<date>-24` | the energy of the day, per hour |
+
+Each file is the request, the status, the server header, an empty line and the
+body, as `capture_read.sh` wrote it.
 
 ## Capture
 
-`capture_read.sh` sends the four requests the integration sends and prints each
-reply. Nothing is installed (curl and python3 are on Ubuntu).
+1. Fill in `HUB`, `KEY` and `ZAPPI` at the top of `capture_read.sh`.
+2. Run it in this folder: `bash capture_read.sh`
 
-1. Fill in `HUB`, `KEY` and `ZAPPI` at the top of the script.
-2. Run it and keep the output:
+The API key is never saved. Your serials become `10000001` and `10000002`, and
+the phones in the keys reply are left out.
 
-   ```bash
-   bash capture_read.sh > capture.txt
-   ```
-
-`capture.txt` is that output as it was printed. The script never prints the API
-key. It replaces your hub and Zappi serials with `10000001` and `10000002` and
-leaves out the phones in the keys reply (entries starting with `pn_`), so the
-file can be committed. The first lines hold the time of the capture and the
-time zone: the test freezes the clock at that time, because the request for
-the history names the start of that local day in UTC.
-
-## Run
+## Test
 
 ```bash
-pytest tests/http --no-cov -k read
+pytest tests/http --no-cov -k test_read
 ```
 
 `test_read` sets up the integration with these replies and checks that:
 
-- the config entry loads and the "Last update" sensor shows the time in the
-  captured status;
-- no warning or error is logged;
-- the cloud was asked for the director, the keys, the status and the history,
-  and a second poll goes straight to the server without asking the director.
+- the config entry loads, the "Last update" sensor shows the time in
+  `status.txt`, and nothing wrong is logged;
+- the integration asked the director first, then the server for the keys, the
+  status and the history, logged in as the user of the config entry;
+- the next poll asks the server for the status, not the director.
