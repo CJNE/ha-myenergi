@@ -1,0 +1,5 @@
+GET https://director.myenergi.net/cgi-jstatus-E
+HTTP/2 200 
+x_myenergi-asn: s99.myenergi.net
+
+{"eddi":[]}
