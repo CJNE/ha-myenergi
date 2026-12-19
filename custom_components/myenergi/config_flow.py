@@ -9,6 +9,9 @@ from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.selector import NumberSelector
 from homeassistant.helpers.selector import NumberSelectorConfig
+from homeassistant.helpers.selector import TextSelector
+from homeassistant.helpers.selector import TextSelectorConfig
+from homeassistant.helpers.selector import TextSelectorType
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
 from pymyenergi.exceptions import TimeoutException
@@ -60,8 +63,19 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(self, user_input=None):
-        """Ask for a new API key and check it before replacing the old one."""
-        entry = self._get_reauth_entry()
+        """Ask for a new API key after the hub rejected the old one."""
+        return await self._async_step_new_api_key(
+            self._get_reauth_entry(), "reauth_confirm", user_input
+        )
+
+    async def async_step_reconfigure(self, user_input=None):
+        """Let the user replace the API key, from the integration's menu."""
+        return await self._async_step_new_api_key(
+            self._get_reconfigure_entry(), "reconfigure", user_input
+        )
+
+    async def _async_step_new_api_key(self, entry, step_id, user_input):
+        """Ask for an API key, check it, and replace the stored one."""
         errors = {}
 
         if user_input is not None:
@@ -77,12 +91,18 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             errors["base"] = error
 
         return self.async_show_form(
-            step_id="reauth_confirm",
+            step_id=step_id,
             description_placeholders={
                 "username": entry.data[CONF_USERNAME],
                 "docs_url": DOCS_URL,
             },
-            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}),
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_PASSWORD): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    )
+                }
+            ),
             errors=errors,
         )
 

@@ -215,25 +215,44 @@ async def test_options_flow_keeps_app_login(hass):
     assert entry.data[CONF_APP_PASSWORD] == "app_password"
 
 
-# The reauth flow asks for a new API key when the hub rejects the old one.
-async def _start_reauth(hass, entry):
-    """Start the reauth flow for an entry, as Home Assistant does."""
+# Reauth (started by Home Assistant when the hub rejects the key) and
+# reconfigure (started by the user from the integration's menu) ask for a new
+# API key in the same way. Each case: (source, step, reason when it succeeds).
+KEY_FLOWS = [
+    pytest.param(
+        config_entries.SOURCE_REAUTH, "reauth_confirm", "reauth_successful", id="reauth"
+    ),
+    pytest.param(
+        config_entries.SOURCE_RECONFIGURE,
+        "reconfigure",
+        "reconfigure_successful",
+        id="reconfigure",
+    ),
+]
+
+
+async def _start_key_flow(hass, entry, source):
+    """Start a flow that asks for a new API key for an entry."""
+    # Home Assistant gives a reauth flow the entry's data; a reconfigure flow
+    # gets none, and would take it as the form's input.
+    data = entry.data if source == config_entries.SOURCE_REAUTH else None
     return await hass.config_entries.flow.async_init(
         DOMAIN,
-        context={"source": config_entries.SOURCE_REAUTH, "entry_id": entry.entry_id},
-        data=entry.data,
+        context={"source": source, "entry_id": entry.entry_id},
+        data=data,
     )
 
 
-async def test_reauth_flow_updates_api_key(hass, mock_myenergi):
+@pytest.mark.parametrize(("source", "step", "reason"), KEY_FLOWS)
+async def test_new_key_flow_updates_api_key(hass, mock_myenergi, source, step, reason):
     """A new API key that works replaces the old one, and the hub serial stays."""
     entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
     entry.add_to_hass(hass)
 
-    result = await _start_reauth(hass, entry)
+    result = await _start_key_flow(hass, entry, source)
 
     assert result["type"] == data_entry_flow.FlowResultType.FORM
-    assert result["step_id"] == "reauth_confirm"
+    assert result["step_id"] == step
     # The form names the hub, so the user knows which key to enter.
     placeholders = result["description_placeholders"]
     assert placeholders["username"] == MOCK_CONFIG[CONF_USERNAME]
@@ -244,11 +263,12 @@ async def test_reauth_flow_updates_api_key(hass, mock_myenergi):
     )
 
     assert result["type"] == data_entry_flow.FlowResultType.ABORT
-    assert result["reason"] == "reauth_successful"
+    assert result["reason"] == reason
     assert entry.data[CONF_PASSWORD] == "new_api_key"
     assert entry.data[CONF_USERNAME] == MOCK_CONFIG[CONF_USERNAME]
 
 
+@pytest.mark.parametrize(("source", "step", "reason"), KEY_FLOWS)
 @pytest.mark.parametrize(
     ("exception", "error"),
     [
@@ -257,11 +277,13 @@ async def test_reauth_flow_updates_api_key(hass, mock_myenergi):
         (Exception, "connection"),
     ],
 )
-async def test_reauth_flow_errors_keep_the_form_open(hass, exception, error):
+async def test_new_key_flow_errors_keep_the_form_open(
+    hass, source, step, reason, exception, error
+):
     """A key that fails shows the error and leaves the stored key alone."""
     entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
     entry.add_to_hass(hass)
-    result = await _start_reauth(hass, entry)
+    result = await _start_key_flow(hass, entry, source)
 
     with patch("pymyenergi.client.MyenergiClient.refresh", side_effect=exception):
         result = await hass.config_entries.flow.async_configure(
@@ -269,12 +291,15 @@ async def test_reauth_flow_errors_keep_the_form_open(hass, exception, error):
         )
 
     assert result["type"] == data_entry_flow.FlowResultType.FORM
-    assert result["step_id"] == "reauth_confirm"
+    assert result["step_id"] == step
     assert result["errors"] == {"base": error}
     assert entry.data[CONF_PASSWORD] == MOCK_CONFIG[CONF_PASSWORD]
 
 
-async def test_reauth_flow_ignores_a_stale_app_login(hass, mock_myenergi):
+@pytest.mark.parametrize(("source", "step", "reason"), KEY_FLOWS)
+async def test_new_key_flow_ignores_a_stale_app_login(
+    hass, mock_myenergi, source, step, reason
+):
     """A new API key works even when the stored app login no longer does.
 
     The key is checked without the app login, which is kept as it was.
@@ -286,7 +311,7 @@ async def test_reauth_flow_ignores_a_stale_app_login(hass, mock_myenergi):
     }
     entry = MockConfigEntry(domain=DOMAIN, data=data, entry_id="test")
     entry.add_to_hass(hass)
-    result = await _start_reauth(hass, entry)
+    result = await _start_key_flow(hass, entry, source)
 
     # Checking the app login would fail, and no test may reach the Cognito service.
     with patch("custom_components.myenergi.config_flow.Connection") as connection:
@@ -295,7 +320,7 @@ async def test_reauth_flow_ignores_a_stale_app_login(hass, mock_myenergi):
             result["flow_id"], user_input={CONF_PASSWORD: "new_api_key"}
         )
 
-    assert result["reason"] == "reauth_successful"
+    assert result["reason"] == reason
     # The connection was made with the hub login only.
     connection.assert_called_once_with(
         MOCK_CONFIG[CONF_USERNAME], "new_api_key", "", ""
