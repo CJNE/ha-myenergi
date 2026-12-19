@@ -275,23 +275,32 @@ async def test_new_key_flow_errors_keep_the_form_open(
 
 
 @pytest.mark.parametrize(("source", "step", "reason"), KEY_FLOWS)
-async def test_new_key_flow_keeps_app_login(hass, mock_myenergi, source, step, reason):
-    """Entering a new API key keeps the stored app login."""
+async def test_new_key_flow_ignores_a_stale_app_login(
+    hass, mock_myenergi, source, step, reason
+):
+    """A new API key works even when the stored app login no longer does.
+
+    The key is checked without the app login, which is kept as it was.
+    """
     data = {
         **MOCK_CONFIG,
         CONF_APP_EMAIL: "app@example.com",
-        CONF_APP_PASSWORD: "app_password",
+        CONF_APP_PASSWORD: "stale_app_password",
     }
     entry = MockConfigEntry(domain=DOMAIN, data=data, entry_id="test")
     entry.add_to_hass(hass)
     result = await _start_key_flow(hass, entry, source)
 
-    # The app login is checked against the Cognito service; keep it offline.
+    # Checking the app login would fail, and no test may reach the Cognito service.
     with patch("custom_components.myenergi.config_flow.Connection") as connection:
-        connection.return_value.discoverLocations = AsyncMock()
+        connection.return_value.discoverLocations = AsyncMock(side_effect=Exception)
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], user_input={CONF_PASSWORD: "new_api_key"}
         )
 
     assert result["reason"] == reason
+    # The connection was made with the hub login only.
+    connection.assert_called_once_with(
+        MOCK_CONFIG[CONF_USERNAME], "new_api_key", "", ""
+    )
     assert entry.data == {**data, CONF_PASSWORD: "new_api_key"}

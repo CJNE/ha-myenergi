@@ -79,11 +79,10 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
 
         if user_input is not None:
+            # Only the hub login is checked. A stale app login must not stop a
+            # working API key from being saved.
             error, client = await self._test_credentials(
-                entry.data[CONF_USERNAME],
-                user_input[CONF_PASSWORD],
-                entry.data.get(CONF_APP_EMAIL, ""),
-                entry.data.get(CONF_APP_PASSWORD, ""),
+                entry.data[CONF_USERNAME], user_input[CONF_PASSWORD], "", ""
             )
             if client:
                 return self.async_update_reload_and_abort(
