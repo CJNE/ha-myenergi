@@ -9,6 +9,7 @@ hub `10000001`, Zappi `10000002`.
 | --- | --- | --- |
 | `recorded/` | director, keys, status of one Zappi, day history | Recorded on 18 Dec 2026, serials replaced, push-notification entries removed from keys |
 | `happy_write/` | the answer to a charge mode command | Recorded on 19 Dec 2026 (setting the mode the Zappi already had), server name changed to s99 |
+| `rejected_write/` | the cloud's refusal of a command | Recorded on 19 Dec 2026, for a serial that does not exist |
 | `no_devices/` | a status without devices | The recorded status with every list emptied |
 | `unexpected_reply/` | a 200 with an error object, a 200 with an HTML page | Generated (the error object is the one in #806) |
 
