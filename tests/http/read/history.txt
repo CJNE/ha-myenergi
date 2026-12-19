@@ -1,27 +1,5 @@
-captured_at: 2026-12-18T19:37:58Z
-time_zone: Europe/Amsterdam
-
-=== GET https://director.myenergi.net/cgi-jstatus-E
+GET https://s99.myenergi.net/cgi-jdayhour-Z10000002-2026-12-17-23-24
 HTTP/2 200 
 x_myenergi-asn: s99.myenergi.net
---- body
-{"eddi":[]}
 
-=== GET https://s99.myenergi.net/cgi-get-app-key-
-HTTP/2 200 
-x_myenergi-asn: s99.myenergi.net
---- body
-{"H10000001":[{"key":"siteName","val":"Home"},{"key":"Z10000002","val":"Zappi"}]}
-
-=== GET https://s99.myenergi.net/cgi-jstatus-*
-HTTP/2 200 
-x_myenergi-asn: s99.myenergi.net
---- body
-[{"eddi":[]},{"harvi":[]},{"libbi":[]},{"zappi":[{"deviceClass":"ZAPPI","sno":10000002,"dat":"18-12-2026","tim":"19:37:58","ectp1":0,"ectp2":0,"ectp3":0,"ectt1":"Internal Load","ectt2":"Internal Load","ectt3":"Internal Load","bsm":0,"bst":0,"dst":1,"div":0,"frq":50.01,"gen":0,"grd":1127,"pha":1,"pri":2,"sta":4,"tz":3,"vol":2267,"che":6.5,"isVHubEnabled":false,"bss":0,"lck":16,"pst":"A","zmo":1,"pwm":4086,"zs":256,"rac":4,"rrac":-4,"zsh":1,"ectp4":144,"ectp5":349,"ectp6":527,"ectt4":"Grid","ectt5":"Grid","ectt6":"Grid","beingTamperedWith":false,"batteryDischargeEnabled":false,"g100LockoutState":"NONE","phaseSetting":"SINGLE_PHASE","wifiLink":false,"ethernetLink":false,"ocppEnabled":false,"mgl":100,"sbh":23,"sbk":5,"sbm":0,"fwv":"3560S5.418","cmt":254,"newAppAvailable":false,"newBootloaderAvailable":false,"productCode":"3560"}]},{"asn":"s99.myenergi.net","fwv":"3401S5.007"}]
-
-=== GET https://s99.myenergi.net/cgi-jdayhour-Z10000002-2026-12-17-23-24
-HTTP/2 200 
-x_myenergi-asn: s99.myenergi.net
---- body
 {"U10000002":[{"imp":2194080,"yr":2026,"mon":12,"dom":17,"dow":"Thu","hr":23},{"imp":2177520,"yr":2026,"mon":12,"dom":18,"dow":"Fri"},{"imp":2179560,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":1},{"imp":2141940,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":2},{"imp":2188140,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":3},{"imp":2109540,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":4},{"imp":2205600,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":5},{"imp":3176460,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":6},{"imp":3290700,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":7},{"imp":5091540,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":8},{"imp":4166520,"exp":300,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":9},{"imp":1651980,"exp":5160,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":10},{"imp":1867980,"exp":420,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":11},{"imp":740400,"exp":17340,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":12},{"imp":1478880,"exp":13080,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":13},{"imp":1719960,"exp":44220,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":14},{"imp":3609780,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":15},{"imp":5397720,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":16},{"imp":2964900,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":17},{"imp":4146780,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":18},{"imp":2250240,"yr":2026,"mon":12,"dom":18,"dow":"Fri","hr":19}]}
-

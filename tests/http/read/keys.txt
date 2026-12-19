@@ -1,0 +1,5 @@
+GET https://s99.myenergi.net/cgi-get-app-key-
+HTTP/2 200 
+x_myenergi-asn: s99.myenergi.net
+
+{"H10000001":[{"key":"siteName","val":"Home"},{"key":"Z10000002","val":"Zappi"}]}
