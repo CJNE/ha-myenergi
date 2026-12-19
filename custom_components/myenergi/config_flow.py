@@ -55,6 +55,37 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
         return await self._show_config_form(user_input)
 
+    async def async_step_reauth(self, entry_data):
+        """Start asking for a new API key after the hub rejected the old one."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input=None):
+        """Ask for a new API key and check it before replacing the old one."""
+        entry = self._get_reauth_entry()
+        errors = {}
+
+        if user_input is not None:
+            # Only the hub login is checked. A stale app login must not stop a
+            # working API key from being saved.
+            error, client = await self._test_credentials(
+                entry.data[CONF_USERNAME], user_input[CONF_PASSWORD], "", ""
+            )
+            if client:
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
+                )
+            errors["base"] = error
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            description_placeholders={
+                "username": entry.data[CONF_USERNAME],
+                "docs_url": DOCS_URL,
+            },
+            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}),
+            errors=errors,
+        )
+
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
