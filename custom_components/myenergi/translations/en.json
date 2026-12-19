@@ -9,6 +9,20 @@
           "app_email": "App email (only required for libbi)",
           "app_password": "App password (only required for libbi)"
         }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate myenergi",
+        "description": "The hub with serial number {username} no longer accepts your API key. Enter the current key. If you need help, have a look here: {docs_url}",
+        "data": {
+          "password": "API key"
+        }
+      },
+      "reconfigure": {
+        "title": "Replace the myenergi API key",
+        "description": "Enter the new API key for the hub with serial number {username}. If you need help, have a look here: {docs_url}",
+        "data": {
+          "password": "API key"
+        }
       }
     },
     "error": {
@@ -17,7 +31,9 @@
       "connection_timeout": "Connection timed out, servers might be busy, please try again in a while."
     },
     "abort": {
-      "single_instance_allowed": "Only a single instance is allowed."
+      "single_instance_allowed": "Only a single instance is allowed.",
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "The API key was replaced."
     }
   },
   "options": {

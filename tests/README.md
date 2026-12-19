@@ -27,7 +27,7 @@ module it tests where there is one, as in Home Assistant core
 | --- | --- | --- | --- |
 | 1 | Diagnostics | Does every entity show the right value for real installs, and is the download safe to share? | `diagnostics/test_entities.py`, `diagnostics/test_diagnostics_files.py`, `diagnostics/test_diagnostics.py` |
 | 2 | HTTP | Does the real pymyenergi together with the integration handle real replies and status codes? | `http/test_http.py` |
-| 3 | Setup, configuration and login | Can users set up, change options, reload and log in? | `test_config_flow.py`, `test_init.py`, `test_setup_failures.py`, `test_reload.py` |
+| 3 | Setup, configuration and login | Can users set up, change options, replace the API key (reauth, reconfigure), reload and log in? | `test_config_flow.py`, `test_init.py`, `test_setup_failures.py`, `test_reload.py` |
 | 4 | Entity values | Is each value shown and named right, also when the cloud leaves data out? | `test_sensor.py`, `test_entity_names.py`, `test_data_timestamp.py`, `test_missing_values.py`, `test_missing_devices.py`, `test_new_device.py` |
 | 5 | Controls and actions | Does each control or action send the right command, and fail cleanly? | `test_controls.py`, `test_command_failures.py`, `test_tariff_services.py` |
 | 6 | Cloud failures | What do users see when the cloud fails, and do entities recover? | `test_unavailable.py`, `test_unexpected_reply.py` |
@@ -49,6 +49,19 @@ test tools find them:
 | `__init__.py` | Helpers to import: `get_entity_id`, `load_diagnostics`, `load_site`, `next_update`, `states`, `logged_problems`, `create_mock_myenergi_config_entry` |
 | `const.py` | `MOCK_CONFIG`, the login a test entry uses |
 | `fixtures/` | Older recorded replies (`client.json`, history) used by the default `site` |
+
+## CI jobs
+
+| Job | Runs |
+| --- | --- |
+| Run tests | All of `tests/`, with the coverage gate |
+| Diagnostics tests | `diagnostics/` |
+| HTTP tests | `http/` |
+| Unit tests | Everything except `diagnostics/` and `http/`: categories 3 to 7 |
+| Run tests (minimum Home Assistant) | All of `tests/` on the oldest supported Home Assistant; skips the snapshot tests |
+
+The "Unit tests" job covers more than `unit/`: it runs every test that is not
+in the two folders above.
 
 ## Where does a new test go?
 
