@@ -20,9 +20,9 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 
 from . import load_diagnostics
-from .test_unavailable import _next_update
-from .test_unavailable import _problems
-from .test_unavailable import _states
+from . import logged_problems
+from . import next_update
+from . import states
 
 pytestmark = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 
@@ -51,23 +51,23 @@ async def test_unexpected_device_list(
     devices,
 ) -> None:
     """A reply that is not a list of devices is one failed update, logged once."""
-    before = _states(hass, init_integration)
+    before = states(hass, init_integration)
 
     with patch(
         "pymyenergi.client.MyenergiClient.fetch_data",
         return_value=_reply_with_devices(devices),
     ):
         for _ in range(3):
-            await _next_update(hass, init_integration)
+            await next_update(hass, init_integration)
 
-    assert set(_states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
-    problems = _problems(caplog)
+    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    problems = logged_problems(caplog)
     assert len(problems) == 1
     assert problems[0].exc_info is None
     assert problems[0].getMessage().startswith("Error fetching myenergi data")
 
-    await _next_update(hass, init_integration)
-    assert _states(hass, init_integration) == before
+    await next_update(hass, init_integration)
+    assert states(hass, init_integration) == before
 
 
 async def test_unexpected_history_reply(
@@ -79,13 +79,13 @@ async def test_unexpected_history_reply(
     with patch(
         "pymyenergi.zappi.Zappi.fetch_history_data", side_effect=KeyError("U10000021")
     ):
-        await _next_update(hass, init_integration)
+        await next_update(hass, init_integration)
 
-    assert set(_states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
-    problems = _problems(caplog)
+    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    problems = logged_problems(caplog)
     assert len(problems) == 1
     assert problems[0].levelno == logging.ERROR
     assert problems[0].exc_info is None
 
-    await _next_update(hass, init_integration)
-    assert STATE_UNAVAILABLE not in _states(hass, init_integration).values()
+    await next_update(hass, init_integration)
+    assert STATE_UNAVAILABLE not in states(hass, init_integration).values()

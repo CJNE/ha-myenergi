@@ -13,44 +13,14 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 
-from custom_components.myenergi.const import DOMAIN
+from . import logged_problems
+from . import next_update
+from . import states
 
 pytestmark = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
-
-
-async def _next_update(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Run the next scheduled poll of the myenergi cloud.
-
-    Refreshing the coordinator directly keeps the tests independent of how
-    each Home Assistant version schedules its timers.
-    """
-    await hass.data[DOMAIN][entry.entry_id].async_refresh()
-    await hass.async_block_till_done()
-
-
-def _states(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
-    """Return the state of every enabled entity of the config entry."""
-    return {
-        entity.entity_id: hass.states.get(entity.entity_id).state
-        for entity in er.async_entries_for_config_entry(
-            er.async_get(hass), entry.entry_id
-        )
-        if not entity.disabled
-    }
-
-
-def _problems(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
-    """Return warnings and errors logged by the integration or pymyenergi."""
-    return [
-        record
-        for record in caplog.records
-        if record.levelno >= logging.WARNING
-        and record.name.startswith(("custom_components.myenergi", "pymyenergi"))
-    ]
 
 
 @pytest.mark.parametrize(
@@ -76,10 +46,10 @@ async def test_cloud_unavailable(
     """
     with patch("pymyenergi.client.MyenergiClient.refresh", side_effect=error):
         for _ in range(3):
-            await _next_update(hass, init_integration)
+            await next_update(hass, init_integration)
 
-    assert set(_states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
-    problems = _problems(caplog)
+    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    problems = logged_problems(caplog)
     assert len(problems) == 1
     assert problems[0].exc_info is None
     assert problems[0].getMessage().endswith(f"myenergi update failed: {reason}")
@@ -89,15 +59,15 @@ async def test_entities_recover_after_outage(
     hass: HomeAssistant, init_integration: ConfigEntry
 ) -> None:
     """Once the cloud answers again, entities show their values again."""
-    before = _states(hass, init_integration)
+    before = states(hass, init_integration)
     with patch(
         "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
     ):
-        await _next_update(hass, init_integration)
+        await next_update(hass, init_integration)
 
-    await _next_update(hass, init_integration)
+    await next_update(hass, init_integration)
 
-    assert _states(hass, init_integration) == before
+    assert states(hass, init_integration) == before
     assert STATE_UNAVAILABLE not in before.values()
 
 
@@ -115,9 +85,9 @@ async def test_second_outage_is_logged_again(
         with patch(
             "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
         ):
-            await _next_update(hass, init_integration)
-            await _next_update(hass, init_integration)
-        await _next_update(hass, init_integration)
+            await next_update(hass, init_integration)
+            await next_update(hass, init_integration)
+        await next_update(hass, init_integration)
 
     logged = [
         (record.levelno, record.getMessage())
@@ -140,7 +110,7 @@ async def test_unload_during_outage(
     with patch(
         "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
     ):
-        await _next_update(hass, init_integration)
+        await next_update(hass, init_integration)
         assert await hass.config_entries.async_unload(init_integration.entry_id)
         await hass.async_block_till_done()
 

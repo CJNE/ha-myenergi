@@ -23,9 +23,9 @@ from custom_components.myenergi.const import CONF_SCAN_INTERVAL
 
 from . import create_mock_myenergi_config_entry
 from . import load_diagnostics
+from . import states
 from .const import MOCK_CONFIG
 from .test_missing_values import unique_ids
-from .test_unavailable import _states
 
 try:
     from pytest_homeassistant.common import async_fire_time_changed
@@ -51,7 +51,8 @@ async def _polls_after(
     calls = fetch.call_count
     freezer.tick(timedelta(seconds=seconds))
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    # A scheduled poll runs as a background task.
+    await hass.async_block_till_done(wait_background_tasks=True)
     return fetch.call_count - calls
 
 
@@ -68,11 +69,11 @@ async def test_new_update_interval_after_saving_options(
 
         assert init_integration.state is ConfigEntryState.LOADED
         assert unique_ids(hass, init_integration) == before
-        assert STATE_UNAVAILABLE not in _states(hass, init_integration).values()
+        assert STATE_UNAVAILABLE not in states(hass, init_integration).values()
 
         # The default interval is 60 seconds; the new one is 300.
-        assert await _polls_after(hass, freezer, fetch, 61) == 0
-        assert await _polls_after(hass, freezer, fetch, 240) == 1
+        assert await _polls_after(hass, freezer, fetch, 200) == 0
+        assert await _polls_after(hass, freezer, fetch, 110) == 1
 
 
 async def test_update_interval_from_older_installs(
@@ -89,8 +90,9 @@ async def test_update_interval_from_older_installs(
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
 
-        assert await _polls_after(hass, freezer, fetch, 61) == 0
-        assert await _polls_after(hass, freezer, fetch, 60) == 1
+        # The default interval is 60 seconds; this one is 120.
+        assert await _polls_after(hass, freezer, fetch, 100) == 0
+        assert await _polls_after(hass, freezer, fetch, 30) == 1
 
 
 async def test_new_app_login_used_after_saving_options(
@@ -102,6 +104,11 @@ async def test_new_app_login_used_after_saving_options(
         patch(
             "pymyenergi.connection.Connection.discoverLocations", AsyncMock()
         ) as discover,
+        # The account tariff is read over the app login too; keep it offline.
+        patch(
+            "pymyenergi.connection.Connection.get",
+            AsyncMock(side_effect=TimeoutException),
+        ),
     ):
         await _save_options(
             hass,

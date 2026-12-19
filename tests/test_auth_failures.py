@@ -4,12 +4,14 @@ pymyenergi raises WrongCredentials for a refused login, but also for any
 reply without the myenergi server header, such as an error page during an
 outage. So today a refused login is treated like any other failure: setup is
 retried and a failed poll makes the entities unavailable until the cloud
-answers again. No re-login is asked for.
+answers again.
 
-These tests pin that behaviour. Asking the user to log in again is planned in
-its own thread, together with a pymyenergi fix that tells the two cases apart.
+The config flow has a re-login step (reauth), but nothing starts it yet. The
+step of the reauth plan that raises the error to start it (B4, after the
+pymyenergi fix that tells the two cases apart) changes these tests.
 """
 
+from unittest.mock import AsyncMock
 from unittest.mock import MagicMock
 from unittest.mock import patch
 
@@ -20,16 +22,17 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
 
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
 
 from . import create_mock_myenergi_config_entry
+from . import logged_problems
+from . import next_update
+from . import states
 from .const import MOCK_CONFIG
-from .test_unavailable import _next_update
-from .test_unavailable import _problems
-from .test_unavailable import _states
 
 pytestmark = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 
@@ -67,22 +70,22 @@ async def test_login_refused_while_polling(
     The entry stays loaded, no re-login is asked for, and the entities come
     back once the cloud accepts the login again.
     """
-    before = _states(hass, init_integration)
+    before = states(hass, init_integration)
     with patch(
         "pymyenergi.client.MyenergiClient.fetch_data", side_effect=WrongCredentials
     ):
         for _ in range(3):
-            await _next_update(hass, init_integration)
+            await next_update(hass, init_integration)
 
     assert init_integration.state is ConfigEntryState.LOADED
     assert _reauth_flows(hass) == []
-    assert set(_states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
-    problems = _problems(caplog)
+    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    problems = logged_problems(caplog)
     assert len(problems) == 1
     assert problems[0].getMessage().endswith("myenergi update failed: WrongCredentials")
 
-    await _next_update(hass, init_integration)
-    assert _states(hass, init_integration) == before
+    await next_update(hass, init_integration)
+    assert states(hass, init_integration) == before
 
 
 async def test_app_token_refresh_fails_while_polling(
@@ -104,18 +107,28 @@ async def test_app_token_refresh_fails_while_polling(
     with (
         patch("pymyenergi.connection.Cognito", return_value=cognito),
         patch("pymyenergi.connection.Connection.discoverLocations"),
+        # The account tariff is read over the app login too; keep it offline.
+        patch(
+            "pymyenergi.connection.Connection.get",
+            AsyncMock(side_effect=TimeoutException),
+        ),
     ):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
-        before = _states(hass, entry)
+        before = states(hass, entry)
 
         cognito.check_token.side_effect = EndpointConnectionError(
             endpoint_url="cognito"
         )
-        await _next_update(hass, entry)
+        await next_update(hass, entry)
 
-        assert set(_states(hass, entry).values()) == {STATE_UNAVAILABLE}
-        problems = _problems(caplog)
+        assert set(states(hass, entry).values()) == {STATE_UNAVAILABLE}
+        # The tariff has its own update, which fails too and is not counted.
+        problems = [
+            record
+            for record in logged_problems(caplog)
+            if "myenergi update failed" in record.getMessage()
+        ]
         assert len(problems) == 1
         assert (
             problems[0]
@@ -126,7 +139,7 @@ async def test_app_token_refresh_fails_while_polling(
         )
 
         cognito.check_token.side_effect = None
-        await _next_update(hass, entry)
+        await next_update(hass, entry)
 
     assert entry.state is ConfigEntryState.LOADED
-    assert _states(hass, entry) == before
+    assert states(hass, entry) == before
