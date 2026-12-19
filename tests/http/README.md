@@ -1,8 +1,8 @@
-# HTTP test replies
+# HTTP tests
 
-`tests/test_http.py` runs the real pymyenergi against a fake myenergi cloud.
-This folder holds the replies the fake cloud sends. Each file is the body of one
-reply, as pretty JSON (or HTML for a maintenance page), with anonymous serials:
+`test_http.py` runs the real pymyenergi against a fake myenergi cloud. The
+scenario folders here hold the replies the fake cloud sends. Each file is the
+body of one reply, as pretty JSON (or HTML for a maintenance page), with anonymous serials:
 hub `10000001`, Zappi `10000002`.
 
 | Folder | Replies | Origin |

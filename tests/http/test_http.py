@@ -5,8 +5,8 @@ lower, so a pymyenergi release that breaks Home Assistant is caught here and
 not by users. respx answers the library's httpx calls; nothing goes to the
 network, and a request to any other URL fails the test.
 
-The replies are files in tests/fixtures/http/ (see its README). Each test
-sends the recorded replies and swaps one of them. It checks what a user sees:
+The replies are files in the scenario folders next to this file (see
+README.md). Each test sends the recorded replies and swaps one of them. It checks what a user sees:
 the state of the config entry, one entity, the error and the log. The
 diagnostics tests check every entity.
 
@@ -52,12 +52,12 @@ from pymyenergi.zappi import CHARGE_MODES
 
 from custom_components.myenergi.const import CONF_USERNAME
 
-from . import get_entity_id
-from . import logged_problems
-from . import next_update
-from .const import MOCK_CONFIG
+from .. import get_entity_id
+from .. import logged_problems
+from .. import next_update
+from ..const import MOCK_CONFIG
 
-FIXTURES = Path(__file__).parent / "fixtures" / "http"
+FIXTURES = Path(__file__).parent
 # The recorded replies come from the server s99, the Zappi has serial 10000002.
 SERVER = "s99.myenergi.net"
 ZAPPI = "10000002"
@@ -84,7 +84,7 @@ ROUTES = {
 
 
 def _text(scenario: str, name: str) -> str:
-    """Return the content of tests/fixtures/http/<scenario>/<name>."""
+    """Return the content of tests/http/<scenario>/<name>."""
     return (FIXTURES / scenario / name).read_text()
 
 
