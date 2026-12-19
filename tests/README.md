@@ -9,15 +9,17 @@ tests/
   README.md                this file
   __init__.py, conftest.py,
   const.py, fixtures/      8. shared test facilities
-  test_*.py                categories 3 to 7: tests that need no files of their own
+  test_*.py                categories 3 to 6: Home Assistant tests that need no files of their own
   diagnostics/             1. diagnostics tests, with the downloads they replay
   http/                    2. HTTP tests, with the replies they send
+  unit/                    7. unit and tooling tests, which need no Home Assistant
 ```
 
 A test that needs files of its own (data, expected output) gets a folder, with
-a `README.md` that explains those files. Every other test is one file in
-`tests/`, named after the module it tests where there is one, as in Home
-Assistant core (`test_config_flow.py` tests `config_flow.py`).
+a `README.md` that explains those files. A test that needs no Home Assistant at
+all goes in `unit/`. Every other test is one file in `tests/`, named after the
+module it tests where there is one, as in Home Assistant core
+(`test_config_flow.py` tests `config_flow.py`).
 
 ## Categories
 
@@ -29,10 +31,10 @@ Assistant core (`test_config_flow.py` tests `config_flow.py`).
 | 4 | Entity values | Is each value shown and named right, also when the cloud leaves data out? | `test_sensor.py`, `test_entity_names.py`, `test_data_timestamp.py`, `test_missing_values.py`, `test_missing_devices.py`, `test_new_device.py` |
 | 5 | Controls and actions | Does each control or action send the right command, and fail cleanly? | `test_controls.py`, `test_command_failures.py`, `test_tariff_services.py` |
 | 6 | Cloud failures | What do users see when the cloud fails, and do entities recover? | `test_unavailable.py`, `test_unexpected_reply.py` |
-| 7 | Units and tooling | Do helpers that need no Home Assistant work? | `test_tariff.py`, `test_tariff_api.py`, `test_claude_hooks.py` |
+| 7 | Unit and tooling | Do helpers that need no Home Assistant work? | `unit/test_tariff.py`, `unit/test_tariff_api.py`, `unit/test_claude_hooks.py` |
 | 8 | Shared test facilities | (not tests) What every test uses | see below |
 
-Categories 3 to 7 mock pymyenergi (see `conftest.py`). Category 2 runs the real
+Categories 3 to 6 mock pymyenergi (see `conftest.py`). Category 2 runs the real
 pymyenergi and fakes HTTP one level lower. The pymyenergi library has its own
 tests in its repository.
 
@@ -52,5 +54,6 @@ test tools find them:
 
 1. It replays a diagnostics download: add the download to `diagnostics/` (see its README).
 2. It needs a recorded HTTP reply: add the reply to `http/` (see its README).
-3. Otherwise: find the category above and add the test to one of its files, or
+3. It tests a helper or tool without Home Assistant: add it to `unit/`.
+4. Otherwise: find the category above and add the test to one of its files, or
    start a new `test_<subject>.py` in `tests/` and add it to the table.

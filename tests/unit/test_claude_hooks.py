@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-REPO = Path(__file__).parent.parent
+REPO = Path(__file__).parents[2]
 RUFF_HOOK = REPO / ".claude" / "hooks" / "ruff_format.py"
 
 pytestmark = pytest.mark.skipif(
