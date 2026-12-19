@@ -11,8 +11,8 @@ others start from; a scenario swaps one reply of it.
 | Folder | What it proves | Reply files |
 | --- | --- | --- |
 | `read/` | The integration sets up and polls from the captured replies | `capture.txt`, made by `capture_read.sh` |
-| `write/` | A charge mode command the cloud accepts changes the mode | `command.json` (captured 19 Dec 2026) |
-| `rejected_write/` | A command the cloud refuses is shown as accepted (known bug) | `command.json` (captured 19 Dec 2026, for a serial that does not exist) |
+| `write/` | A charge mode command the cloud accepts changes the mode | `capture.txt`, made by `capture_write.sh` |
+| `rejected_write/` | A command the cloud refuses is shown as accepted (known bug) | `capture.txt`, made by `capture_rejected_write.sh` (a serial that does not exist) |
 | `no_devices/` | An account without devices loads with the hub's entities only | `status.json` (the captured status with every list emptied) |
 | `unexpected_reply/` | A 200 that is not a device status is an outage, not a crash | `error_object.json` (generated, as in #806), `maintenance.html` (generated) |
 
@@ -31,6 +31,6 @@ pytest tests/http --no-cov
 
 ## Add a scenario
 
-Make a folder, put the reply in it (a capture script and its output if the
-scenario can be captured), and add a test to `test_http.py` that swaps the
+Make a folder, put the reply in it (a capture script, its output and a README
+if the scenario can be captured), and add a test to `test_http.py` that swaps the
 reply. Add a row to the table above.

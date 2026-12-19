@@ -1,0 +1,7 @@
+captured_at: 2026-12-19T10:00:00Z
+
+=== GET https://s99.myenergi.net/cgi-zappi-mode-Z10000002-1-0-0-0000
+HTTP/2 200 
+x_myenergi-asn: s99.myenergi.net
+--- body
+{"status":0,"statustext":"","asn":"s99.myenergi.net"}

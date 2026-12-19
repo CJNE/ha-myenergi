@@ -6,9 +6,10 @@ not by users. respx answers the library's httpx calls; nothing goes to the
 network, and a request to any other URL fails the test.
 
 Each scenario has a folder next to this file (see README.md). The replies of
-the cloud are in read/capture.txt, the output of read/capture_read.sh. Each
-test sends those replies and swaps one of them. It checks what a user sees:
-the state of the config entry, one entity, the error and the log. The
+the cloud are in the capture.txt of the scenario, the output of its capture
+script. Most
+tests send the replies of read/ and swap one of them. Each checks what a user
+sees: the state of the config entry, one entity, the error and the log. The
 diagnostics tests check every entity.
 
 The one entity is the Zappi's "Last update" sensor. It shows the time the
@@ -110,6 +111,12 @@ ROUTES = {
 }
 
 
+def _captured_reply(scenario: str) -> str:
+    """Return the body of the reply in tests/http/<scenario>/capture.txt."""
+    _settings, replies = _parse_capture((HERE / scenario / "capture.txt").read_text())
+    return replies[0]["body"]
+
+
 def _text(scenario: str, name: str) -> str:
     """Return the content of the file tests/http/<scenario>/<name>."""
     return (HERE / scenario / name).read_text()
@@ -194,7 +201,7 @@ async def cloud(
                 side_effect=_login_required(CAPTURED[name]["body"], user_name)
             )
         router.get(f"https://{SERVER}{ROUTES['command']}", name="command").mock(
-            side_effect=lambda _: _reply(_text("write", "command.json"))
+            side_effect=lambda _: _reply(_captured_reply("write"))
         )
         yield router
 
@@ -329,7 +336,7 @@ async def test_rejected_write(
     the select keeps its mode.
     """
     cloud["command"].mock(
-        side_effect=lambda _: _reply(_text("rejected_write", "command.json"))
+        side_effect=lambda _: _reply(_captured_reply("rejected_write"))
     )
 
     await _select_new_charge_mode(hass, cloud_integration)
