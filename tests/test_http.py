@@ -270,7 +270,12 @@ async def test_rejected_write(
     cloud: respx.MockRouter,
     cloud_integration: ConfigEntry,
 ) -> None:
-    """A command the cloud refuses shows the user an error and keeps the old mode.
+    """A command that fails on the server shows the user an error and keeps the old mode.
+
+    This is a server error (503) answering the command. The cloud's own
+    refusal is different: a 200 with `{"status": "-12"}` (recorded on 19 Dec
+    2026, for a serial that does not exist). pymyenergi counts any 200 as
+    success, so such a refusal is not tested here; it is a bug for its own PR.
 
     The error reaches the user, not only the log: no traceback and no entry
     that stops working.
