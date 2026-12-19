@@ -294,7 +294,7 @@ async def test_rejected_write(
     await _select_new_charge_mode(hass, cloud_integration)
 
     assert _charge_mode(hass, cloud_integration) == NEW_CHARGE_MODE
-    assert _problems(caplog) == []
+    assert logged_problems(caplog) == []
 
 
 # failed_write
