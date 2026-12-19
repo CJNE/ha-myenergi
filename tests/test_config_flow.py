@@ -71,6 +71,28 @@ async def test_successful_config_flow(hass, mock_myenergi):
     assert result["result"]
 
 
+async def test_config_flow_checks_the_app_login(hass, mock_myenergi):
+    """The setup form checks the app login when one is entered."""
+    config = {
+        **MOCK_CONFIG,
+        CONF_APP_EMAIL: "app@example.com",
+        CONF_APP_PASSWORD: "app_password",
+    }
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+
+    # The app login is checked against the Cognito service; keep it offline.
+    with patch("custom_components.myenergi.config_flow.Connection") as connection:
+        connection.return_value.discoverLocations = AsyncMock()
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input=config
+        )
+
+    assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    connection.return_value.discoverLocations.assert_awaited_once()
+
+
 # In this case, we want to simulate a failure during the config flow.
 # We use the `error_on_get_data` mock instead of `mock_myenergi`
 # (note the function parameters) to raise an Exception during
