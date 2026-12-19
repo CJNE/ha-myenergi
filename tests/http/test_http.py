@@ -393,27 +393,14 @@ async def test_unexpected_reply(
 
 NO_DNS = "[Errno -3] Temporary failure in name resolution"
 
-# (reply, the cause Home Assistant shows). pymyenergi names the cause after the
-# status. A reply without the header that names the server, such as the error
-# page of a proxy, is reported as WrongCredentials whatever its status. That is
-# misleading and changes with the pymyenergi fix (B1).
+# (reply, the cause Home Assistant shows). One case per kind of failure; the
+# causes for the other status codes are tested in pymyenergi.
 UNAVAILABLE_REPLIES = [
-    *[
-        pytest.param(_error(status), cause, id=f"{status}")
-        for status, cause in [
-            (429, "TOO_MANY_REQUESTS"),
-            (500, "SERVER_ERROR"),
-            (502, "UNKNOWN_ERROR_502"),
-            (503, "SERVICE_MAINTENANCE"),
-            (504, "UPSTREAM_TIMEOUT"),
-        ]
-    ],
-    *[
-        pytest.param(
-            _error(status, server=None), "WrongCredentials", id=f"{status}-no-server"
-        )
-        for status in [429, 500, 502, 503, 504]
-    ],
+    pytest.param(_error(503), "SERVICE_MAINTENANCE", id="503"),
+    # A reply without the header that names the server, such as the error page
+    # of a proxy, is shown as WrongCredentials. That is misleading and changes
+    # with the pymyenergi fix (B1).
+    pytest.param(_error(503, server=None), "WrongCredentials", id="503-no-server"),
     pytest.param({"side_effect": httpx.ReadTimeout}, "TimeoutException", id="timeout"),
     pytest.param(
         {"side_effect": httpx.ConnectError(NO_DNS)}, NO_DNS, id="no-connection"
