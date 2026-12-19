@@ -1,0 +1,76 @@
+[
+  {
+    "eddi": []
+  },
+  {
+    "harvi": []
+  },
+  {
+    "libbi": []
+  },
+  {
+    "zappi": [
+      {
+        "deviceClass": "ZAPPI",
+        "sno": 10000002,
+        "dat": "18-12-2026",
+        "tim": "19:37:58",
+        "ectp1": 0,
+        "ectp2": 0,
+        "ectp3": 0,
+        "ectt1": "Internal Load",
+        "ectt2": "Internal Load",
+        "ectt3": "Internal Load",
+        "bsm": 0,
+        "bst": 0,
+        "dst": 1,
+        "div": 0,
+        "frq": 50.01,
+        "gen": 0,
+        "grd": 1127,
+        "pha": 1,
+        "pri": 2,
+        "sta": 4,
+        "tz": 3,
+        "vol": 2267,
+        "che": 6.5,
+        "isVHubEnabled": false,
+        "bss": 0,
+        "lck": 16,
+        "pst": "A",
+        "zmo": 1,
+        "pwm": 4086,
+        "zs": 256,
+        "rac": 4,
+        "rrac": -4,
+        "zsh": 1,
+        "ectp4": 144,
+        "ectp5": 349,
+        "ectp6": 527,
+        "ectt4": "Grid",
+        "ectt5": "Grid",
+        "ectt6": "Grid",
+        "beingTamperedWith": false,
+        "batteryDischargeEnabled": false,
+        "g100LockoutState": "NONE",
+        "phaseSetting": "SINGLE_PHASE",
+        "wifiLink": false,
+        "ethernetLink": false,
+        "ocppEnabled": false,
+        "mgl": 100,
+        "sbh": 23,
+        "sbk": 5,
+        "sbm": 0,
+        "fwv": "3560S5.418",
+        "cmt": 254,
+        "newAppAvailable": false,
+        "newBootloaderAvailable": false,
+        "productCode": "3560"
+      }
+    ]
+  },
+  {
+    "asn": "s99.myenergi.net",
+    "fwv": "3401S5.007"
+  }
+]
