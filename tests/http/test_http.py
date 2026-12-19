@@ -45,11 +45,6 @@ def _body(file: str) -> str:
     return (HERE / file).read_text().split("\n\n", 1)[1].strip()
 
 
-def _reply(body: str, server: str) -> httpx.Response:
-    """Return a reply of the cloud: status 200, the body and the server's name."""
-    return httpx.Response(200, headers={"X_MYENERGI-asn": server}, content=body)
-
-
 def _login_then(body: str, server: str | None = None) -> Callable:
     """Answer like myenergi: refuse the first request, answer once it has a login.
 
@@ -66,7 +61,8 @@ def _login_then(body: str, server: str | None = None) -> Callable:
                     "X_MYENERGI-asn": "undefined",
                 },
             )
-        return _reply(body, server or request.url.host)
+        headers = {"X_MYENERGI-asn": server or request.url.host}
+        return httpx.Response(200, headers=headers, content=body)
 
     return answer
 
@@ -107,7 +103,7 @@ def cloud() -> Iterator[respx.MockRouter]:
         # The command to set the charge mode to 2, Eco.
         router.get(
             path=f"/cgi-zappi-mode-Z{ZAPPI}-2-0-0-0000", name="command", **server
-        ).mock(side_effect=lambda _: _reply(_body("write/command.txt"), SERVER))
+        ).mock(side_effect=_login_then(_body("write/command.txt")))
         yield router
 
 
@@ -124,6 +120,11 @@ async def cloud_integration(
     await _set_up(hass, mock_config_entry)
     assert mock_config_entry.state is ConfigEntryState.LOADED
     return mock_config_entry
+
+
+def _requests(cloud: respx.MockRouter) -> list[httpx.Request]:
+    """Return the requests the cloud got with a login, not the ones it refused."""
+    return [c.request for c in cloud.calls if "Authorization" in c.request.headers]
 
 
 async def _next_update(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -193,21 +194,22 @@ async def test_read(
     assert _problems(caplog) == []
 
     # The integration asked the director which server to use, then that server
-    # for the keys, the status and the history (the 401 challenges not counted).
-    requests = [c.request for c in cloud.calls if "Authorization" in c.request.headers]
-    paths = [request.url.path for request in requests]
+    # for the keys, the status and the history.
+    paths = [request.url.path for request in _requests(cloud)]
     assert paths[:3] == ["/cgi-jstatus-E", "/cgi-get-app-key-", "/cgi-jstatus-*"]
     assert paths[3].startswith(f"/cgi-jdayhour-Z{ZAPPI}-")
     assert len(paths) == 4
 
     # Every request logged in with the user name of the config entry.
     user = mock_config_entry.data[CONF_USERNAME]
-    assert all(f'username="{user}"' in r.headers["Authorization"] for r in requests)
+    logins = [request.headers["Authorization"] for request in _requests(cloud)]
+    assert all(f'username="{user}"' in login for login in logins)
 
     # The next poll asks the server for the status again, not the director.
     await _next_update(hass, mock_config_entry)
-    assert cloud["director"].call_count == 2  # the login challenge and the reply
-    assert cloud["status"].call_count == 2  # one request per poll
+    paths = [request.url.path for request in _requests(cloud)]
+    assert paths.count("/cgi-jstatus-E") == 1
+    assert paths.count("/cgi-jstatus-*") == 2
 
 
 # write
@@ -247,9 +249,7 @@ async def test_rejected_write(
     an error and the select keeps its mode.
     """
     # The cloud refuses the command.
-    cloud["command"].mock(
-        side_effect=lambda _: _reply(_body("rejected_write/command.txt"), SERVER)
-    )
+    cloud["command"].mock(side_effect=_login_then(_body("rejected_write/command.txt")))
 
     await _select_eco(hass, cloud_integration)
 

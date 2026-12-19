@@ -1,7 +1,7 @@
 # read
 
-What the myenergi cloud sends when the integration reads a Zappi. These four
-replies are the base of every HTTP test.
+The integration reads a Zappi. These four replies are the base of every HTTP
+test.
 
 | File | Request | Reply |
 | --- | --- | --- |
@@ -29,8 +29,9 @@ pytest tests/http --no-cov -k test_read
 
 `test_read` sets up the integration with these replies and checks that:
 
-- the config entry loads, the "Last update" sensor shows the time in
-  `status.txt`, and nothing wrong is logged;
+- the config entry loads and the "Last update" sensor shows the time in
+  `status.txt`;
+- nothing wrong is logged;
 - the integration asked the director first, then the server for the keys, the
   status and the history, logged in as the user of the config entry;
 - the next poll asks the server for the status, not the director.
