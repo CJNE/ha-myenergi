@@ -5,20 +5,21 @@ lower, so a pymyenergi release that breaks Home Assistant is caught here and
 not by users. respx answers the library's httpx calls; nothing goes to the
 network, and a request to any other URL fails the test.
 
-The replies are files in tests/fixtures/http/ (see its README). Each test
-sends the recorded replies and swaps one of them. It checks what a user sees:
+Each scenario has a folder next to this file (see README.md). The replies of
+the cloud are in read/capture.txt, the output of read/capture_read.sh. Each
+test sends those replies and swaps one of them. It checks what a user sees:
 the state of the config entry, one entity, the error and the log. The
 diagnostics tests check every entity.
 
 The one entity is the Zappi's "Last update" sensor. It shows the time the
 cloud last heard from the Zappi, so a poll that brought new data moves it.
 
-The fake cloud checks the login only on the recorded replies: a reply a test
+The fake cloud checks the login only on the captured replies: a reply a test
 swaps in (an error, a later status) is sent without that check.
 
 Scenarios:
-    happy_read            the recorded replies
-    happy_write           a command the cloud accepts
+    read                  the captured replies
+    write                 a command the cloud accepts
     rejected_write        a command the cloud refuses (shown as accepted, a known bug)
     failed_write          a command that fails with a server error
     no_devices            an account without devices
@@ -33,6 +34,7 @@ from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 import pytest
@@ -50,49 +52,72 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from pymyenergi.zappi import CHARGE_MODES
 
+from custom_components.myenergi import DOMAIN
 from custom_components.myenergi.const import CONF_USERNAME
 
-from . import get_entity_id
-from . import logged_problems
-from . import next_update
-from .const import MOCK_CONFIG
-
-FIXTURES = Path(__file__).parent / "fixtures" / "http"
-# The recorded replies come from the server s99, the Zappi has serial 10000002.
-SERVER = "s99.myenergi.net"
-ZAPPI = "10000002"
-# The recording was made at 20:37:58 in Amsterdam, and the recorded status
-# carries that time as the Zappi's last update. The clock is frozen at it, and
-# the time zone is set, because the history request names the start of that
-# local day in UTC.
-RECORDED_AT = datetime(2026, 12, 18, 19, 37, 58, tzinfo=UTC)
-TIME_ZONE = "Europe/Amsterdam"
+HERE = Path(__file__).parent
+ZAPPI = "10000002"  # the serial in the capture
 
 CHALLENGE = 'Digest realm="MyEnergi Telemetry", nonce="n", qop="auth", opaque="o"'
-# The cloud answers a request without a login like this, as the recording shows.
+# The cloud answers a request without a login like this, as the capture shows.
 CHALLENGE_REPLY = {"WWW-Authenticate": CHALLENGE, "X_MYENERGI-asn": "undefined"}
 
 NEW_CHARGE_MODE = "Eco"  # the mode the tests switch the Zappi to
 
+
+def _parse_capture(text: str) -> tuple[dict[str, str], list[dict[str, str]]]:
+    """Split the output of capture_read.sh into its settings and its replies.
+
+    The output starts with `captured_at:` and `time_zone:` lines. Each reply
+    follows as `=== GET <url>`, the status line, the server header, `--- body`
+    and the body.
+    """
+    settings_text, *blocks = text.split("=== GET ")
+    settings = dict(
+        line.split(": ", 1) for line in settings_text.splitlines() if line.strip()
+    )
+    replies = []
+    for block in blocks:
+        head, body = block.split("--- body\n", 1)
+        url, _status, server = head.strip().splitlines()
+        replies.append(
+            {
+                "url": url.strip(),
+                "server": server.split(": ", 1)[1].strip(),
+                "body": body.strip(),
+            }
+        )
+    return settings, replies
+
+
+_SETTINGS, _REPLIES = _parse_capture((HERE / "read" / "capture.txt").read_text())
+# The capture was made at this time, and the captured status carries it as the
+# Zappi's last update. The clock is frozen at it, and the time zone is set,
+# because the history request names the start of that local day in UTC.
+CAPTURED_AT = datetime.fromisoformat(_SETTINGS["captured_at"]).astimezone(UTC)
+TIME_ZONE = _SETTINGS["time_zone"]
+# The captured replies in the order of the requests: the director, then the
+# server it names.
+CAPTURED = dict(zip(("director", "keys", "status", "history"), _REPLIES, strict=True))
+SERVER = CAPTURED["director"]["server"]
 # The paths of the requests a poll makes, and of the charge mode command.
 ROUTES = {
-    "keys": "/cgi-get-app-key-",
-    "status": "/cgi-jstatus-*",
-    "history": f"/cgi-jdayhour-Z{ZAPPI}-2026-12-17-23-24",
+    **{
+        name: urlsplit(CAPTURED[name]["url"]).path
+        for name in ("keys", "status", "history")
+    },
     "command": f"/cgi-zappi-mode-Z{ZAPPI}-{CHARGE_MODES.index(NEW_CHARGE_MODE)}-0-0-0000",
 }
 
 
 def _text(scenario: str, name: str) -> str:
-    """Return the content of tests/fixtures/http/<scenario>/<name>."""
-    return (FIXTURES / scenario / name).read_text()
+    """Return the content of the file tests/http/<scenario>/<name>."""
+    return (HERE / scenario / name).read_text()
 
 
-def _reply(scenario: str, name: str, server: str = SERVER) -> httpx.Response:
+def _reply(body: str, server: str = SERVER) -> httpx.Response:
     """Return a reply of the cloud: status 200 and the server that holds the account."""
-    return httpx.Response(
-        200, headers={"X_MYENERGI-asn": server}, content=_text(scenario, name)
-    )
+    return httpx.Response(200, headers={"X_MYENERGI-asn": server}, content=body)
 
 
 def _error(status: int, server: str | None = SERVER) -> dict:
@@ -105,11 +130,11 @@ def _error(status: int, server: str | None = SERVER) -> dict:
     return {"return_value": httpx.Response(status, headers=headers)}
 
 
-def _login_required(scenario: str, name: str) -> Callable:
+def _login_required(body: str, user_name: str) -> Callable:
     """Make a route answer the way myenergi does, with the login in the request.
 
     httpx sends no login with its first request, gets the challenge and repeats
-    the request with the login. That is what the recording shows. The login is
+    the request with the login. That is what the capture shows. The login is
     checked for the user name only: httpx computes the rest.
     """
 
@@ -117,40 +142,59 @@ def _login_required(scenario: str, name: str) -> Callable:
         login = request.headers.get("Authorization")
         if login is None:
             return httpx.Response(401, headers=CHALLENGE_REPLY)
-        if f'username="{MOCK_CONFIG[CONF_USERNAME]}"' not in login:
+        if f'username="{user_name}"' not in login:
             return httpx.Response(401, headers={"X_MYENERGI-asn": SERVER})
-        return _reply(scenario, name)
+        return _reply(body)
 
     return answer
 
 
+def _entity_id(hass: HomeAssistant, domain: str, unique_id: str) -> str:
+    """Return the entity_id registered for a myenergi unique_id."""
+    entity_id = er.async_get(hass).async_get_entity_id(domain, DOMAIN, unique_id)
+    assert entity_id, f"No {domain} entity with unique_id {unique_id}"
+    return entity_id
+
+
+async def _next_update(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Run the next poll of the myenergi cloud."""
+    await hass.data[DOMAIN][entry.entry_id].async_refresh()
+    await hass.async_block_till_done()
+
+
+def _problems(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
+    """Return warnings and errors logged by the integration or pymyenergi."""
+    return [
+        record
+        for record in caplog.records
+        if record.levelno >= logging.WARNING
+        and record.name.startswith(("custom_components.myenergi", "pymyenergi"))
+    ]
+
+
 @pytest.fixture
 async def cloud(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_config_entry: ConfigEntry
 ) -> AsyncIterator[respx.MockRouter]:
-    """Fake the myenergi cloud with the recorded replies.
+    """Fake the myenergi cloud with the captured replies.
 
     The routes are named after what they answer: director, keys, status,
     history and command. A test makes the cloud fail by changing one of them.
     """
-    freezer.move_to(RECORDED_AT)
+    freezer.move_to(CAPTURED_AT)
     await hass.config.async_set_time_zone(TIME_ZONE)
+    user_name = mock_config_entry.data[CONF_USERNAME]
 
     with respx.mock(assert_all_called=False) as router:
         router.get("https://director.myenergi.net/cgi-jstatus-E", name="director").mock(
-            side_effect=_login_required("recorded", "director.json")
+            side_effect=_login_required(CAPTURED["director"]["body"], user_name)
         )
-        server = f"https://{SERVER}"
-        for name, recorded in [
-            ("keys", "keys.json"),
-            ("status", "status.json"),
-            ("history", "history.json"),
-        ]:
-            router.get(server + ROUTES[name], name=name).mock(
-                side_effect=_login_required("recorded", recorded)
+        for name in ("keys", "status", "history"):
+            router.get(f"https://{SERVER}{ROUTES[name]}", name=name).mock(
+                side_effect=_login_required(CAPTURED[name]["body"], user_name)
             )
-        router.get(server + ROUTES["command"], name="command").mock(
-            side_effect=lambda _: _reply("happy_write", "command.json")
+        router.get(f"https://{SERVER}{ROUTES['command']}", name="command").mock(
+            side_effect=lambda _: _reply(_text("write", "command.json"))
         )
         yield router
 
@@ -173,21 +217,20 @@ async def cloud_integration(
 def _last_update(hass: HomeAssistant, entry: ConfigEntry) -> str:
     """Return the state of the Zappi's "Last update" sensor."""
     unique_id = f"{entry.entry_id}-{ZAPPI}-device_data_timestamp"
-    return hass.states.get(get_entity_id(hass, "sensor", unique_id)).state
+    return hass.states.get(_entity_id(hass, "sensor", unique_id)).state
 
 
 def _charge_mode(hass: HomeAssistant, entry: ConfigEntry) -> str:
     """Return the state of the Zappi's charge mode select."""
     unique_id = f"{entry.entry_id}-{ZAPPI}-charge_mode"
-    return hass.states.get(get_entity_id(hass, SELECT_DOMAIN, unique_id)).state
+    return hass.states.get(_entity_id(hass, SELECT_DOMAIN, unique_id)).state
 
 
 def _status_one_minute_later() -> httpx.Response:
-    """Return the recorded status, as the Zappi reported it a minute later."""
-    recorded = f"{RECORDED_AT:%H:%M:%S}"
-    later = f"{RECORDED_AT + timedelta(minutes=1):%H:%M:%S}"
-    text = _text("recorded", "status.json").replace(recorded, later)
-    return httpx.Response(200, headers={"X_MYENERGI-asn": SERVER}, content=text)
+    """Return the captured status, as the Zappi reported it a minute later."""
+    captured = f"{CAPTURED_AT:%H:%M:%S}"
+    later = f"{CAPTURED_AT + timedelta(minutes=1):%H:%M:%S}"
+    return _reply(CAPTURED["status"]["body"].replace(captured, later))
 
 
 def _requests_with_login(cloud: respx.MockRouter) -> list[str]:
@@ -199,16 +242,16 @@ def _requests_with_login(cloud: respx.MockRouter) -> list[str]:
     ]
 
 
-# happy_read
+# read
 
 
-async def test_happy_read(
+async def test_read(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
     mock_config_entry: ConfigEntry,
     cloud: respx.MockRouter,
 ) -> None:
-    """The recorded replies set up the integration; the cloud sees the expected requests.
+    """The captured replies set up the integration; the cloud sees the expected requests.
 
     The director is asked once which server holds the account, and a second
     poll goes straight to that server. The first request of all gets the
@@ -218,8 +261,8 @@ async def test_happy_read(
     await _set_up(hass, mock_config_entry)
 
     assert mock_config_entry.state is ConfigEntryState.LOADED
-    assert _last_update(hass, mock_config_entry) == RECORDED_AT.isoformat()
-    assert logged_problems(caplog) == []
+    assert _last_update(hass, mock_config_entry) == CAPTURED_AT.isoformat()
+    assert _problems(caplog) == []
     assert _requests_with_login(cloud) == [
         "/cgi-jstatus-E",
         ROUTES["keys"],
@@ -227,7 +270,7 @@ async def test_happy_read(
         ROUTES["history"],
     ]
 
-    await next_update(hass, mock_config_entry)
+    await _next_update(hass, mock_config_entry)
 
     requested = _requests_with_login(cloud)
     assert requested.count("/cgi-jstatus-E") == 1
@@ -237,9 +280,7 @@ async def test_happy_read(
 
 def _select_new_charge_mode(hass: HomeAssistant, entry: ConfigEntry):
     """Switch the Zappi's charge mode select to the new mode, as a user does."""
-    entity_id = get_entity_id(
-        hass, SELECT_DOMAIN, f"{entry.entry_id}-{ZAPPI}-charge_mode"
-    )
+    entity_id = _entity_id(hass, SELECT_DOMAIN, f"{entry.entry_id}-{ZAPPI}-charge_mode")
     return hass.services.async_call(
         SELECT_DOMAIN,
         SERVICE_SELECT_OPTION,
@@ -248,10 +289,10 @@ def _select_new_charge_mode(hass: HomeAssistant, entry: ConfigEntry):
     )
 
 
-# happy_write
+# write
 
 
-async def test_happy_write(
+async def test_write(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
     cloud: respx.MockRouter,
@@ -264,7 +305,7 @@ async def test_happy_write(
 
     assert cloud["command"].call_count == 1
     assert _charge_mode(hass, cloud_integration) == NEW_CHARGE_MODE
-    assert logged_problems(caplog) == []
+    assert _problems(caplog) == []
 
 
 # rejected_write
@@ -278,7 +319,7 @@ async def test_rejected_write(
 ) -> None:
     """A command the cloud refuses is shown as accepted. That is a known bug.
 
-    The cloud refuses with a 200 and `{"status": "-12"}` (recorded on 19 Dec
+    The cloud refuses with a 200 and `{"status": "-12"}` (captured on 19 Dec
     2026, for a serial that does not exist; here it answers the Zappi's own
     command). pymyenergi counts every 200 as success, so the select shows the
     new mode and the user gets no error.
@@ -288,13 +329,13 @@ async def test_rejected_write(
     the select keeps its mode.
     """
     cloud["command"].mock(
-        side_effect=lambda _: _reply("rejected_write", "command.json")
+        side_effect=lambda _: _reply(_text("rejected_write", "command.json"))
     )
 
     await _select_new_charge_mode(hass, cloud_integration)
 
     assert _charge_mode(hass, cloud_integration) == NEW_CHARGE_MODE
-    assert logged_problems(caplog) == []
+    assert _problems(caplog) == []
 
 
 # failed_write
@@ -332,7 +373,9 @@ async def test_no_devices(
     cloud: respx.MockRouter,
 ) -> None:
     """An account without devices loads with the hub's entities only."""
-    cloud["status"].mock(side_effect=lambda _: _reply("no_devices", "status.json"))
+    cloud["status"].mock(
+        side_effect=lambda _: _reply(_text("no_devices", "status.json"))
+    )
 
     await _set_up(hass, mock_config_entry)
 
@@ -342,7 +385,7 @@ async def test_no_devices(
     )
     assert entries
     assert all("-hub-" in entry.unique_id for entry in entries)
-    assert logged_problems(caplog) == []
+    assert _problems(caplog) == []
 
 
 # unexpected_reply and server_unavailable: what the log and the entity show
@@ -364,20 +407,20 @@ async def _assert_outage_and_recovery(
     """
     cloud["status"].mock(**failing)
     for _ in range(3):
-        await next_update(hass, entry)
+        await _next_update(hass, entry)
 
     assert entry.state is ConfigEntryState.LOADED
     assert _last_update(hass, entry) == STATE_UNAVAILABLE
-    problems = logged_problems(caplog)
+    problems = _problems(caplog)
     assert len(problems) == 1
     assert problems[0].exc_info is None
     if cause:
         assert problems[0].getMessage().endswith(f"myenergi update failed: {cause}")
 
     cloud["status"].mock(side_effect=lambda _: _status_one_minute_later())
-    await next_update(hass, entry)
+    await _next_update(hass, entry)
 
-    assert _last_update(hass, entry) == (RECORDED_AT + timedelta(minutes=1)).isoformat()
+    assert _last_update(hass, entry) == (CAPTURED_AT + timedelta(minutes=1)).isoformat()
     recovered = [r for r in caplog.records if r.levelno == logging.INFO]
     assert any("recovered" in record.getMessage() for record in recovered)
 
@@ -387,13 +430,21 @@ async def _assert_outage_and_recovery(
 UNEXPECTED_REPLIES = [
     pytest.param(_error(404), "NOT_FOUND", id="404"),
     pytest.param(
-        {"side_effect": lambda _: _reply("unexpected_reply", "error_object.json")},
+        {
+            "side_effect": lambda _: _reply(
+                _text("unexpected_reply", "error_object.json")
+            )
+        },
         # The wording for a 200 with an unexpected body is unclear (#806).
         None,
         id="error-object",
     ),
     pytest.param(
-        {"side_effect": lambda _: _reply("unexpected_reply", "maintenance.html")},
+        {
+            "side_effect": lambda _: _reply(
+                _text("unexpected_reply", "maintenance.html")
+            )
+        },
         None,
         id="html-page",
     ),
@@ -489,20 +540,18 @@ async def test_server_unavailable_asks_the_director_again(
     new server without a restart.
     """
     cloud["status"].mock(**_error(503))
-    await next_update(hass, cloud_integration)
+    await _next_update(hass, cloud_integration)
     assert _last_update(hass, cloud_integration) == STATE_UNAVAILABLE
 
     new_server = "s19.myenergi.net"
     cloud["director"].mock(
-        side_effect=lambda _: _reply("recorded", "director.json", new_server)
+        side_effect=lambda _: _reply(CAPTURED["director"]["body"], new_server)
     )
     for name in ("keys", "status", "history"):
         cloud.get(f"https://{new_server}{ROUTES[name]}", name=f"{name} new").mock(
-            side_effect=lambda _, name=name: _reply(
-                "recorded", f"{name}.json", new_server
-            )
+            side_effect=lambda _, name=name: _reply(CAPTURED[name]["body"], new_server)
         )
-    await next_update(hass, cloud_integration)
+    await _next_update(hass, cloud_integration)
 
     assert cloud["status new"].called
-    assert _last_update(hass, cloud_integration) == RECORDED_AT.isoformat()
+    assert _last_update(hass, cloud_integration) == CAPTURED_AT.isoformat()
