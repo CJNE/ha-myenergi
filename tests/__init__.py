@@ -8,11 +8,13 @@ import logging
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import timedelta
 from typing import Any
 from unittest.mock import AsyncMock
 from unittest.mock import patch
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID
@@ -23,6 +25,7 @@ from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 
 from custom_components.myenergi import DOMAIN
+from custom_components.myenergi import SCAN_INTERVAL
 
 # Home Assistant ships its own test package, pytest-homeassistant, from
 # 2026.11. The CI job for the minimum supported Home Assistant still uses the
@@ -138,14 +141,17 @@ def create_mock_myenergi_config_entry(
     return config_entry
 
 
-async def next_update(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Run the next scheduled poll of the myenergi cloud.
+async def next_poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Move the clock to the next scheduled poll of the myenergi cloud and run it.
 
-    Refreshing the coordinator directly keeps the tests independent of how
-    each Home Assistant version schedules its timers.
+    Request the `freezer` fixture before `init_integration`, so the poll is
+    scheduled on the frozen clock.
     """
-    await hass.data[DOMAIN][entry.entry_id].async_refresh()
-    await hass.async_block_till_done()
+    # A second more than the interval, as Home Assistant spreads polls over the second.
+    freezer.tick(SCAN_INTERVAL + timedelta(seconds=1))
+    async_fire_time_changed(hass)
+    # A scheduled poll runs as a background task.
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 def states(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
@@ -160,16 +166,6 @@ def states(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
 
 
 def logged_problems(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
-    """Return warnings and errors logged by the integration or pymyenergi."""
-    return [
-        record
-        for record in caplog.records
-        if record.levelno >= logging.WARNING
-        and record.name.startswith(("custom_components.myenergi", "pymyenergi"))
-    ]
-
-
-def logged_errors(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     """Return errors from anywhere, and warnings from the integration or pymyenergi.
 
     Errors from Home Assistant itself count, because that is where an entity that
@@ -254,12 +250,11 @@ async def set_up(hass: HomeAssistant, entry: ConfigEntry, data: dict) -> None:
 
 
 async def poll_changed_site(
-    hass: HomeAssistant, entry: ConfigEntry, data: dict
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, data: dict
 ) -> None:
     """Make the cloud send changed data, then run the next poll."""
     with cloud_sends(data):
-        await hass.data[DOMAIN][entry.entry_id].async_refresh()
-        await hass.async_block_till_done()
+        await next_poll(hass, freezer)
 
 
 async def state_after_change(
@@ -281,7 +276,7 @@ async def state_after_change(
     entity_id = get_entity_id(hass, domain, f"77889900ab-{serial}-{key}")
     caplog.clear()
     await set_device_field(serial, field, value)
-    assert logged_errors(caplog) == []
+    assert logged_problems(caplog) == []
     return hass.states.get(entity_id).state
 
 

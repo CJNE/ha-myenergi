@@ -2,7 +2,6 @@
 
 from collections.abc import Awaitable
 from collections.abc import Callable
-from datetime import timedelta
 from typing import Any
 from unittest.mock import patch
 
@@ -13,13 +12,11 @@ from homeassistant.core import HomeAssistant
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
 
-from custom_components.myenergi import SCAN_INTERVAL
-
 from . import REMOVED
-from . import async_fire_time_changed
 from . import create_mock_myenergi_config_entry
 from . import load_fixture_json
 from . import load_site
+from . import next_poll
 
 
 @pytest.fixture(name="auto_enable_custom_integrations", autouse=True)
@@ -123,12 +120,7 @@ def set_device_field(
             device.pop(field, None)
         else:
             device[field] = value
-        # Move the clock past the poll interval (plus a second, as Home
-        # Assistant spreads polls over the second), so the next poll runs.
-        freezer.tick(SCAN_INTERVAL + timedelta(seconds=1))
-        async_fire_time_changed(hass)
-        # Polls run as background tasks, so wait for those too.
-        await hass.async_block_till_done(wait_background_tasks=True)
+        await next_poll(hass, freezer)
 
     return set_field
 

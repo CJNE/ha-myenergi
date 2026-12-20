@@ -23,6 +23,7 @@ alert on that.
 import copy
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
@@ -35,7 +36,7 @@ from . import REMOVED
 from . import find_device
 from . import get_entity_id
 from . import load_diagnostics
-from . import logged_errors
+from . import logged_problems
 from . import poll_changed_site
 from . import set_up
 from . import state_after_change
@@ -225,7 +226,7 @@ async def test_zappi_without_ct6(
     assert "77889900ab-10000221-ct4.power" in ids
     assert "77889900ab-10000221-ct5.power" in ids
     assert "77889900ab-10000221-ct6.power" not in ids
-    assert logged_errors(caplog) == []
+    assert logged_problems(caplog) == []
 
 
 @SITE
@@ -242,7 +243,7 @@ async def test_zappi_with_unused_ct4_to_ct6(
     for clamp in (4, 5, 6):
         assert f"77889900ab-10000021-ct{clamp}.power" in ids
         assert f"77889900ab-10000321-ct{clamp}.power" not in ids
-    assert logged_errors(caplog) == []
+    assert logged_problems(caplog) == []
 
 
 async def test_eddi_without_temperature_probes(
@@ -261,7 +262,7 @@ async def test_eddi_without_temperature_probes(
     assert "77889900ab-10000002-temp_1" not in ids
     assert "77889900ab-10000002-temp_2" not in ids
     assert "77889900ab-10000001-temp_1" in ids  # the other Eddi still has them
-    assert logged_errors(caplog) == []
+    assert logged_problems(caplog) == []
 
 
 async def test_zappi_without_charge_session(
@@ -275,7 +276,7 @@ async def test_zappi_without_charge_session(
 
     await set_up(hass, mock_config_entry, data)
 
-    assert logged_errors(caplog) == []
+    assert logged_problems(caplog) == []
 
 
 @pytest.mark.parametrize(
@@ -289,6 +290,7 @@ async def test_zappi_without_charge_session(
 async def test_clamp_role_changes_while_running(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
+    freezer: FrozenDateTimeFactory,
     init_integration: ConfigEntry,
     serial: int,
     before: str,
@@ -305,7 +307,7 @@ async def test_clamp_role_changes_while_running(
     assert zappi["ectt4"] == before
     zappi["ectt4"] = after
 
-    await poll_changed_site(hass, init_integration, data)
+    await poll_changed_site(hass, freezer, data)
 
     coordinator = hass.data[DOMAIN][init_integration.entry_id]
     polled = next(
@@ -314,13 +316,14 @@ async def test_clamp_role_changes_while_running(
     assert polled.ct4.name == after  # the changed data reached the integration
     assert init_integration.state is ConfigEntryState.LOADED
     assert coordinator.last_update_success
-    assert logged_errors(caplog) == []
+    assert logged_problems(caplog) == []
 
 
 @SITE
 async def test_sensor_comes_back_after_missing_value(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
+    freezer: FrozenDateTimeFactory,
     init_integration: ConfigEntry,
 ) -> None:
     """A sensor whose value goes missing shows it again once it is back (#747, #813).
@@ -334,21 +337,19 @@ async def test_sensor_comes_back_after_missing_value(
 
     data = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))
     del find_device(data, "zappi", 10000021)["che"]
-    await poll_changed_site(hass, init_integration, data)
+    await poll_changed_site(hass, freezer, data)
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
-    await poll_changed_site(hass, init_integration, data)
+    await poll_changed_site(hass, freezer, data)
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
 
-    await poll_changed_site(
-        hass, init_integration, load_diagnostics("eddi2_harvi2_zappi2")
-    )
+    await poll_changed_site(hass, freezer, load_diagnostics("eddi2_harvi2_zappi2"))
     assert hass.states.get(entity_id).state == value
-    assert logged_errors(caplog) == []
+    assert logged_problems(caplog) == []
 
 
 @SITE
 async def test_timestamp_follows_device_status(
-    hass: HomeAssistant, init_integration: ConfigEntry
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
 ) -> None:
     """The sensor shows dat/tim as a UTC timestamp and only changes when they do.
 
@@ -362,13 +363,13 @@ async def test_timestamp_follows_device_status(
     assert first.state == "2025-01-17T13:36:15+00:00"
 
     data = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))
-    await poll_changed_site(hass, init_integration, data)
+    await poll_changed_site(hass, freezer, data)
     assert hass.states.get(entity_id).last_changed == first.last_changed
 
     find_device(data, "zappi", ZAPPI)["tim"] = "13:37:15"
-    await poll_changed_site(hass, init_integration, data)
+    await poll_changed_site(hass, freezer, data)
     assert hass.states.get(entity_id).state == "2025-01-17T13:37:15+00:00"
 
     del find_device(data, "zappi", ZAPPI)["tim"]
-    await poll_changed_site(hass, init_integration, data)
+    await poll_changed_site(hass, freezer, data)
     assert hass.states.get(entity_id).state == STATE_UNKNOWN

@@ -51,7 +51,7 @@ from . import MockConfigEntry
 from . import async_fire_time_changed
 from . import create_mock_myenergi_config_entry
 from . import load_diagnostics
-from . import logged_errors
+from . import logged_problems
 from . import poll_changed_site
 from . import serials_with_entities
 from . import set_up
@@ -139,7 +139,7 @@ async def test_site_with_only_some_device_types(
 
     expected = {"hub"}.union(*(ALL_DEVICES[kind] for kind in kept))
     assert serials_with_entities(hass, mock_config_entry) == expected
-    assert logged_errors(caplog) == []
+    assert logged_problems(caplog) == []
 
 
 def _entities(hass: HomeAssistant, entry: ConfigEntry) -> list[er.RegistryEntry]:
@@ -378,6 +378,7 @@ def _unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
 async def test_device_added_after_setup(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
+    freezer: FrozenDateTimeFactory,
     mock_config_entry: ConfigEntry,
     mock_myenergi: None,
 ) -> None:
@@ -388,7 +389,7 @@ async def test_device_added_after_setup(
     assert not EDDIS & serials_with_entities(hass, mock_config_entry)
 
     # The Eddis show up in the next reply.
-    await poll_changed_site(hass, mock_config_entry, full_site)
+    await poll_changed_site(hass, freezer, full_site)
 
     coordinator = hass.data[DOMAIN][mock_config_entry.entry_id]
     assert coordinator.last_update_success
@@ -397,7 +398,7 @@ async def test_device_added_after_setup(
         10000002,
     }
     assert _unique_ids(hass, mock_config_entry) == before
-    assert logged_errors(caplog) == []
+    assert logged_problems(caplog) == []
 
     with patch("pymyenergi.client.MyenergiClient.fetch_data", return_value=full_site):
         await hass.config_entries.async_reload(mock_config_entry.entry_id)

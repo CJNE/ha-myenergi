@@ -52,7 +52,7 @@ test tools find them:
 | File | What it holds |
 | --- | --- |
 | `conftest.py` | Fixtures every test can use: `mock_myenergi` (pymyenergi returns a recorded site), `site`, `mock_config_entry`, `init_integration`, and the error fixtures |
-| `__init__.py` | Helpers to import: `get_entity_id`, `load_diagnostics`, `load_site`, `create_mock_myenergi_config_entry`, `set_up`, `next_update`, `poll_changed_site`, `states`, `logged_problems`, `logged_errors`, and the command checks |
+| `__init__.py` | Helpers to import: `get_entity_id`, `load_diagnostics`, `load_site`, `create_mock_myenergi_config_entry`, `set_up`, `next_poll`, `poll_changed_site`, `states`, `logged_problems`, and the command checks |
 | `const.py` | `MOCK_CONFIG`, the login a test entry uses |
 | `fixtures/` | Older recorded replies (`client.json`, history) used by the default `site` |
 
