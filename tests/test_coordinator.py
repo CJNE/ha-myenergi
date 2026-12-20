@@ -1,10 +1,23 @@
-"""Test what users see when the myenergi cloud is unavailable.
+"""Test polling the myenergi cloud: outages, unexpected replies and missing devices.
 
 An outage may not raise an exception from an entity or log a traceback.
 Entities go unavailable while there is no data and come back on their own
 once the cloud answers again.
+
+Sometimes the myenergi cloud answers with a success status but a body
+pymyenergi does not expect, such as an error object instead of the list of
+devices (#806). The integration must treat that like any other failed update:
+entities go unavailable, one line is logged without a traceback, and
+everything returns when a normal reply arrives. The wording of that message is
+not checked: it is unclear today (#806) and is fixed in its own thread.
+
+The cloud can leave a device out of a single reply. That causes no errors, and
+the device is back with the next reply. Whether its entities should show their
+last values or become unavailable meanwhile is a product decision for a
+separate thread, so their states are not checked.
 """
 
+import copy
 import logging
 from unittest.mock import AsyncMock
 from unittest.mock import MagicMock
@@ -20,16 +33,24 @@ from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
 
+from custom_components.myenergi import DOMAIN
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
 
 from . import create_mock_myenergi_config_entry
+from . import load_diagnostics
+from . import logged_errors
 from . import logged_problems
 from . import next_update
+from . import poll_changed_site
+from . import serials_with_entities
 from . import states
+from . import without_devices
 from .const import MOCK_CONFIG
 
 pytestmark = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
+
+ERROR_REPLY = {"status": -14, "statustext": "Service unavailable"}
 
 
 @pytest.mark.parametrize(
@@ -188,3 +209,89 @@ async def test_app_token_refresh_fails_while_polling(
 
     assert entry.state is ConfigEntryState.LOADED
     assert states(hass, entry) == before
+
+
+def _reply_with_devices(devices) -> dict:
+    """Return what MyenergiClient.fetch_data returns, with another device list."""
+    reply = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))
+    reply["devices"] = devices
+    return reply
+
+
+@pytest.mark.parametrize(
+    "devices",
+    [
+        pytest.param(ERROR_REPLY, id="error-object"),
+        pytest.param("Service unavailable", id="text"),
+        pytest.param(None, id="empty"),
+    ],
+)
+async def test_unexpected_device_list(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    init_integration: ConfigEntry,
+    devices,
+) -> None:
+    """A reply that is not a list of devices is one failed update, logged once."""
+    before = states(hass, init_integration)
+
+    with patch(
+        "pymyenergi.client.MyenergiClient.fetch_data",
+        return_value=_reply_with_devices(devices),
+    ):
+        for _ in range(3):
+            await next_update(hass, init_integration)
+
+    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    problems = logged_problems(caplog)
+    assert len(problems) == 1
+    assert problems[0].exc_info is None
+    assert problems[0].getMessage().startswith("Error fetching myenergi data")
+
+    await next_update(hass, init_integration)
+    assert states(hass, init_integration) == before
+
+
+async def test_unexpected_history_reply(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    init_integration: ConfigEntry,
+) -> None:
+    """A history reply without the device's key (#806) is one failed update too."""
+    with patch(
+        "pymyenergi.zappi.Zappi.fetch_history_data", side_effect=KeyError("U10000021")
+    ):
+        await next_update(hass, init_integration)
+
+    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    problems = logged_problems(caplog)
+    assert len(problems) == 1
+    assert problems[0].levelno == logging.ERROR
+    assert problems[0].exc_info is None
+
+    await next_update(hass, init_integration)
+    assert STATE_UNAVAILABLE not in states(hass, init_integration).values()
+
+
+async def test_device_missing_from_one_poll(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    init_integration: ConfigEntry,
+) -> None:
+    """Both Eddis missing from one reply cause no errors, and they are back after.
+
+    The entities of the missing devices stay registered, and the next poll that
+    has them again works as before.
+    """
+    coordinator = hass.data[DOMAIN][init_integration.entry_id]
+    full_site = load_diagnostics("eddi2_harvi2_zappi2")
+    before = serials_with_entities(hass, init_integration)
+
+    await poll_changed_site(hass, init_integration, without_devices(full_site, "eddi"))
+    assert coordinator.last_update_success
+    assert serials_with_entities(hass, init_integration) == before
+
+    await poll_changed_site(hass, init_integration, full_site)
+    assert coordinator.last_update_success
+    assert serials_with_entities(hass, init_integration) == before
+    assert logged_errors(caplog) == []
