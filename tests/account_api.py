@@ -8,8 +8,8 @@ replies and refreshes after a save.
 
 The data is what a customer would see: one hub, one location and
 a short list of suppliers. Change `hub`, `locations`, `providers`, `schedules`
-or `current_provider` before the entry is set up, or `save_reply` and
-`rejected_writes` at any time.
+or `current_provider` before the entry is set up, or `save_reply`, `rejected_writes`
+and `read_error` at any time.
 """
 
 from unittest.mock import MagicMock
@@ -55,6 +55,7 @@ class AccountApi:
             "locationId": LOCATION_ID,
             "hubPassword": "secret",
         }
+        self.hubs = [self.hub]
         self.locations = [LOCATION]
         self.providers = [OCTOPUS_GO, STANDARD]
         self.current_provider = STANDARD
@@ -63,6 +64,9 @@ class AccountApi:
         self.save_reply: dict = {"status": 1}
         # How many of the next PUT or POST requests get a 401.
         self.rejected_writes = 0
+        # Raised by every read except the location lookup when set, as when the
+        # account API is down. (Setting up needs the location, so it still works.)
+        self.read_error: Exception | None = None
         self.writes: list[tuple[str, str, object]] = []
         self.countries_asked: list[str] = []
         self.requests: list[tuple[str, str]] = []
@@ -110,8 +114,10 @@ class AccountApi:
                 self._store(path, json)
             return self.save_reply
 
+        if self.read_error and path != "/api/Location":
+            raise self.read_error
         if path == "/api/AccountAccess/Hubs":
-            return {"content": {"hubs": [self.hub]}}
+            return {"content": {"hubs": self.hubs}}
         if path == "/api/Location":
             return {"content": self.locations}
         if path.endswith("/GetEnergyProviders"):
