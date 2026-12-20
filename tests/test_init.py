@@ -67,7 +67,7 @@ ALL_DEVICES = {
     "harvi": {"10000011", "10000111"},
     "zappi": {"10000021", "10000321"},
 }
-EDDIS = {"10000001", "10000002"}
+EDDIS = ALL_DEVICES["eddi"]
 
 
 # We can pass fixtures as defined in conftest.py to tell pytest to use the fixture

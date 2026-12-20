@@ -228,7 +228,7 @@ async def test_zappi_without_ct6(
     assert logged_errors(caplog) == []
 
 
-@pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
+@SITE
 async def test_zappi_with_unused_ct4_to_ct6(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
@@ -285,7 +285,7 @@ async def test_zappi_without_charge_session(
         (10000321, "None", "Grid"),  # a clamp is put to use
     ],
 )
-@pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
+@SITE
 async def test_clamp_role_changes_while_running(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
@@ -317,7 +317,7 @@ async def test_clamp_role_changes_while_running(
     assert logged_errors(caplog) == []
 
 
-@pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
+@SITE
 async def test_sensor_comes_back_after_missing_value(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
