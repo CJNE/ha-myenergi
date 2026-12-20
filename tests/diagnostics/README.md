@@ -12,7 +12,7 @@ One file is one combination of devices (for example two Eddis, and a Zappi).
 | `eddi2_harvi2_zappi1` | Issue #618, Jan 2025 | 2 Eddi, 2 Harvi, 1 Zappi | Three-phase, Eddi boosting | Entity test |
 | `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Entity test |
 | `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Entity test |
-| `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | Entity test and missing-value test |
+| `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | Entity test and `test_sensor.py` |
 
 In `eddi2_harvi2_zappi2`: Eddi 2 has heater 2 active with priority 2 and real
 tank readings (48 and 61) instead of 127 (no probe fitted). Zappi 2 is the
