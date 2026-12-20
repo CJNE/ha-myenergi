@@ -23,9 +23,9 @@ pytestmark = pytest.mark.usefixtures("init_integration")
 
 
 @pytest.fixture
-def site() -> str:
+def site(request: pytest.FixtureRequest) -> str:
     """Use the site with two of each device, unless a test picks another."""
-    return "eddi2_harvi2_zappi2"
+    return getattr(request, "param", "eddi2_harvi2_zappi2")
 
 
 ENTRY = "77889900ab"
@@ -121,9 +121,9 @@ LIBBI_SET_TARGET = "pymyenergi.libbi.Libbi.set_charge_target"
 
 
 @pytest.fixture
-def libbi_target_kwh() -> float | None:
+def libbi_target_kwh(request: pytest.FixtureRequest) -> float | None:
     """The charge target (kWh) the Libbi reports; None means no app login."""
-    return None
+    return getattr(request, "param", None)
 
 
 @pytest.fixture
@@ -137,13 +137,14 @@ def mock_myenergi(mock_myenergi: None, libbi_target_kwh: float | None):
         yield
 
 
-@pytest.mark.parametrize("site", ["libbi_20kwh"])
+@pytest.mark.parametrize("site", ["libbi_20kwh"], indirect=True)
 @pytest.mark.parametrize(
     ("libbi_target_kwh", "percent"),
     [
         pytest.param(12.88, "70", id="12880Wh-is-70"),
         pytest.param(18.4, "100", id="18400Wh-is-100"),
     ],
+    indirect=["libbi_target_kwh"],
 )
 async def test_libbi_charge_target_percent_of_usable_capacity(
     hass: HomeAssistant, percent: str
@@ -153,7 +154,7 @@ async def test_libbi_charge_target_percent_of_usable_capacity(
     assert hass.states.get(entity_id).state == percent
 
 
-@pytest.mark.parametrize("site", ["libbi_20kwh"])
+@pytest.mark.parametrize("site", ["libbi_20kwh"], indirect=True)
 async def test_libbi_charge_target_unknown_without_app_login(
     hass: HomeAssistant,
 ) -> None:
@@ -162,8 +163,8 @@ async def test_libbi_charge_target_unknown_without_app_login(
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
 
 
-@pytest.mark.parametrize("site", ["libbi_20kwh"])
-@pytest.mark.parametrize("libbi_target_kwh", [12.88])
+@pytest.mark.parametrize("site", ["libbi_20kwh"], indirect=True)
+@pytest.mark.parametrize("libbi_target_kwh", [12.88], indirect=True)
 @pytest.mark.parametrize(("percent", "watt_hours"), [(70, 12880), (100, 18400)])
 async def test_libbi_sets_charge_target_in_usable_capacity(
     hass: HomeAssistant, percent: int, watt_hours: int
