@@ -38,56 +38,65 @@ ZAPPIS = [10000021, 10000321]
 SITE = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 
 
+ACTIONS = [
+    (
+        ZAPPIS,
+        "charge_mode",
+        "myenergi_boost",
+        {"amount": "44"},
+        "pymyenergi.zappi.Zappi.start_boost",
+        (44.0,),
+    ),
+    (
+        ZAPPIS,
+        "charge_mode",
+        "myenergi_smart_boost",
+        {"amount": "11", "when": "12:13:14"},
+        "pymyenergi.zappi.Zappi.start_smart_boost",
+        (11.0, "1213"),
+    ),
+    (
+        ZAPPIS,
+        "charge_mode",
+        "myenergi_stop_boost",
+        {},
+        "pymyenergi.zappi.Zappi.stop_boost",
+        (),
+    ),
+    (
+        ZAPPIS,
+        "charge_mode",
+        "myenergi_unlock",
+        {},
+        "pymyenergi.zappi.Zappi.unlock",
+        (),
+    ),
+    (
+        EDDIS,
+        "operating_mode",
+        "myenergi_eddi_boost",
+        {"target": "Heater 1", "time": 44},
+        "pymyenergi.eddi.Eddi.manual_boost",
+        ("Heater 1", 44.0),
+    ),
+]
+
+
 @SITE
 @pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
-    ("serials", "select", "action", "data", "target", "arguments"),
+    ("serial", "select", "action", "data", "target", "arguments"),
     [
-        (
-            ZAPPIS,
-            "charge_mode",
-            "myenergi_boost",
-            {"amount": "44"},
-            "pymyenergi.zappi.Zappi.start_boost",
-            (44.0,),
-        ),
-        (
-            ZAPPIS,
-            "charge_mode",
-            "myenergi_smart_boost",
-            {"amount": "11", "when": "12:13:14"},
-            "pymyenergi.zappi.Zappi.start_smart_boost",
-            (11.0, "1213"),
-        ),
-        (
-            ZAPPIS,
-            "charge_mode",
-            "myenergi_stop_boost",
-            {},
-            "pymyenergi.zappi.Zappi.stop_boost",
-            (),
-        ),
-        (
-            ZAPPIS,
-            "charge_mode",
-            "myenergi_unlock",
-            {},
-            "pymyenergi.zappi.Zappi.unlock",
-            (),
-        ),
-        (
-            EDDIS,
-            "operating_mode",
-            "myenergi_eddi_boost",
-            {"target": "Heater 1", "time": 44},
-            "pymyenergi.eddi.Eddi.manual_boost",
-            ("Heater 1", 44.0),
-        ),
+        pytest.param(
+            serial, select, action, data, target, arguments, id=f"{serial}-{action}"
+        )
+        for serials, select, action, data, target, arguments in ACTIONS
+        for serial in serials
     ],
 )
 async def test_action_sends_command(
     hass: HomeAssistant,
-    serials: list[int],
+    serial: int,
     select: str,
     action: str,
     data: dict,
@@ -95,20 +104,19 @@ async def test_action_sends_command(
     arguments: tuple,
 ) -> None:
     """A myenergi action sends its command to the targeted device only."""
-    for serial in serials:
-        entity_id = get_entity_id(hass, "select", f"{ENTRY}-{serial}-{select}")
-        await assert_command_reaches_device(
-            hass,
-            target,
-            serial,
-            arguments,
-            lambda entity_id=entity_id: hass.services.async_call(
-                DOMAIN,
-                action,
-                {ATTR_ENTITY_ID: entity_id, **data},
-                blocking=True,
-            ),
-        )
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-{serial}-{select}")
+    await assert_command_reaches_device(
+        hass,
+        target,
+        serial,
+        arguments,
+        lambda: hass.services.async_call(
+            DOMAIN,
+            action,
+            {ATTR_ENTITY_ID: entity_id, **data},
+            blocking=True,
+        ),
+    )
 
 
 @SITE

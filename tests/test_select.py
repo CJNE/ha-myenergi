@@ -77,77 +77,90 @@ async def test_eddi_operating_mode(
     assert state == expected
 
 
+SELECT_COMMANDS = [
+    (
+        ZAPPIS,
+        "charge_mode",
+        "Eco+",
+        "pymyenergi.zappi.Zappi.set_charge_mode",
+        ("Eco+",),
+    ),
+    (
+        ZAPPIS,
+        "charge_mode",
+        "Fast",
+        "pymyenergi.zappi.Zappi.set_charge_mode",
+        ("Fast",),
+    ),
+    (
+        ZAPPIS,
+        "phase_setting_select",
+        "1",
+        "pymyenergi.zappi.Zappi.set_phase_setting",
+        ("1",),
+    ),
+    (
+        ZAPPIS,
+        "phase_setting_select",
+        "auto",
+        "pymyenergi.zappi.Zappi.set_phase_setting",
+        ("auto",),
+    ),
+    (
+        EDDIS,
+        "operating_mode",
+        "Stopped",
+        "pymyenergi.eddi.Eddi.set_operating_mode",
+        ("Stopped",),
+    ),
+    (
+        EDDIS,
+        "operating_mode",
+        "Normal",
+        "pymyenergi.eddi.Eddi.set_operating_mode",
+        ("Normal",),
+    ),
+]
+
+
 @pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
-    ("serials", "unique_id", "option", "target", "arguments"),
+    ("serial", "unique_id", "option", "target", "arguments"),
     [
-        (
-            ZAPPIS,
-            "charge_mode",
-            "Eco+",
-            "pymyenergi.zappi.Zappi.set_charge_mode",
-            ("Eco+",),
-        ),
-        (
-            ZAPPIS,
-            "charge_mode",
-            "Fast",
-            "pymyenergi.zappi.Zappi.set_charge_mode",
-            ("Fast",),
-        ),
-        (
-            ZAPPIS,
-            "phase_setting_select",
-            "1",
-            "pymyenergi.zappi.Zappi.set_phase_setting",
-            ("1",),
-        ),
-        (
-            ZAPPIS,
-            "phase_setting_select",
-            "auto",
-            "pymyenergi.zappi.Zappi.set_phase_setting",
-            ("auto",),
-        ),
-        (
-            EDDIS,
-            "operating_mode",
-            "Stopped",
-            "pymyenergi.eddi.Eddi.set_operating_mode",
-            ("Stopped",),
-        ),
-        (
-            EDDIS,
-            "operating_mode",
-            "Normal",
-            "pymyenergi.eddi.Eddi.set_operating_mode",
-            ("Normal",),
-        ),
+        pytest.param(
+            serial,
+            unique_id,
+            option,
+            target,
+            arguments,
+            id=f"{serial}-{unique_id}-{option}",
+        )
+        for serials, unique_id, option, target, arguments in SELECT_COMMANDS
+        for serial in serials
     ],
 )
 async def test_select_sends_command(
     hass: HomeAssistant,
-    serials: list[int],
+    serial: int,
     unique_id: str,
     option: str,
     target: str,
     arguments: tuple,
 ) -> None:
     """Choosing an option on a select sends that option to that device only."""
-    for serial in serials:
-        entity_id = get_entity_id(hass, "select", f"{ENTRY}-{serial}-{unique_id}")
-        await assert_command_reaches_device(
-            hass,
-            target,
-            serial,
-            arguments,
-            lambda entity_id=entity_id: hass.services.async_call(
-                SELECT_DOMAIN,
-                SERVICE_SELECT_OPTION,
-                {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: option},
-                blocking=True,
-            ),
-        )
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-{serial}-{unique_id}")
+    await assert_command_reaches_device(
+        hass,
+        target,
+        serial,
+        arguments,
+        lambda: hass.services.async_call(
+            SELECT_DOMAIN,
+            SERVICE_SELECT_OPTION,
+            {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: option},
+            blocking=True,
+        ),
+    )
 
 
 @pytest.mark.usefixtures("init_integration")
