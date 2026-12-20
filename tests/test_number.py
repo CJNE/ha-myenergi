@@ -15,10 +15,7 @@ from . import assert_command_reaches_device
 from . import assert_failed_command
 from . import get_entity_id
 
-pytestmark = [
-    pytest.mark.usefixtures("init_integration"),
-    pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"]),
-]
+pytestmark = pytest.mark.usefixtures("init_integration")
 
 ENTRY = "77889900ab"
 EDDIS = [10000001, 10000002]

@@ -22,12 +22,9 @@ from . import MockConfigEntry
 from .const import MOCK_CONFIG
 
 
-# This fixture bypasses the actual setup of the integration
-# since we only want to test the config flow. We test the
-# actual functionality of the integration in other test modules.
 @pytest.fixture(autouse=True)
 def bypass_setup_fixture():
-    """Prevent setup."""
+    """Skip the setup of the integration: these tests only check the config flow."""
     with (
         patch(
             "custom_components.myenergi.async_setup",
@@ -41,9 +38,6 @@ def bypass_setup_fixture():
         yield
 
 
-# Here we simiulate a successful config flow from the backend.
-# Note that we use the `mock_myenergi` fixture here because
-# we want the config flow validation to succeed during the test.
 async def test_successful_config_flow(hass, mock_myenergi):
     """Test a successful config flow."""
     # Initialize a config flow
@@ -94,73 +88,30 @@ async def test_config_flow_checks_the_app_login(hass, mock_myenergi):
     connection.return_value.discoverLocations.assert_awaited_once()
 
 
-# In this case, we want to simulate a failure during the config flow.
-# We use the `error_on_get_data` mock instead of `mock_myenergi`
-# (note the function parameters) to raise an Exception during
-# validation of the input config.
-async def test_failed_config_flow(hass, error_on_get_data):
-    """Test a failed config flow due to credential validation failure."""
-
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        pytest.param(Exception, "connection", id="unexpected-error"),
+        pytest.param(WrongCredentials, "auth", id="wrong-credentials"),
+        pytest.param(TimeoutException, "connection_timeout", id="timeout"),
+    ],
+)
+async def test_failed_config_flow(hass, mock_myenergi, error, reason):
+    """The form shows the reason when the cloud check of the credentials fails."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
 
-    assert result["type"] == data_entry_flow.FlowResultType.FORM
-    assert result["step_id"] == "user"
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input=MOCK_CONFIG
-    )
-
-    assert result["type"] == data_entry_flow.FlowResultType.FORM
-    assert result["errors"] == {"base": "connection"}
-
-
-# In this case, we want to simulate a failure during the config flow.
-# We use the `error_on_get_data` mock instead of `mock_myenergi`
-# (note the function parameters) to raise an Exception during
-# validation of the input config.
-async def test_failed_auth_config_flow(hass, auth_error_on_get_data):
-    """Test a failed config flow due to credential validation failure."""
-
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    with patch("pymyenergi.client.MyenergiClient.refresh", side_effect=error):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input=MOCK_CONFIG
+        )
 
     assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["step_id"] == "user"
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input=MOCK_CONFIG
-    )
-
-    assert result["type"] == data_entry_flow.FlowResultType.FORM
-    assert result["errors"] == {"base": "auth"}
+    assert result["errors"] == {"base": reason}
 
 
-# In this case, we want to simulate a failure during the config flow.
-# We use the `error_on_get_data` mock instead of `mock_myenergi`
-# (note the function parameters) to raise an Exception during
-# validation of the input config.
-async def test_failed_timeout_config_flow(hass, timeout_error_on_get_data):
-    """Test a failed config flow due to credential validation failure."""
-
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
-
-    assert result["type"] == data_entry_flow.FlowResultType.FORM
-    assert result["step_id"] == "user"
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input=MOCK_CONFIG
-    )
-
-    assert result["type"] == data_entry_flow.FlowResultType.FORM
-    assert result["errors"] == {"base": "connection_timeout"}
-
-
-# Our config flow also has an options flow, so we must test it as well.
 async def test_options_flow(hass):
     """Test an options flow."""
     # Create a new MockConfigEntry and add to HASS (we're bypassing config
