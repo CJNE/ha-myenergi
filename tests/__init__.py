@@ -26,6 +26,9 @@ from .const import MOCK_CONFIG
 
 TEST_CONFIG_ENTRY_ID = "77889900ab"
 
+# Pass as the value to the set_device_field fixture to leave a field out.
+REMOVED = object()
+
 
 def get_entity_id(hass: HomeAssistant, domain: str, unique_id: str) -> str:
     """Return the entity_id registered for a myenergi unique_id.
