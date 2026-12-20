@@ -18,7 +18,6 @@ cloud is down does not leave the integration stuck.
 """
 
 from datetime import timedelta
-from unittest.mock import AsyncMock
 from unittest.mock import patch
 
 import pytest
@@ -46,6 +45,8 @@ from . import serials_with_entities
 from . import set_up
 from . import states
 from . import without_devices
+from .account_api import AccountApi
+from .const import MOCK_APP_CONFIG
 from .const import MOCK_CONFIG
 
 ALL_DEVICES = {
@@ -177,13 +178,14 @@ async def test_first_update_fails_then_works(
     ],
 )
 async def test_app_login_fails_then_works(
-    hass: HomeAssistant, mock_myenergi: None, app_login: dict, location_lookup: dict
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+    app_login: dict,
+    location_lookup: dict,
 ) -> None:
     """A failed app login or location lookup is retried, and a later try loads (#812)."""
-    entry = create_mock_myenergi_config_entry(
-        hass,
-        data={**MOCK_CONFIG, CONF_APP_EMAIL: "me@example.com", CONF_APP_PASSWORD: "pw"},
-    )
+    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
     with (
         patch("pymyenergi.connection.Cognito", **app_login),
         patch("pymyenergi.connection.Connection.discoverLocations", **location_lookup),
@@ -195,12 +197,8 @@ async def test_app_login_fails_then_works(
     assert _entities(hass, entry) == []
 
     # The internet is back. Reloading runs the same setup that a retry does.
-    with (
-        patch("pymyenergi.connection.Cognito"),
-        patch("pymyenergi.connection.Connection.discoverLocations"),
-    ):
-        assert await hass.config_entries.async_reload(entry.entry_id)
-        await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
 
     assert entry.state is ConfigEntryState.LOADED
     assert _entities(hass, entry)
@@ -268,34 +266,23 @@ async def test_update_interval_from_older_installs(
 
 
 async def test_new_app_login_used_after_saving_options(
-    hass: HomeAssistant, init_integration: ConfigEntry
+    hass: HomeAssistant, init_integration: ConfigEntry, account_api: AccountApi
 ) -> None:
     """An app login typed in the options is used to log in when the entry reloads."""
-    with (
-        patch("pymyenergi.connection.Cognito") as cognito,
-        patch(
-            "pymyenergi.connection.Connection.discoverLocations", AsyncMock()
-        ) as discover,
-        # The account tariff is read over the app login too; keep it offline.
-        patch(
-            "pymyenergi.connection.Connection.get",
-            AsyncMock(side_effect=TimeoutException),
-        ),
-    ):
-        await _save_options(
-            hass,
-            init_integration,
-            **{
-                CONF_SCAN_INTERVAL: 60,
-                CONF_APP_EMAIL: "me@example.com",
-                CONF_APP_PASSWORD: "pw",
-            },
-        )
+    await _save_options(
+        hass,
+        init_integration,
+        **{
+            CONF_SCAN_INTERVAL: 60,
+            CONF_APP_EMAIL: "me@example.com",
+            CONF_APP_PASSWORD: "pw",
+        },
+    )
 
     assert init_integration.state is ConfigEntryState.LOADED
-    assert cognito.call_args.kwargs["username"] == "me@example.com"
-    cognito.return_value.authenticate.assert_called_with(password="pw")
-    discover.assert_awaited()
+    assert account_api.cognito_class.call_args.kwargs["username"] == "me@example.com"
+    account_api.cognito.authenticate.assert_called_with(password="pw")
+    assert ("GET", "/api/Location") in account_api.requests
 
 
 async def test_saving_options_while_cloud_is_down(

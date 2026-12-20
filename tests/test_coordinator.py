@@ -19,8 +19,6 @@ separate thread, so their states are not checked.
 
 import copy
 import logging
-from unittest.mock import AsyncMock
-from unittest.mock import MagicMock
 from unittest.mock import patch
 
 import pytest
@@ -34,10 +32,8 @@ from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
 
-from custom_components.myenergi.const import CONF_APP_EMAIL
-from custom_components.myenergi.const import CONF_APP_PASSWORD
-
 from . import create_mock_myenergi_config_entry
+from . import get_entity_id
 from . import load_diagnostics
 from . import logged_problems
 from . import next_poll
@@ -45,7 +41,8 @@ from . import poll_changed_site
 from . import serials_with_entities
 from . import states
 from . import without_devices
-from .const import MOCK_CONFIG
+from .account_api import AccountApi
+from .const import MOCK_APP_CONFIG
 
 ERROR_REPLY = {"status": -14, "statustext": "Service unavailable"}
 
@@ -158,57 +155,41 @@ async def test_app_token_refresh_fails_while_polling(
     caplog: pytest.LogCaptureFixture,
     freezer: FrozenDateTimeFactory,
     mock_myenergi: None,
+    account_api: AccountApi,
 ) -> None:
     """When the app login token cannot be renewed, the poll fails and recovers.
 
     With an app login, every poll first renews the token at Amazon Cognito.
-    If that fails (no internet), the entities go unavailable, the cause is
-    logged once, and they come back when the token can be renewed again.
+    If that fails (no internet), the device entities go unavailable, the cause
+    is logged once, and they come back when the token can be renewed again.
     """
-    entry = create_mock_myenergi_config_entry(
-        hass,
-        data={**MOCK_CONFIG, CONF_APP_EMAIL: "me@example.com", CONF_APP_PASSWORD: "pw"},
+    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    before = hass.states.get(status).state
+
+    account_api.cognito.check_token.side_effect = EndpointConnectionError(
+        endpoint_url="cognito"
     )
-    cognito = MagicMock()
-    with (
-        patch("pymyenergi.connection.Cognito", return_value=cognito),
-        patch("pymyenergi.connection.Connection.discoverLocations"),
-        # The account tariff is read over the app login too; keep it offline.
-        patch(
-            "pymyenergi.connection.Connection.get",
-            AsyncMock(side_effect=TimeoutException),
-        ),
-    ):
-        assert await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
-        before = states(hass, entry)
+    await next_poll(hass, freezer)
 
-        cognito.check_token.side_effect = EndpointConnectionError(
-            endpoint_url="cognito"
+    assert hass.states.get(status).state == STATE_UNAVAILABLE
+    problems = logged_problems(caplog)
+    assert len(problems) == 1
+    assert (
+        problems[0]
+        .getMessage()
+        .endswith(
+            'myenergi update failed: Could not connect to the endpoint URL: "cognito"'
         )
-        await next_poll(hass, freezer)
+    )
 
-        assert set(states(hass, entry).values()) == {STATE_UNAVAILABLE}
-        # The tariff has its own update, which fails too and is not counted.
-        problems = [
-            record
-            for record in logged_problems(caplog)
-            if "myenergi update failed" in record.getMessage()
-        ]
-        assert len(problems) == 1
-        assert (
-            problems[0]
-            .getMessage()
-            .endswith(
-                'myenergi update failed: Could not connect to the endpoint URL: "cognito"'
-            )
-        )
-
-        cognito.check_token.side_effect = None
-        await next_poll(hass, freezer)
+    account_api.cognito.check_token.side_effect = None
+    await next_poll(hass, freezer)
 
     assert entry.state is ConfigEntryState.LOADED
-    assert states(hass, entry) == before
+    assert hass.states.get(status).state == before
 
 
 def _reply_with_devices(devices) -> dict:
