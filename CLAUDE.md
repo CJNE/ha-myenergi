@@ -31,10 +31,18 @@ custom_components/myenergi/   integration code
   services.yaml               service definitions (validated by Hassfest)
   translations/*.json         UI strings (en.json is the source)
 tests/                        pytest suite (pytest-homeassistant)
-  __init__.py                 helpers: setup_mock_myenergi_config_entry, get_entity_id
+  README.md                   map of every test file and where a new test goes
+  __init__.py                 helpers: create_mock_myenergi_config_entry, get_entity_id, ...
   conftest.py                 fixtures that mock pymyenergi
-  fixtures/*.json             recorded API responses
+  fixtures/*.json             older recorded API responses for the default site
+  test_*.py                   Home Assistant tests, named after the module they test
+  diagnostics/                diagnostics downloads replayed per scenario, with .ambr snapshots
+  http/                       real pymyenergi against captured HTTP replies, one folder per scenario
+  unit/                       tests that need no Home Assistant
 ```
+
+`tests/README.md` is the source of truth for the test layout. Add a row there
+for every new test file.
 
 ## Commands
 
@@ -72,8 +80,9 @@ Test guidelines:
   myenergi API in tests.
 - Find entities with `get_entity_id(hass, domain, unique_id)`, not a
   hard-coded entity_id. Home Assistant changes how it builds new entity_ids.
-- For API payload bugs, add or extend a JSON fixture in `tests/fixtures/` that
-  mirrors what the user reported (strip serials, emails and other personal data).
+- For API payload bugs, add the user's diagnostics download to
+  `tests/diagnostics/` (see its README; serials become mock ones), or a captured
+  reply to a scenario in `tests/http/`. Strip emails and other personal data.
 - One test per behaviour, with a docstring that says what it proves.
 
 ## Home Assistant rules
