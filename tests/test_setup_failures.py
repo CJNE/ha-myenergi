@@ -6,7 +6,8 @@ again the entry loads.
 
 The same holds when the app login or the location lookup fails before the
 first update (#812). A refused login does not start a re-login yet; it is
-retried like any other failure.
+retried like any other failure. The re-login form exists, but nothing opens
+it until the reauth plan's step B4, which changes the refused-login case.
 """
 
 from unittest.mock import patch
@@ -19,6 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
+from pymyenergi.exceptions import WrongCredentials
 
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
@@ -40,6 +42,7 @@ def _entities(hass: HomeAssistant, entry: ConfigEntry) -> list[er.RegistryEntry]
     [
         pytest.param({"side_effect": TimeoutException()}, id="timeout"),
         pytest.param({"side_effect": MyenergiException(503)}, id="server-error"),
+        pytest.param({"side_effect": WrongCredentials()}, id="refused-login"),
         pytest.param(
             {
                 "return_value": {
@@ -64,6 +67,8 @@ async def test_first_update_fails_then_works(
 
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
     assert _entities(hass, mock_config_entry) == []
+    # No re-login form is opened, not even for a refused login.
+    assert hass.config_entries.flow.async_progress() == []
 
     # The cloud works again. Reloading runs the same setup that a retry does.
     assert await hass.config_entries.async_reload(mock_config_entry.entry_id)

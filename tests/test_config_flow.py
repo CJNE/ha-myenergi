@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock
 from unittest.mock import patch
 
 import pytest
+from botocore.exceptions import EndpointConnectionError
 from homeassistant import config_entries
 from homeassistant import data_entry_flow
 from pymyenergi.exceptions import TimeoutException
@@ -213,6 +214,72 @@ async def test_options_flow_keeps_app_login(hass):
     assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
     assert entry.data[CONF_APP_EMAIL] == "app@example.com"
     assert entry.data[CONF_APP_PASSWORD] == "app_password"
+
+
+APP_LOGIN_CONFIG = {
+    **MOCK_CONFIG,
+    CONF_APP_EMAIL: "me@example.com",
+    CONF_APP_PASSWORD: "pw",
+}
+
+
+@pytest.mark.parametrize(
+    ("failing_step", "error"),
+    [
+        pytest.param(
+            (
+                "pymyenergi.connection.Cognito",
+                EndpointConnectionError(endpoint_url="x"),
+            ),
+            "connection",
+            id="app-login-no-internet",
+        ),
+        pytest.param(
+            ("pymyenergi.connection.Connection.discoverLocations", TimeoutException()),
+            "connection_timeout",
+            id="location-timeout",
+        ),
+        pytest.param(
+            ("pymyenergi.connection.Connection.discoverLocations", WrongCredentials()),
+            "auth",
+            id="location-refused",
+        ),
+        pytest.param(
+            ("pymyenergi.client.MyenergiClient.refresh", TimeoutException()),
+            "connection_timeout",
+            id="hub-timeout",
+        ),
+    ],
+)
+async def test_config_flow_error_then_retry(hass, mock_myenergi, failing_step, error):
+    """A failed app login or cloud check shows an error, and submitting again works.
+
+    The form stays open after the error, so the user can try again once the
+    cause is gone, and the entry is then created with what they entered.
+    """
+    target, exception = failing_step
+    with (
+        patch("pymyenergi.connection.Cognito"),
+        patch("pymyenergi.connection.Connection.discoverLocations"),
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        with patch(target, side_effect=exception):
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], user_input=APP_LOGIN_CONFIG
+            )
+
+        assert result["type"] == data_entry_flow.FlowResultType.FORM
+        assert result["step_id"] == "user"
+        assert result["errors"] == {"base": error}
+
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input=APP_LOGIN_CONFIG
+        )
+
+    assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert result["data"] == APP_LOGIN_CONFIG
 
 
 # Reauth (started by Home Assistant when the hub rejects the key) and
