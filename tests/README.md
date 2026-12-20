@@ -31,7 +31,7 @@ all goes in `unit/`.
 | `test_entity.py` | `entity.py` | Friendly names and entity_ids, also from older versions |
 | `test_sensor.py` | `sensor.py` | Values, status codes (value tables), missing values, Last update |
 | `test_select.py` | `select.py` | Values (value tables), commands, failed commands |
-| `test_number.py` | `number.py` | Commands, failed commands |
+| `test_number.py` | `number.py` | Commands, failed commands, Libbi charge target as percent of usable capacity |
 | `test_services.py` | actions | Device actions (boost, unlock) and tariff actions |
 | `diagnostics/test_entities.py` | all platforms | Every entity of each real install matches its `.ambr` snapshot |
 | `diagnostics/test_diagnostics_files.py` | test data | Each diagnostics file follows its README |

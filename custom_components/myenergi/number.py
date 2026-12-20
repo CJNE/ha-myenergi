@@ -9,6 +9,12 @@ from .entity import send_command
 
 ENTITY_CATEGORY_CONFIG = EntityCategory.CONFIG
 
+# The myenergi app shows the charge target as a percentage of the usable
+# capacity, which is less than the battery size (mbc) the Libbi reports.
+# A 20 kWh Libbi (mbc 20400) has 18400 Wh usable. Not yet confirmed on a 10 kWh
+# Libbi; the factor is assumed to be the same.
+LIBBI_USABLE_CAPACITY_FACTOR = 92 / 102
+
 
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup number platform."""
@@ -202,18 +208,22 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
         return "Charge Target (%)"
 
     @property
+    def _usable_wh(self):
+        """Return the usable battery capacity in Wh, or 0 when unknown."""
+        return self.device.battery_size * 1000 * LIBBI_USABLE_CAPACITY_FACTOR
+
+    @property
     def native_value(self):
-        """Return the current charge target as a percentage of battery capacity."""
-        if self.device.battery_size:
-            return int(
-                round(self.device.charge_target / self.device.battery_size * 100)
-            )
-        return 0
+        """Return the current charge target as a percentage of usable capacity."""
+        charge_target = self.device.charge_target
+        if not self._usable_wh or charge_target is None:
+            return None
+        return round(charge_target * 1000 / self._usable_wh * 100)
 
     async def async_set_native_value(self, value: float) -> None:
-        """Set a new charge target percentage (converted to Wh)."""
-        if self.device.battery_size:
-            target_wh = int((value / 100) * (self.device.battery_size * 1000))
+        """Set a new charge target percentage (converted to Wh of usable capacity)."""
+        if self._usable_wh:
+            target_wh = round(value / 100 * self._usable_wh)
             await send_command(self.device.set_charge_target(target_wh))
             self.async_schedule_update_ha_state()
 
