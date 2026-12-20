@@ -1,15 +1,15 @@
-"""Check the files in tests/diagnostics/ follow the rules in its README."""
+"""Check the diagnostics files in this folder follow the rules in its README."""
 
 import re
 from pathlib import Path
 
 import pytest
 
-from . import DEVICE_KINDS
-from . import diagnostics_to_site
-from . import load_diagnostics
+from .. import DEVICE_KINDS
+from .. import diagnostics_to_site
+from .. import load_diagnostics
 
-FILES = sorted(Path("tests/diagnostics").glob("*.json"))
+FILES = sorted(Path(__file__).parent.glob("*.json"))
 NAME = re.compile(r"^(?:(?:eddi|harvi|libbi|zappi)\d+_?)+(?:__[a-z0-9_]+)?$")
 
 

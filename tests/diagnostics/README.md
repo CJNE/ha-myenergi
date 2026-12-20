@@ -12,7 +12,7 @@ One file is one combination of devices (for example two Eddis, and a Zappi).
 | `eddi2_harvi2_zappi1` | Issue #618, Jan 2025 | 2 Eddi, 2 Harvi, 1 Zappi | Three-phase, Eddi boosting | Entity test |
 | `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Entity test |
 | `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Entity test |
-| `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | Entity test and missing-value test |
+| `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | Entity test and `test_sensor.py` |
 
 In `eddi2_harvi2_zappi2`: Eddi 2 has heater 2 active with priority 2 and real
 tank readings (48 and 61) instead of 127 (no probe fitted). Zappi 2 is the
@@ -116,15 +116,28 @@ In `tests/diagnostics/snapshots/`, with the same name as the diagnostics file:
 `zappi1.json` has `snapshots/zappi1.ambr`. The test is
 `tests/diagnostics/test_entities.py`. It runs every `.json` file in this folder.
 
+`snapshots/` holds only these files. A test in this folder that uses Home
+Assistant's standard `snapshot` fixture would store its output there too, and
+`--snapshot-update` could then delete the scenario files. Give such a test its
+own snapshot location, as `test_entities.py` does.
+
 One Zappi gives about 50 lines: one table for the site and one for the Zappi.
 
 ### Add or change a scenario
 
 1. Add the `.json` file to this folder. The test picks it up by itself.
-2. Run `pytest tests/test_entities.py --snapshot-update`. Delete the
+2. Run `pytest tests/diagnostics/test_entities.py --snapshot-update`. Delete the
    old `snapshots/<name>.ambr` first when you change an existing one, so entities that no
    longer exist go too.
 3. Read the whole diff against the device or the myenergi app (see above), then
    commit the `.json` and the `.ambr` together.
 
 A row that is missing, extra or different fails the test.
+
+## Tests in this folder
+
+| File | What it tests |
+| --- | --- |
+| `test_entities.py` | Every entity of each diagnostics file matches its `.ambr` file |
+| `test_diagnostics_files.py` | Each diagnostics file follows this README: name, mock serials, download shapes |
+| `test_diagnostics.py` | The download Home Assistant offers replaces real serials with mock ones, so it is safe to post and can be added here unchanged |

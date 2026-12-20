@@ -1,0 +1,79 @@
+# Tests
+
+Tests follow Home Assistant core: each file of the integration has one test
+file, named after it with `test_` in front (`test_select.py` tests
+`select.py`). To find or add a test, ask which module the behaviour lives in.
+
+## Layout
+
+```
+tests/
+  README.md                this file
+  __init__.py, conftest.py,
+  const.py, fixtures/      shared test facilities
+  test_*.py                Home Assistant tests, one file per module (below)
+  diagnostics/             diagnostics tests, with the downloads they replay
+  http/                    HTTP tests, with the replies they send
+  unit/                    unit and tooling tests, which need no Home Assistant
+```
+
+A test that needs files of its own (data, expected output) gets a folder, with
+a `README.md` that explains those files. A test that needs no Home Assistant at
+all goes in `unit/`.
+
+## Test files
+
+| File | Tests | What it proves |
+| --- | --- | --- |
+| `test_init.py` | `__init__.py` | Setup, unload and reload; entities only for devices that exist; setup failures are retried; saving options reloads with the new interval and app login |
+| `test_coordinator.py` | the coordinator in `__init__.py` | During an outage or an unexpected reply entities go unavailable, it is logged once, and they recover; a device missing from one poll causes no errors |
+| `test_config_flow.py` | `config_flow.py` | Setup form, options, new API key (reauth, reconfigure), errors and retry |
+| `test_entity.py` | `entity.py` | Friendly names and entity_ids, also from older versions |
+| `test_sensor.py` | `sensor.py` | Values, status codes (value tables), missing values, Last update |
+| `test_select.py` | `select.py` | Values (value tables), commands, failed commands |
+| `test_number.py` | `number.py` | Commands, failed commands |
+| `test_services.py` | actions | Device actions (boost, unlock) and tariff actions |
+| `diagnostics/test_entities.py` | all platforms | Every entity of each real install matches its `.ambr` snapshot |
+| `diagnostics/test_diagnostics_files.py` | test data | Each diagnostics file follows its README |
+| `diagnostics/test_diagnostics.py` | `diagnostics.py` | The download hides real serials |
+| `http/test_http.py` | with real pymyenergi | Real replies and status codes, from setup to commands |
+| `unit/test_tariff.py`, `unit/test_tariff_api.py` | `tariff.py` | Tariff helpers and HTTP layer, without Home Assistant |
+| `unit/test_claude_hooks.py` | `.claude/hooks/` | Repository tooling |
+
+The `test_*.py` files in `tests/` mock pymyenergi (see `conftest.py`).
+`http/` runs the real pymyenergi and fakes HTTP one level lower. The pymyenergi
+library has its own tests in its repository.
+
+## Shared test facilities
+
+These stay where Home Assistant expects them, so pytest and Home Assistant's
+test tools find them:
+
+| File | What it holds |
+| --- | --- |
+| `conftest.py` | Fixtures every test can use: `mock_myenergi` (pymyenergi returns a recorded site), `site`, `mock_config_entry`, `init_integration`, and the error fixtures |
+| `__init__.py` | Helpers to import: `get_entity_id`, `load_diagnostics`, `load_site`, `create_mock_myenergi_config_entry`, `set_up`, `next_update`, `poll_changed_site`, `states`, `logged_problems`, `logged_errors`, and the command checks |
+| `const.py` | `MOCK_CONFIG`, the login a test entry uses |
+| `fixtures/` | Older recorded replies (`client.json`, history) used by the default `site` |
+
+## CI jobs
+
+| Job | Runs |
+| --- | --- |
+| Run tests | All of `tests/`, with the coverage gate |
+| Diagnostics tests | `diagnostics/` |
+| HTTP tests | `http/` |
+| Unit tests | Everything except `diagnostics/` and `http/` |
+| Run tests (minimum Home Assistant) | All of `tests/` on the oldest supported Home Assistant; skips the snapshot tests |
+
+The "Unit tests" job covers more than `unit/`: it runs every test that is not
+in the two folders above.
+
+## Where does a new test go?
+
+1. It replays a diagnostics download: add the download to `diagnostics/` (see its README).
+2. It needs a recorded HTTP reply: add the reply to `http/` (see its README).
+3. It tests a helper or tool without Home Assistant: add it to `unit/`.
+4. Otherwise: add it to `test_<module>.py` for the module the behaviour lives
+   in. Inside a platform file, values come first, then commands, then failed
+   commands. A new test file gets a row in the table above.
