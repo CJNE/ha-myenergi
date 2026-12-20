@@ -2,6 +2,7 @@
 
 from collections.abc import Awaitable
 from collections.abc import Callable
+from collections.abc import Iterator
 from typing import Any
 from unittest.mock import patch
 
@@ -15,6 +16,7 @@ from . import create_mock_myenergi_config_entry
 from . import load_diagnostics
 from . import load_fixture_json
 from . import next_poll
+from .account_api import AccountApi
 
 
 @pytest.fixture(name="auto_enable_custom_integrations", autouse=True)
@@ -88,6 +90,24 @@ async def init_integration(
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     return mock_config_entry
+
+
+@pytest.fixture
+def account_api() -> Iterator[AccountApi]:
+    """Fake the myenergi account API, which entries with an app login talk to.
+
+    Change its data before the entry is set up (see tests/account_api.py).
+    """
+    api = AccountApi()
+
+    async def send(_connection, method, url, json=None, oauth=False):
+        return await api.send(method, url, json, oauth)
+
+    with (
+        patch("pymyenergi.connection.Cognito", api.cognito_class),
+        patch("pymyenergi.connection.Connection.send", new=send),
+    ):
+        yield api
 
 
 @pytest.fixture

@@ -11,3 +11,10 @@ MOCK_CONFIG = {
     CONF_APP_EMAIL: "",
     CONF_APP_PASSWORD: "",
 }
+
+# The same login with the app login added, which turns on the account tariff.
+MOCK_APP_CONFIG = {
+    **MOCK_CONFIG,
+    CONF_APP_EMAIL: "me@example.com",
+    CONF_APP_PASSWORD: "pw",
+}
