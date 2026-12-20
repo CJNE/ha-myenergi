@@ -12,8 +12,8 @@ from homeassistant.core import HomeAssistant
 
 from . import REMOVED
 from . import create_mock_myenergi_config_entry
+from . import load_diagnostics
 from . import load_fixture_json
-from . import load_site
 from . import next_poll
 
 
@@ -51,7 +51,7 @@ def site() -> str:
 @pytest.fixture
 def site_data(site: str) -> dict:
     """Return the reply the mocked myenergi cloud sends; tests may change it."""
-    return load_site(site)
+    return load_diagnostics(site)
 
 
 @pytest.fixture

@@ -117,13 +117,6 @@ def diagnostics_to_site(download: dict) -> dict:
     }
 
 
-def load_site(name: str) -> dict:
-    """Return the cloud reply for a diagnostics file, or for an older fixture."""
-    if os.path.exists(f"tests/diagnostics/{name}.json"):
-        return load_diagnostics(name)
-    return load_fixture_json(name)
-
-
 def create_mock_myenergi_config_entry(
     hass: HomeAssistant,
     data: dict[str, Any] | None = None,
