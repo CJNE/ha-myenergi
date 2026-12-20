@@ -28,8 +28,8 @@ module it tests where there is one, as in Home Assistant core
 | 1 | Diagnostics | Does every entity show the right value for real installs, and is the download safe to share? | `diagnostics/test_entities.py`, `diagnostics/test_diagnostics_files.py`, `diagnostics/test_diagnostics.py` |
 | 2 | HTTP | Does the real pymyenergi together with the integration handle real replies and status codes? | `http/test_http.py` |
 | 3 | Setup, configuration and login | Can users set up, change options, replace the API key (reauth, reconfigure), reload and log in? | `test_config_flow.py`, `test_init.py` |
-| 4 | Entity values | Is each value shown and named right, also when the cloud leaves data out? | `test_sensor.py`, `test_entity_names.py`, `test_data_timestamp.py`, `test_missing_values.py` |
-| 5 | Controls and actions | Does each control or action send the right command, and fail cleanly? | `test_controls.py`, `test_command_failures.py`, `test_tariff_services.py` |
+| 4 | Entity values | Is each value shown and named right, also when the cloud leaves data out? | `test_entity.py`, `test_sensor.py`, `test_select.py`, `test_number.py` |
+| 5 | Controls and actions | Does each control or action send the right command, and fail cleanly? | `test_select.py`, `test_number.py`, `test_services.py`, `test_tariff_services.py` |
 | 6 | Polling | What do users see when the cloud fails or leaves a device out, and do entities recover? | `test_coordinator.py` |
 | 7 | Unit and tooling | Do helpers that need no Home Assistant work? | `unit/test_tariff.py`, `unit/test_tariff_api.py`, `unit/test_claude_hooks.py` |
 | 8 | Shared test facilities | (not tests) What every test uses | see below |
