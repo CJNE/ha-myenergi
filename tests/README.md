@@ -32,7 +32,7 @@ all goes in `unit/`.
 | `test_sensor.py` | `sensor.py` | Values, status codes (value tables), missing values, Last update |
 | `test_select.py` | `select.py` | Values (value tables), commands, failed commands |
 | `test_number.py` | `number.py` | Commands, failed commands |
-| `test_services.py` | actions | Device actions (boost, unlock) and tariff actions |
+| `test_services.py` | actions | Device actions (boost, unlock) and tariff actions, including the tariff sensors they change |
 | `diagnostics/test_entities.py` | all platforms | Every entity of each real install matches its `.ambr` snapshot |
 | `diagnostics/test_diagnostics_files.py` | test data | Each diagnostics file follows its README |
 | `diagnostics/test_diagnostics.py` | `diagnostics.py` | The download hides real serials |
@@ -51,9 +51,10 @@ test tools find them:
 
 | File | What it holds |
 | --- | --- |
-| `conftest.py` | Fixtures every test can use: `mock_myenergi` (pymyenergi returns a recorded site), `site` (a diagnostics file; default `eddi2_harvi2_zappi2`), `mock_config_entry`, `init_integration`, and `error_on_get_data` |
+| `conftest.py` | Fixtures every test can use: `mock_myenergi` (pymyenergi returns a recorded site), `site` (a diagnostics file; default `eddi2_harvi2_zappi2`), `mock_config_entry`, `init_integration`, `account_api` (a fake myenergi account API, for entries with an app login) and `error_on_get_data` |
 | `__init__.py` | Helpers to import: `get_entity_id`, `load_diagnostics`, `create_mock_myenergi_config_entry`, `set_up`, `next_poll`, `poll_changed_site`, `states`, `logged_problems`, and the command checks |
-| `const.py` | `MOCK_CONFIG`, the login a test entry uses |
+| `account_api.py` | The fake account API behind the `account_api` fixture: tariff data, what was written, and failures to trigger |
+| `const.py` | `MOCK_CONFIG`, the login a test entry uses, and `MOCK_APP_CONFIG`, the same with the app login |
 | `fixtures/` | The recorded history replies (`history_zappi.json`, `history_eddi.json`) that every polled site gets |
 
 ## CI jobs
