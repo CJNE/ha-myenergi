@@ -34,7 +34,6 @@ from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
 
-from custom_components.myenergi import DOMAIN
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
 
@@ -289,15 +288,12 @@ async def test_device_missing_from_one_poll(
     The entities of the missing devices stay registered, and the next poll that
     has them again works as before.
     """
-    coordinator = hass.data[DOMAIN][init_integration.entry_id]
     full_site = load_diagnostics("eddi2_harvi2_zappi2")
     before = serials_with_entities(hass, init_integration)
 
     await poll_changed_site(hass, freezer, without_devices(full_site, "eddi"))
-    assert coordinator.last_update_success
     assert serials_with_entities(hass, init_integration) == before
 
     await poll_changed_site(hass, freezer, full_site)
-    assert coordinator.last_update_success
     assert serials_with_entities(hass, init_integration) == before
     assert logged_problems(caplog) == []

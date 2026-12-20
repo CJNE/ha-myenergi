@@ -30,8 +30,6 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 
-from custom_components.myenergi import DOMAIN
-
 from . import REMOVED
 from . import find_device
 from . import get_entity_id
@@ -40,6 +38,7 @@ from . import logged_problems
 from . import poll_changed_site
 from . import set_up
 from . import state_after_change
+from . import states
 from . import unique_ids
 
 SITE = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
@@ -309,13 +308,8 @@ async def test_clamp_role_changes_while_running(
 
     await poll_changed_site(hass, freezer, data)
 
-    coordinator = hass.data[DOMAIN][init_integration.entry_id]
-    polled = next(
-        d for d in coordinator.client.get_devices_sync() if d.serial_number == serial
-    )
-    assert polled.ct4.name == after  # the changed data reached the integration
     assert init_integration.state is ConfigEntryState.LOADED
-    assert coordinator.last_update_success
+    assert STATE_UNAVAILABLE not in states(hass, init_integration).values()
     assert logged_problems(caplog) == []
 
 

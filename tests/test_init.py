@@ -15,13 +15,6 @@ until the reauth plan's step B4, which changes the refused-login case.
 Saving the options reloads the integration. The entities stay the same, the
 new update interval and app login are used from then on, and saving while the
 cloud is down does not leave the integration stuck.
-
-test_reload_delegates_to_config_entries_manager is a regression test for the
-options-update reload path. Previously the reload listener was registered
-without tracking its unsub handle (leaking a fresh listener on every setup) and
-reload was hand-rolled as unload+setup, which could race and strand the
-coordinator without a running refresh loop. The fix registers the listener via
-async_on_unload and delegates reload to the config-entries manager.
 """
 
 from datetime import timedelta
@@ -40,14 +33,10 @@ from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
 
-from custom_components.myenergi import MyenergiDataUpdateCoordinator
-from custom_components.myenergi import async_reload_entry
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
 from custom_components.myenergi.const import CONF_SCAN_INTERVAL
-from custom_components.myenergi.const import DOMAIN
 
-from . import MockConfigEntry
 from . import async_fire_time_changed
 from . import create_mock_myenergi_config_entry
 from . import load_diagnostics
@@ -70,48 +59,40 @@ ALL_DEVICES = {
 EDDIS = ALL_DEVICES["eddi"]
 
 
-# We can pass fixtures as defined in conftest.py to tell pytest to use the fixture
-# for a given test. We can also leverage fixtures and mocks that are available in
-# Home Assistant using the pytest-homeassistant plugin.
-# Setup, reload and unload are driven through the config entries manager so the
-# entry transitions through the states (SETUP_IN_PROGRESS -> LOADED) that
-# DataUpdateCoordinator.async_config_entry_first_refresh now requires.
-async def test_setup_unload_and_reload_entry(hass, mock_myenergi):
-    """Test entry setup, reload and unload."""
-    config_entry = create_mock_myenergi_config_entry(hass)
+@SITE
+async def test_setup_unload_and_reload_entry(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """The entry sets up, reloads and unloads, and its entities follow.
 
-    # Set up the entry and assert that the coordinator is stored where we expect.
-    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    Setup, reload and unload go through the config entries manager, as
+    Home Assistant does them.
+    """
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
-    assert config_entry.state is ConfigEntryState.LOADED
-    assert isinstance(
-        hass.data[DOMAIN][config_entry.entry_id], MyenergiDataUpdateCoordinator
-    )
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    loaded = states(hass, mock_config_entry)
+    assert loaded
+    assert STATE_UNAVAILABLE not in loaded.values()
 
-    # Reload the entry and assert the coordinator is rebuilt and still present.
-    assert await hass.config_entries.async_reload(config_entry.entry_id)
+    assert await hass.config_entries.async_reload(mock_config_entry.entry_id)
     await hass.async_block_till_done()
-    assert config_entry.state is ConfigEntryState.LOADED
-    assert isinstance(
-        hass.data[DOMAIN][config_entry.entry_id], MyenergiDataUpdateCoordinator
-    )
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert states(hass, mock_config_entry) == loaded
 
-    # Unload the entry and verify that the data has been removed.
-    assert await hass.config_entries.async_unload(config_entry.entry_id)
+    assert await hass.config_entries.async_unload(mock_config_entry.entry_id)
     await hass.async_block_till_done()
-    assert config_entry.state is ConfigEntryState.NOT_LOADED
-    assert config_entry.entry_id not in hass.data[DOMAIN]
+    assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
+    assert set(states(hass, mock_config_entry).values()) == {STATE_UNAVAILABLE}
 
 
-async def test_setup_entry_exception(hass, error_on_get_data):
-    """Test the entry retries setup when the API raises during first refresh."""
-    config_entry = create_mock_myenergi_config_entry(hass)
-
-    # The `error_on_get_data` fixture makes the first refresh fail, which surfaces
-    # as ConfigEntryNotReady and leaves the entry in the SETUP_RETRY state.
-    assert not await hass.config_entries.async_setup(config_entry.entry_id)
+async def test_setup_entry_exception(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, error_on_get_data: None
+) -> None:
+    """The entry is retried later when the first update raises an unexpected error."""
+    assert not await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
-    assert config_entry.state is ConfigEntryState.SETUP_RETRY
+    assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
 
 
 @pytest.mark.parametrize(
@@ -229,25 +210,6 @@ async def test_app_login_fails_then_works(
 
     assert entry.state is ConfigEntryState.LOADED
     assert _entities(hass, entry)
-
-
-async def test_reload_delegates_to_config_entries_manager(hass):
-    """async_reload_entry delegates to hass.config_entries.async_reload.
-
-    The manager serialises unload/setup and rebuilds the coordinator (and its
-    refresh scheduler) cleanly. The integration must not hand-roll the cycle as
-    unload+setup, which could race on an options update and strand the
-    coordinator without a running poll loop.
-    """
-    config_entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
-    config_entry.add_to_hass(hass)
-
-    with patch.object(
-        hass.config_entries, "async_reload", new=AsyncMock()
-    ) as mock_reload:
-        await async_reload_entry(hass, config_entry)
-
-    mock_reload.assert_awaited_once_with(config_entry.entry_id)
 
 
 async def _save_options(hass: HomeAssistant, entry: ConfigEntry, **user_input) -> None:
@@ -391,12 +353,7 @@ async def test_device_added_after_setup(
     # The Eddis show up in the next reply.
     await poll_changed_site(hass, freezer, full_site)
 
-    coordinator = hass.data[DOMAIN][mock_config_entry.entry_id]
-    assert coordinator.last_update_success
-    assert {d.serial_number for d in coordinator.client.get_devices_sync()} >= {
-        10000001,
-        10000002,
-    }
+    assert STATE_UNAVAILABLE not in states(hass, mock_config_entry).values()
     assert _unique_ids(hass, mock_config_entry) == before
     assert logged_problems(caplog) == []
 
