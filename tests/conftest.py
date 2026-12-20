@@ -2,18 +2,21 @@
 
 from collections.abc import Awaitable
 from collections.abc import Callable
+from datetime import timedelta
 from typing import Any
 from unittest.mock import patch
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
 
-from custom_components.myenergi import DOMAIN
+from custom_components.myenergi import SCAN_INTERVAL
 
 from . import REMOVED
+from . import async_fire_time_changed
 from . import create_mock_myenergi_config_entry
 from . import load_fixture_json
 from . import load_site
@@ -94,13 +97,17 @@ async def init_integration(
 
 @pytest.fixture
 def set_device_field(
-    hass: HomeAssistant, init_integration: ConfigEntry, site_data: dict
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: ConfigEntry,
+    site_data: dict,
 ) -> Callable[[int, str, Any], Awaitable[None]]:
     """Return a function that changes one field of one device, then polls.
 
     `await set_device_field(10000021, "sta", 3)` makes the mocked cloud send
-    sta=3 for the device with that serial, and runs the next poll, so entity
-    states show the new value. Pass REMOVED to leave the field out.
+    sta=3 for the device with that serial, then moves the clock on to the next
+    poll, so entity states show the new value. Pass REMOVED to leave the field
+    out.
     """
 
     async def set_field(serial: int, field: str, value: Any) -> None:
@@ -116,8 +123,12 @@ def set_device_field(
             device.pop(field, None)
         else:
             device[field] = value
-        await hass.data[DOMAIN][init_integration.entry_id].async_refresh()
-        await hass.async_block_till_done()
+        # Move the clock past the poll interval (plus a second, as Home
+        # Assistant spreads polls over the second), so the next poll runs.
+        freezer.tick(SCAN_INTERVAL + timedelta(seconds=1))
+        async_fire_time_changed(hass)
+        # Polls run as background tasks, so wait for those too.
+        await hass.async_block_till_done(wait_background_tasks=True)
 
     return set_field
 

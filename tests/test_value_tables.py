@@ -41,12 +41,22 @@ async def state_after_change(
 ) -> str:
     """Send `value` in `field`, poll, and return the entity's state.
 
-    Also checks that the poll logged no warnings or errors.
+    Also checks that the poll logged no errors, and no warnings from the
+    integration or pymyenergi. (Moving the clock makes asyncio warn that the
+    test task was slow; that warning is not about the integration.)
     """
     entity_id = get_entity_id(hass, domain, f"77889900ab-{serial}-{key}")
     caplog.clear()
     await set_device_field(serial, field, value)
-    assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
+    assert [
+        record
+        for record in caplog.records
+        if record.levelno >= logging.ERROR
+        or (
+            record.levelno >= logging.WARNING
+            and record.name.startswith(("custom_components.myenergi", "pymyenergi"))
+        )
+    ] == []
     return hass.states.get(entity_id).state
 
 
