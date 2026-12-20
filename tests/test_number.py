@@ -19,14 +19,7 @@ from . import assert_command_reaches_device
 from . import assert_failed_command
 from . import get_entity_id
 
-pytestmark = pytest.mark.usefixtures("init_integration")
-
-
-@pytest.fixture
-def site(request: pytest.FixtureRequest) -> str:
-    """Use the site with two of each device, unless a test picks another."""
-    return getattr(request, "param", "eddi2_harvi2_zappi2")
-
+SITE = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 
 ENTRY = "77889900ab"
 EDDIS = [10000001, 10000002]
@@ -53,6 +46,8 @@ NUMBER_COMMANDS = [
 ]
 
 
+@SITE
+@pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
     ("serial", "unique_id", "value", "target", "arguments"),
     [
@@ -87,6 +82,8 @@ async def test_number_sends_command(
     )
 
 
+@SITE
+@pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
     ("unique_id", "value"),
     [
@@ -121,40 +118,42 @@ LIBBI_SET_TARGET = "pymyenergi.libbi.Libbi.set_charge_target"
 
 
 @pytest.fixture
-def libbi_target_kwh(request: pytest.FixtureRequest) -> float | None:
-    """The charge target (kWh) the Libbi reports; None means no app login."""
-    return getattr(request, "param", None)
+def libbi_charge_target(request: pytest.FixtureRequest):
+    """Give the Libbi this charge target (kWh). None means no app login, as in most installs.
 
-
-@pytest.fixture
-def mock_myenergi(mock_myenergi: None, libbi_target_kwh: float | None):
-    """Also give a Libbi the charge target above, which needs an app login to read."""
+    The real value needs an app login, so tests set it here. Put this fixture
+    before init_integration in usefixtures, so it is in place during setup.
+    """
+    target = getattr(request, "param", None)
     with patch(
         "pymyenergi.libbi.Libbi.charge_target",
         new_callable=PropertyMock,
-        return_value=libbi_target_kwh,
+        return_value=target,
     ):
-        yield
+        yield target
 
 
-@pytest.mark.parametrize("site", ["libbi_20kwh"], indirect=True)
-@pytest.mark.parametrize(
-    ("libbi_target_kwh", "percent"),
-    [
-        pytest.param(12.88, "70", id="12880Wh-is-70"),
-        pytest.param(18.4, "100", id="18400Wh-is-100"),
-    ],
-    indirect=["libbi_target_kwh"],
-)
+LIBBI_SITE = pytest.mark.parametrize("site", ["libbi_20kwh"])
+LIBBI_SETUP = pytest.mark.usefixtures("libbi_charge_target", "init_integration")
+
+
+@LIBBI_SITE
+@LIBBI_SETUP
+@pytest.mark.parametrize("libbi_charge_target", [12.88, 18.4], indirect=True)
 async def test_libbi_charge_target_percent_of_usable_capacity(
-    hass: HomeAssistant, percent: str
+    hass: HomeAssistant, libbi_charge_target: float
 ) -> None:
-    """The percentage is of the usable capacity (92/102 of mbc), as in the myenergi app."""
+    """The percentage is of the usable capacity (92/102 of mbc), as in the myenergi app.
+
+    12880 Wh is 70% and 18400 Wh is 100% of a 20 kWh Libbi (mbc 20400).
+    """
     entity_id = get_entity_id(hass, NUMBER_DOMAIN, LIBBI_CHARGE_TARGET)
-    assert hass.states.get(entity_id).state == percent
+    expected = {12.88: "70", 18.4: "100"}[libbi_charge_target]
+    assert hass.states.get(entity_id).state == expected
 
 
-@pytest.mark.parametrize("site", ["libbi_20kwh"], indirect=True)
+@LIBBI_SITE
+@LIBBI_SETUP
 async def test_libbi_charge_target_unknown_without_app_login(
     hass: HomeAssistant,
 ) -> None:
@@ -163,8 +162,9 @@ async def test_libbi_charge_target_unknown_without_app_login(
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
 
 
-@pytest.mark.parametrize("site", ["libbi_20kwh"], indirect=True)
-@pytest.mark.parametrize("libbi_target_kwh", [12.88], indirect=True)
+@LIBBI_SITE
+@LIBBI_SETUP
+@pytest.mark.parametrize("libbi_charge_target", [12.88], indirect=True)
 @pytest.mark.parametrize(("percent", "watt_hours"), [(70, 12880), (100, 18400)])
 async def test_libbi_sets_charge_target_in_usable_capacity(
     hass: HomeAssistant, percent: int, watt_hours: int
