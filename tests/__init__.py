@@ -19,8 +19,10 @@ from custom_components.myenergi import DOMAIN
 # older community package, so fall back to it (same pattern as Powercalc).
 try:
     from pytest_homeassistant.common import MockConfigEntry
+    from pytest_homeassistant.common import async_fire_time_changed  # noqa: F401
 except ImportError:
     from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed  # noqa: F401
 
 from .const import MOCK_CONFIG
 
