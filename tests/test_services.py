@@ -35,7 +35,6 @@ from . import get_entity_id
 ENTRY = "77889900ab"
 EDDIS = [10000001, 10000002]
 ZAPPIS = [10000021, 10000321]
-SITE = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 
 
 ACTIONS = [
@@ -82,7 +81,6 @@ ACTIONS = [
 ]
 
 
-@SITE
 @pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
     ("serial", "select", "action", "data", "target", "arguments"),
@@ -119,7 +117,6 @@ async def test_action_sends_command(
     )
 
 
-@SITE
 @pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
     ("action", "unique_id"),

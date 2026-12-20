@@ -25,8 +25,6 @@ from . import assert_failed_command
 from . import get_entity_id
 from . import state_after_change
 
-pytestmark = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
-
 ENTRY = "77889900ab"
 ZAPPI = 10000021
 EDDI = 10000001

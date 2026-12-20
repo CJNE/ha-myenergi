@@ -44,10 +44,10 @@ def skip_notifications_fixture():
 def site() -> str:
     """Return the recorded API response that the mocked myenergi cloud sends.
 
-    Names are files in tests/fixtures/, without .json. Pick another one with
-    @pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"]).
+    Names are diagnostics files in tests/diagnostics/, without .json. Pick another
+    one with @pytest.mark.parametrize("site", ["zappi1"]).
     """
-    return "client"
+    return "eddi2_harvi2_zappi2"
 
 
 @pytest.fixture

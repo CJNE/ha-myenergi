@@ -48,9 +48,6 @@ from . import states
 from . import without_devices
 from .const import MOCK_CONFIG
 
-SITE = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
-
-
 ALL_DEVICES = {
     "eddi": {"10000001", "10000002"},
     "harvi": {"10000011", "10000111"},
@@ -59,7 +56,6 @@ ALL_DEVICES = {
 EDDIS = ALL_DEVICES["eddi"]
 
 
-@SITE
 async def test_setup_unload_and_reload_entry(
     hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
 ) -> None:
@@ -128,7 +124,6 @@ def _entities(hass: HomeAssistant, entry: ConfigEntry) -> list[er.RegistryEntry]
     return er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
 
 
-@SITE
 @pytest.mark.parametrize(
     "first_refresh",
     [
@@ -170,7 +165,6 @@ async def test_first_update_fails_then_works(
     assert _entities(hass, mock_config_entry)
 
 
-@SITE
 @pytest.mark.parametrize(
     ("app_login", "location_lookup"),
     [
@@ -233,7 +227,6 @@ async def _polls_after(
     return fetch.call_count - calls
 
 
-@SITE
 async def test_new_update_interval_after_saving_options(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
 ) -> None:
@@ -255,7 +248,6 @@ async def test_new_update_interval_after_saving_options(
         assert await _polls_after(hass, freezer, fetch, 110) == 1
 
 
-@SITE
 async def test_update_interval_from_older_installs(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
 ) -> None:
@@ -275,7 +267,6 @@ async def test_update_interval_from_older_installs(
         assert await _polls_after(hass, freezer, fetch, 30) == 1
 
 
-@SITE
 async def test_new_app_login_used_after_saving_options(
     hass: HomeAssistant, init_integration: ConfigEntry
 ) -> None:
@@ -307,7 +298,6 @@ async def test_new_app_login_used_after_saving_options(
     discover.assert_awaited()
 
 
-@SITE
 async def test_saving_options_while_cloud_is_down(
     hass: HomeAssistant, init_integration: ConfigEntry
 ) -> None:
@@ -336,7 +326,6 @@ def _unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
     ]
 
 
-@SITE
 async def test_device_added_after_setup(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,

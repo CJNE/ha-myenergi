@@ -47,8 +47,6 @@ from . import states
 from . import without_devices
 from .const import MOCK_CONFIG
 
-pytestmark = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
-
 ERROR_REPLY = {"status": -14, "statustext": "Service unavailable"}
 
 

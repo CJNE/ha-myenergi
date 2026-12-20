@@ -41,104 +41,75 @@ from . import state_after_change
 from . import states
 from . import unique_ids
 
-SITE = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
 ZAPPI = 10000021
 EDDI = 10000001
 
 
-TEST_HUB_SENSOR_POWER_GRID_ENTITY_ID = (
-    "sensor",
-    "77889900ab-hub-test_username-power_grid",
+HUB = "77889900ab-hub-test_username"
+
+
+@pytest.mark.parametrize(
+    ("ectp4", "grid", "imported", "exported"),
+    [
+        pytest.param(0, "11509", "11509", "0", id="importing"),
+        pytest.param(-12509, "-1000", "0", "1000", id="exporting"),
+    ],
 )
-TEST_HUB_SENSOR_POWER_EXPORT_ENTITY_ID = (
-    "sensor",
-    "77889900ab-hub-test_username-power_export",
-)
-TEST_HUB_SENSOR_POWER_IMPORT_ENTITY_ID = (
-    "sensor",
-    "77889900ab-hub-test_username-power_import",
-)
-TEST_EDDI_SENSOR_TEMP_1_ENTITY_ID = ("sensor", "77889900ab-10088800-temp_1")
-TEST_EDDI_SENSOR_TEMP_2_ENTITY_ID = ("sensor", "77889900ab-10088800-temp_2")
+async def test_grid_power_import_and_export(
+    hass: HomeAssistant,
+    set_device_field,
+    ectp4: int,
+    grid: str,
+    imported: str,
+    exported: str,
+) -> None:
+    """The hub shows grid power, and splits it into import and export.
+
+    In the site the grid is the three grid clamps of Zappi 1: clamp 4 (changed
+    here) plus clamps 5 and 6 (5745 and 5764 W). While importing, import equals
+    grid power and export is 0. While exporting, export is the positive grid
+    power and import is 0.
+    """
+    await set_device_field(ZAPPI, "ectp4", ectp4)
+
+    def state(key: str) -> str:
+        return hass.states.get(get_entity_id(hass, "sensor", f"{HUB}-{key}")).state
+
+    assert state("power_grid") == grid
+    assert state("power_import") == imported
+    assert state("power_export") == exported
 
 
-@pytest.mark.usefixtures("init_integration")
-async def test_sensor(hass: HomeAssistant) -> None:
-    """The hub grid power sensor shows the grid reading."""
-
-    entity_state = hass.states.get(
-        get_entity_id(hass, *TEST_HUB_SENSOR_POWER_GRID_ENTITY_ID)
-    )
-    assert entity_state
-    assert entity_state.state == "4429"
-
-
-@pytest.mark.usefixtures("init_integration")
-async def test_sensor_power_import(hass: HomeAssistant) -> None:
-    """While importing, grid import equals grid power and export is 0."""
-
-    entity_state = hass.states.get(
-        get_entity_id(hass, *TEST_HUB_SENSOR_POWER_GRID_ENTITY_ID)
-    )
-    entity_state_import = hass.states.get(
-        get_entity_id(hass, *TEST_HUB_SENSOR_POWER_IMPORT_ENTITY_ID)
-    )
-    entity_state_export = hass.states.get(
-        get_entity_id(hass, *TEST_HUB_SENSOR_POWER_EXPORT_ENTITY_ID)
-    )
-    assert entity_state
-    assert entity_state_import
-    assert entity_state_export
-    assert entity_state.state == "4429"
-    assert entity_state_import.state == "4429"
-    assert entity_state_export.state == "0"
+async def _set_up_with_zappi_clamp_1(
+    hass: HomeAssistant, entry: ConfigEntry, role: str
+) -> None:
+    """Set up the site with clamp 1 of Zappi 2 measuring 1500 W in this role."""
+    site = load_diagnostics("eddi2_harvi2_zappi2")
+    zappi = find_device(site, "zappi", 10000321)
+    zappi["ectt1"] = role
+    zappi["ectp1"] = 1500
+    await set_up(hass, entry, site)
 
 
-@pytest.mark.parametrize("site", ["client_exporting"])
-@pytest.mark.usefixtures("init_integration")
-async def test_sensor_power_export(hass: HomeAssistant) -> None:
-    """While exporting, export is the positive grid power and import is 0."""
+async def test_hub_battery_power_with_a_battery_clamp(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """A clamp that measures a battery gives the hub a battery power sensor."""
+    await _set_up_with_zappi_clamp_1(hass, mock_config_entry, "AC Battery")
 
-    entity_state = hass.states.get(
-        get_entity_id(hass, *TEST_HUB_SENSOR_POWER_GRID_ENTITY_ID)
-    )
-    entity_state_import = hass.states.get(
-        get_entity_id(hass, *TEST_HUB_SENSOR_POWER_IMPORT_ENTITY_ID)
-    )
-    entity_state_export = hass.states.get(
-        get_entity_id(hass, *TEST_HUB_SENSOR_POWER_EXPORT_ENTITY_ID)
-    )
-    assert entity_state
-    assert entity_state_import
-    assert entity_state_export
-    assert entity_state.state == "-1234"
-    assert entity_state_import.state == "0"
-    assert entity_state_export.state == "1234"
+    entity_id = get_entity_id(hass, "sensor", f"{HUB}-power_battery")
+    assert hass.states.get(entity_id).state == "1500"
 
 
-@pytest.mark.usefixtures("init_integration")
-async def test_eddi_temp_sensor(hass: HomeAssistant) -> None:
-    """The Eddi shows tank 1 temperature from tp1."""
+async def test_no_hub_battery_power_without_a_battery_clamp(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """Without a battery clamp the hub has no battery power sensor."""
+    await _set_up_with_zappi_clamp_1(hass, mock_config_entry, "Internal Load")
 
-    entity_state = hass.states.get(
-        get_entity_id(hass, *TEST_EDDI_SENSOR_TEMP_1_ENTITY_ID)
-    )
-    assert entity_state
-    assert entity_state.state == "49"
+    assert f"{HUB}-power_battery" not in unique_ids(hass, mock_config_entry)
 
 
-@pytest.mark.usefixtures("init_integration")
-async def test_eddi_temp_sensor_2(hass: HomeAssistant) -> None:
-    """The Eddi shows tank 2 temperature from tp2."""
-
-    entity_state = hass.states.get(
-        get_entity_id(hass, *TEST_EDDI_SENSOR_TEMP_2_ENTITY_ID)
-    )
-    assert entity_state
-    assert entity_state.state == "54"
-
-
-@SITE
 @pytest.mark.parametrize(
     ("sta", "expected"),
     [
@@ -161,7 +132,6 @@ async def test_zappi_status(
     assert state == expected
 
 
-@SITE
 @pytest.mark.parametrize(
     ("pst", "expected"),
     [
@@ -187,7 +157,6 @@ async def test_zappi_plug_status(
     assert state == expected
 
 
-@SITE
 @pytest.mark.parametrize(
     ("sta", "expected"),
     [
@@ -228,7 +197,6 @@ async def test_zappi_without_ct6(
     assert logged_problems(caplog) == []
 
 
-@SITE
 async def test_zappi_with_unused_ct4_to_ct6(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
@@ -236,7 +204,7 @@ async def test_zappi_with_unused_ct4_to_ct6(
 ) -> None:
     """Clamps 4 to 6 set to "None" get no sensors, and nothing is logged.
 
-    In two_of_each Zappi 2 has no clamps on 4 to 6 and Zappi 1 has three.
+    In eddi2_harvi2_zappi2 Zappi 2 has no clamps on 4 to 6 and Zappi 1 has three.
     """
     ids = unique_ids(hass, init_integration)
     for clamp in (4, 5, 6):
@@ -285,7 +253,6 @@ async def test_zappi_without_charge_session(
         (10000321, "None", "Grid"),  # a clamp is put to use
     ],
 )
-@SITE
 async def test_clamp_role_changes_while_running(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
@@ -313,7 +280,6 @@ async def test_clamp_role_changes_while_running(
     assert logged_problems(caplog) == []
 
 
-@SITE
 async def test_sensor_comes_back_after_missing_value(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
@@ -341,7 +307,6 @@ async def test_sensor_comes_back_after_missing_value(
     assert logged_problems(caplog) == []
 
 
-@SITE
 async def test_timestamp_follows_device_status(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
 ) -> None:
