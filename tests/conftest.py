@@ -9,8 +9,6 @@ import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from pymyenergi.exceptions import TimeoutException
-from pymyenergi.exceptions import WrongCredentials
 
 from . import REMOVED
 from . import create_mock_myenergi_config_entry
@@ -125,37 +123,11 @@ def set_device_field(
     return set_field
 
 
-# In this fixture, we are forcing calls to async_get_data to raise an Exception. This is useful
-# for exception handling.
 @pytest.fixture(name="error_on_get_data")
 def error_get_data_fixture():
-    """Simulate error when retrieving data from API."""
+    """Make every poll of the myenergi cloud raise an unexpected error."""
     with patch(
         "pymyenergi.client.MyenergiClient.refresh",
         side_effect=Exception,
-    ):
-        yield
-
-
-# In this fixture, we are forcing calls to async_get_data to raise an Exception. This is useful
-# for exception handling.
-@pytest.fixture(name="auth_error_on_get_data")
-def auth_error_get_data_fixture():
-    """Simulate authentication error when retrieving data from API."""
-    with patch(
-        "pymyenergi.client.MyenergiClient.refresh",
-        side_effect=WrongCredentials,
-    ):
-        yield
-
-
-# In this fixture, we are forcing calls to async_get_data to raise an Exception. This is useful
-# for exception handling.
-@pytest.fixture(name="timeout_error_on_get_data")
-def timeout_error_get_data_fixture():
-    """Simulate authentication error when retrieving data from API."""
-    with patch(
-        "pymyenergi.client.MyenergiClient.refresh",
-        side_effect=TimeoutException,
     ):
         yield
