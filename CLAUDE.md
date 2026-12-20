@@ -127,6 +127,23 @@ community haci skills.
    `haci-issue-triage` to work through issues, `haci-testing` and
    `haci-breaking-changes` while changing code.
 
+Which skill when:
+
+- **Any work:** `ha-integration-knowledge`.
+- **Writing tests:** its "Testing Requirements" section and `tests/README.md`;
+  also `haci-testing` if it is loaded.
+- **Before every push:** `ha-review` on your own diff against `main`; also
+  `haci-change-review` if it is loaded.
+- **Changes to login, `config_flow.py` or `diagnostics.py`:** also
+  `/security-review`.
+- **Quality scale work:** `ha-quality-scale-verify`.
+
+The haci plugins, the permission rules and the hooks in `.claude/settings.json`
+load only in a local Claude Code session that trusts this folder. Cloud
+sessions load `CLAUDE.md` and `.claude/skills/` but not `settings.json`. There,
+`ha-review` stands in for `haci-change-review`, and follow the GitHub workflow
+rules below by hand.
+
 Where these skills differ from this repository, this file wins:
 
 - **Treat this integration as stable.** Its version is below 1.0.0, but it has
