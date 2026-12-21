@@ -368,7 +368,9 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     device,
                     entry,
                     create_meta(
-                        "Number of phases", "num_phases", ENTITY_CATEGORY_DIAGNOSTIC
+                        "Number of phases",
+                        "num_phases",
+                        category=ENTITY_CATEGORY_DIAGNOSTIC,
                     ),
                 )
             )

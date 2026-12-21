@@ -3993,7 +3993,7 @@
     'device_id': <DeviceEntry identifiers=[('myenergi', 10000021)]>,
     'disabled_by': None,
     'domain': 'sensor',
-    'entity_category': None,
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
     'entity_id': 'sensor.test_zappi_1_number_of_phases',
     'has_entity_name': True,
     'hidden_by': None,
@@ -4005,7 +4005,7 @@
     'object_id_base': 'Number of phases',
     'options': dict({
     }),
-    'original_device_class': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'original_device_class': None,
     'original_icon': None,
     'original_name': 'Number of phases',
     'platform': 'myenergi',
@@ -4020,7 +4020,6 @@
 # name: test_entities[sensor.test_zappi_1_number_of_phases-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'diagnostic',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Number of phases',
       'integration': 'myenergi',
     }),
@@ -4864,7 +4863,7 @@
     'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
     'disabled_by': None,
     'domain': 'sensor',
-    'entity_category': None,
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
     'entity_id': 'sensor.test_zappi_2_number_of_phases',
     'has_entity_name': True,
     'hidden_by': None,
@@ -4876,7 +4875,7 @@
     'object_id_base': 'Number of phases',
     'options': dict({
     }),
-    'original_device_class': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'original_device_class': None,
     'original_icon': None,
     'original_name': 'Number of phases',
     'platform': 'myenergi',
@@ -4891,7 +4890,6 @@
 # name: test_entities[sensor.test_zappi_2_number_of_phases-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'diagnostic',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Number of phases',
       'integration': 'myenergi',
     }),
