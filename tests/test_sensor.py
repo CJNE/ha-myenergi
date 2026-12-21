@@ -232,7 +232,31 @@ async def test_eddi_without_temperature_probes(
     ids = unique_ids(hass, mock_config_entry)
     assert "77889900ab-10000002-temp_1" not in ids
     assert "77889900ab-10000002-temp_2" not in ids
-    assert "77889900ab-10000001-temp_1" in ids  # the other Eddi still has them
+    # The other Eddi sends 127 C on both probes (nothing plugged in): no sensors either.
+    assert "77889900ab-10000001-temp_1" not in ids
+    assert "77889900ab-10000001-temp_2" not in ids
+    assert logged_problems(caplog) == []
+
+
+async def test_eddi_probe_reading_127_is_no_probe(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    mock_config_entry: ConfigEntry,
+) -> None:
+    """An Eddi that reports 127 C (no probe connected) gets no temperature sensor.
+
+    Probe 1 is connected (48 C); probe 2 reads 127, as the Eddi sends when nothing
+    is plugged in.
+    """
+    data = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))
+    probes = find_device(data, "eddi", 10000002)
+    probes["tp1"], probes["tp2"] = 48, 127
+
+    await set_up(hass, mock_config_entry, data)
+
+    ids = unique_ids(hass, mock_config_entry)
+    assert "77889900ab-10000002-temp_1" in ids
+    assert "77889900ab-10000002-temp_2" not in ids
     assert logged_problems(caplog) == []
 
 

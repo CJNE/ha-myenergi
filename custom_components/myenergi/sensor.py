@@ -42,6 +42,12 @@ ICON_HOME_BATTERY = "mdi:home-battery"
 ICON_TEMP = "mdi:thermometer"
 
 
+def has_probe(temperature):
+    """Return True if an Eddi temperature probe is connected."""
+    # The Eddi sends -1 or 127 when nothing is plugged in.
+    return temperature not in (-1, 127)
+
+
 def create_meta(
     name,
     prop_name,
@@ -484,7 +490,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     ),
                 )
             )
-            if device.temp_1 != -1:
+            if has_probe(device.temp_1):
                 sensors.append(
                     MyenergiSensor(
                         coordinator,
@@ -501,7 +507,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
                         ),
                     )
                 )
-            if device.temp_2 != -1:
+            if has_probe(device.temp_2):
                 sensors.append(
                     MyenergiSensor(
                         coordinator,
