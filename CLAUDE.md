@@ -32,11 +32,12 @@ custom_components/myenergi/   integration code
   translations/*.json         UI strings (en.json is the source)
 tests/                        pytest suite (pytest-homeassistant)
   README.md                   map of every test file and where a new test goes
-  __init__.py                 helpers: create_mock_myenergi_config_entry, get_entity_id, ...
-  conftest.py                 fixtures that mock pymyenergi
-  fixtures/*.json             older recorded API responses for the default site
+  __init__.py                 helpers: get_entity_id, set_up, next_poll, ...
+  conftest.py                 fixtures that mock pymyenergi (`init_integration`, ...)
+  fixtures/*.json             recorded history replies
   test_*.py                   Home Assistant tests, named after the module they test
-  diagnostics/                diagnostics downloads replayed per scenario, with .ambr snapshots
+  diagnostics/                diagnostics downloads replayed per scenario
+  snapshots/                  entity snapshots (.ambr), one file per test module
   http/                       real pymyenergi against captured HTTP replies, one folder per scenario
   unit/                       tests that need no Home Assistant
 ```
