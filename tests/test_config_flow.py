@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock
 from unittest.mock import patch
 
 import pytest
+from botocore.exceptions import ClientError
 from botocore.exceptions import EndpointConnectionError
 from homeassistant import config_entries
 from homeassistant import data_entry_flow
@@ -110,6 +111,104 @@ async def test_failed_config_flow(hass, mock_myenergi, error, reason):
     assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["step_id"] == "user"
     assert result["errors"] == {"base": reason}
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        pytest.param("NotAuthorizedException", id="wrong-password"),
+        pytest.param("UserNotFoundException", id="wrong-email"),
+    ],
+)
+async def test_wrong_app_login_shows_auth_error_without_traceback(
+    hass, mock_myenergi, caplog, code
+):
+    """A refused app email or password shows the "auth" error and logs no traceback.
+
+    Cognito answers NotAuthorizedException for a wrong password and
+    UserNotFoundException for an unknown email. Both are the user's typo, not a
+    connection problem or a bug to log.
+    """
+    refused = ClientError(
+        {"Error": {"Code": code, "Message": "Refused"}}, "InitiateAuth"
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+
+    # Fake the whole Cognito class: creating one fetches signing keys online.
+    with patch("pymyenergi.connection.Cognito") as cognito:
+        cognito.return_value.authenticate.side_effect = refused
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            user_input={
+                **MOCK_CONFIG,
+                CONF_APP_EMAIL: "me@example.com",
+                CONF_APP_PASSWORD: "wrong",
+            },
+        )
+
+    assert result["type"] == data_entry_flow.FlowResultType.FORM
+    assert result["errors"] == {"base": "auth"}
+    assert "Traceback" not in caplog.text
+
+
+async def test_other_app_login_client_error_shows_connection_error(hass, mock_myenergi):
+    """A Cognito error that is not a refused password still shows "connection"."""
+    broken = ClientError(
+        {"Error": {"Code": "InternalErrorException", "Message": "Oops"}},
+        "InitiateAuth",
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+
+    # Fake the whole Cognito class: creating one fetches signing keys online.
+    with patch("pymyenergi.connection.Cognito") as cognito:
+        cognito.return_value.authenticate.side_effect = broken
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input=APP_LOGIN_CONFIG
+        )
+
+    assert result["errors"] == {"base": "connection"}
+
+
+async def test_config_flow_sets_unique_id_from_hub_serial(hass, mock_myenergi):
+    """The new entry's unique_id is the hub serial."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input=MOCK_CONFIG
+    )
+
+    assert result["result"].unique_id == MOCK_CONFIG[CONF_USERNAME]
+
+
+@pytest.mark.parametrize(
+    "existing_unique_id",
+    [
+        pytest.param(MOCK_CONFIG[CONF_USERNAME], id="entry-with-unique-id"),
+        pytest.param(None, id="entry-from-before-unique-ids"),
+    ],
+)
+async def test_config_flow_aborts_for_a_hub_already_added(
+    hass, mock_myenergi, existing_unique_id
+):
+    """The same hub cannot be added twice, also next to an older entry without unique_id."""
+    MockConfigEntry(
+        domain=DOMAIN, data=MOCK_CONFIG, unique_id=existing_unique_id
+    ).add_to_hass(hass)
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input=MOCK_CONFIG
+    )
+
+    assert result["type"] == data_entry_flow.FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
 
 
 async def test_options_flow(hass):

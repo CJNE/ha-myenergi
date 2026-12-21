@@ -29,10 +29,10 @@ all goes in `unit/`.
 | `test_coordinator.py` | the coordinator in `__init__.py` | During an outage or an unexpected reply entities go unavailable, it is logged once, and they recover; a device missing from one poll causes no errors; the account tariff waits for the account API and recovers |
 | `test_config_flow.py` | `config_flow.py` | Setup form, options, new API key (reauth, reconfigure), errors and retry |
 | `test_entity.py` | `entity.py` | Friendly names and entity_ids, also from older versions |
-| `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), missing values, Last update |
-| `test_binary_sensor.py` | `binary_sensor.py` | Entity snapshot |
+| `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), boost amounts, missing values, Last update |
+| `test_binary_sensor.py` | `binary_sensor.py` | Entity snapshot, Zappi manual boost |
 | `test_select.py` | `select.py` | Entity snapshot, values (value tables), commands, failed commands |
-| `test_number.py` | `number.py` | Entity snapshot, commands, failed commands |
+| `test_number.py` | `number.py` | Entity snapshot, commands, failed commands, Libbi charge target as percent of usable capacity |
 | `test_services.py` | actions | Device actions (boost, unlock) and tariff actions, including the tariff sensors they change |
 | `diagnostics/test_diagnostics_files.py` | test data | Each diagnostics file follows its README |
 | `diagnostics/test_diagnostics.py` | `diagnostics.py` | The download hides real serials |

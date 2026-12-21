@@ -4,11 +4,15 @@ Rows run once per device of that kind, so a command that reaches the wrong
 device fails. To cover a new number, add a row.
 """
 
+from unittest.mock import PropertyMock
+from unittest.mock import patch
+
 import pytest
 from homeassistant.components.number import DOMAIN as NUMBER_DOMAIN
 from homeassistant.components.number import SERVICE_SET_VALUE
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.const import STATE_UNKNOWN
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -45,6 +49,7 @@ NUMBER_COMMANDS = [
 ]
 
 
+@pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
     ("serial", "unique_id", "value", "target", "arguments"),
     [
@@ -80,6 +85,7 @@ async def test_number_sends_command(
     )
 
 
+@pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
     ("unique_id", "value"),
     [
@@ -119,4 +125,77 @@ async def test_entities(
     """Every number entity of the recorded site has the expected details and state."""
     await snapshot_entities(
         hass, entity_registry, snapshot, mock_config_entry, Platform.NUMBER
+    )
+
+
+LIBBI = 10000041
+LIBBI_CHARGE_TARGET = f"{ENTRY}-{LIBBI}-Charge-Target"
+LIBBI_SET_TARGET = "pymyenergi.libbi.Libbi.set_charge_target"
+
+
+@pytest.fixture
+def libbi_charge_target(request: pytest.FixtureRequest):
+    """Give the Libbi this charge target (kWh). None means no app login, as in most installs.
+
+    The real value needs an app login, so tests set it here. Put this fixture
+    before init_integration in usefixtures, so it is in place during setup.
+    """
+    target = getattr(request, "param", None)
+    with patch(
+        "pymyenergi.libbi.Libbi.charge_target",
+        new_callable=PropertyMock,
+        return_value=target,
+    ):
+        yield target
+
+
+LIBBI_SITE = pytest.mark.parametrize("site", ["libbi1"])
+LIBBI_SETUP = pytest.mark.usefixtures("libbi_charge_target", "init_integration")
+
+
+@LIBBI_SITE
+@LIBBI_SETUP
+@pytest.mark.parametrize("libbi_charge_target", [12.88, 18.4], indirect=True)
+async def test_libbi_charge_target_percent_of_usable_capacity(
+    hass: HomeAssistant, libbi_charge_target: float
+) -> None:
+    """The percentage is of the usable capacity (92/102 of mbc), as in the myenergi app.
+
+    12880 Wh is 70% and 18400 Wh is 100% of a 20 kWh Libbi (mbc 20400).
+    """
+    entity_id = get_entity_id(hass, NUMBER_DOMAIN, LIBBI_CHARGE_TARGET)
+    expected = {12.88: "70", 18.4: "100"}[libbi_charge_target]
+    assert hass.states.get(entity_id).state == expected
+
+
+@LIBBI_SITE
+@LIBBI_SETUP
+async def test_libbi_charge_target_unknown_without_app_login(
+    hass: HomeAssistant,
+) -> None:
+    """Without an app login the target is unknown, not 0 or an error."""
+    entity_id = get_entity_id(hass, NUMBER_DOMAIN, LIBBI_CHARGE_TARGET)
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+
+@LIBBI_SITE
+@LIBBI_SETUP
+@pytest.mark.parametrize("libbi_charge_target", [12.88], indirect=True)
+@pytest.mark.parametrize(("percent", "watt_hours"), [(70, 12880), (100, 18400)])
+async def test_libbi_sets_charge_target_in_usable_capacity(
+    hass: HomeAssistant, percent: int, watt_hours: int
+) -> None:
+    """Setting a percentage sends Wh of the usable capacity (92/102 of mbc)."""
+    entity_id = get_entity_id(hass, NUMBER_DOMAIN, LIBBI_CHARGE_TARGET)
+    await assert_command_reaches_device(
+        hass,
+        LIBBI_SET_TARGET,
+        LIBBI,
+        (watt_hours,),
+        lambda: hass.services.async_call(
+            NUMBER_DOMAIN,
+            SERVICE_SET_VALUE,
+            {ATTR_ENTITY_ID: entity_id, "value": percent},
+            blocking=True,
+        ),
     )
