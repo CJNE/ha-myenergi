@@ -21,6 +21,8 @@ alert on that.
 """
 
 import copy
+from unittest.mock import PropertyMock
+from unittest.mock import patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -349,3 +351,29 @@ async def test_entities(
     await snapshot_entities(
         hass, entity_registry, snapshot, mock_config_entry, Platform.SENSOR
     )
+
+
+@pytest.fixture
+def libbi_charge_target():
+    """Give the Libbi a charge target (kWh); the real one needs an app login."""
+    with patch(
+        "pymyenergi.libbi.Libbi.charge_target",
+        new_callable=PropertyMock,
+        return_value=12.88,
+    ):
+        yield
+
+
+@pytest.mark.usefixtures("libbi_charge_target", "init_integration")
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_libbi_charge_target_has_no_state_class(hass: HomeAssistant) -> None:
+    """The Libbi charge target is a setting, not a measurement or a counter.
+
+    Home Assistant warns when an energy sensor has state class "measurement",
+    and the target is neither a total nor a total that only increases, so it
+    has no state class.
+    """
+    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-charge_target")
+    state = hass.states.get(entity_id)
+    assert state.state == "12.88"
+    assert "state_class" not in state.attributes

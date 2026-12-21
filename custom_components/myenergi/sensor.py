@@ -704,7 +704,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
                         UnitOfEnergy.KILO_WATT_HOUR,
                         None,
                         None,
-                        SensorStateClass.MEASUREMENT,
+                        None,
                     ),
                 )
             )
