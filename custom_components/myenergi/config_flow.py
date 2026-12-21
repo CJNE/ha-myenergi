@@ -9,6 +9,9 @@ from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.selector import NumberSelector
 from homeassistant.helpers.selector import NumberSelectorConfig
+from homeassistant.helpers.selector import TextSelector
+from homeassistant.helpers.selector import TextSelectorConfig
+from homeassistant.helpers.selector import TextSelectorType
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
 from pymyenergi.exceptions import TimeoutException
@@ -20,6 +23,7 @@ from .const import CONF_APP_PASSWORD
 from .const import CONF_PASSWORD
 from .const import CONF_SCAN_INTERVAL
 from .const import CONF_USERNAME
+from .const import DOCS_URL
 from .const import DOMAIN
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -54,6 +58,54 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
         return await self._show_config_form(user_input)
 
+    async def async_step_reauth(self, entry_data):
+        """Start asking for a new API key after the hub rejected the old one."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input=None):
+        """Ask for a new API key after the hub rejected the old one."""
+        return await self._async_step_new_api_key(
+            self._get_reauth_entry(), "reauth_confirm", user_input
+        )
+
+    async def async_step_reconfigure(self, user_input=None):
+        """Let the user replace the API key, from the integration's menu."""
+        return await self._async_step_new_api_key(
+            self._get_reconfigure_entry(), "reconfigure", user_input
+        )
+
+    async def _async_step_new_api_key(self, entry, step_id, user_input):
+        """Ask for an API key, check it, and replace the stored one."""
+        errors = {}
+
+        if user_input is not None:
+            # Only the hub login is checked. A stale app login must not stop a
+            # working API key from being saved.
+            error, client = await self._test_credentials(
+                entry.data[CONF_USERNAME], user_input[CONF_PASSWORD], "", ""
+            )
+            if client:
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
+                )
+            errors["base"] = error
+
+        return self.async_show_form(
+            step_id=step_id,
+            description_placeholders={
+                "username": entry.data[CONF_USERNAME],
+                "docs_url": DOCS_URL,
+            },
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_PASSWORD): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    )
+                }
+            ),
+            errors=errors,
+        )
+
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
@@ -69,6 +121,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         }
         return self.async_show_form(
             step_id="user",
+            description_placeholders={"docs_url": DOCS_URL},
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_USERNAME, default=defaults[CONF_USERNAME]): str,
@@ -142,8 +195,8 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
         scan_interval = self.config_entry.options.get(
             CONF_SCAN_INTERVAL, SCAN_INTERVAL.total_seconds()
         )
-        app_email = self.config_entry.options.get(CONF_APP_EMAIL, "")
-        app_password = self.config_entry.options.get(CONF_APP_PASSWORD, "")
+        app_email = self.config_entry.data.get(CONF_APP_EMAIL, "")
+        app_password = self.config_entry.data.get(CONF_APP_PASSWORD, "")
 
         return self.async_show_form(
             step_id="user",

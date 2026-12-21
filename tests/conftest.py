@@ -1,15 +1,22 @@
 """Global fixtures for myenergi integration."""
 
+from collections.abc import Awaitable
+from collections.abc import Callable
+from collections.abc import Iterator
 from typing import Any
 from unittest.mock import patch
 
 import pytest
-from pymyenergi.exceptions import TimeoutException
-from pymyenergi.exceptions import WrongCredentials
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
 
+from . import REMOVED
+from . import create_mock_myenergi_config_entry
+from . import load_diagnostics
 from . import load_fixture_json
-
-pytest_plugins = "pytest_homeassistant_custom_component"
+from . import next_poll
+from .account_api import AccountApi
 
 
 @pytest.fixture(name="auto_enable_custom_integrations", autouse=True)
@@ -33,15 +40,29 @@ def skip_notifications_fixture():
         yield
 
 
-# This fixture, when used, will result in calls to async_get_data to return None. To have the call
-# return a value, we would add the `return_value=<VALUE_TO_RETURN>` parameter to the patch call.
-@pytest.fixture(name="bypass_get_data")
-def bypass_get_data_fixture():
-    """Mock data from client.fetch_data()"""
+@pytest.fixture
+def site() -> str:
+    """Return the recorded API response that the mocked myenergi cloud sends.
+
+    Names are diagnostics files in tests/diagnostics/, without .json. Pick another
+    one with @pytest.mark.parametrize("site", ["zappi1"]).
+    """
+    return "eddi2_harvi2_zappi2"
+
+
+@pytest.fixture
+def site_data(site: str) -> dict:
+    """Return the reply the mocked myenergi cloud sends; tests may change it."""
+    return load_diagnostics(site)
+
+
+@pytest.fixture
+def mock_myenergi(site_data: dict):
+    """Make pymyenergi return a recorded site instead of calling the cloud."""
     with (
         patch(
             "pymyenergi.client.MyenergiClient.fetch_data",
-            return_value=load_fixture_json("client"),
+            return_value=site_data,
         ),
         patch(
             "pymyenergi.zappi.Zappi.fetch_history_data",
@@ -55,114 +76,78 @@ def bypass_get_data_fixture():
         yield
 
 
-# In this fixture, we are forcing calls to async_get_data to raise an Exception. This is useful
-# for exception handling.
+@pytest.fixture
+def mock_config_entry(hass: HomeAssistant) -> ConfigEntry:
+    """Return a myenergi config entry added to Home Assistant."""
+    return create_mock_myenergi_config_entry(hass)
+
+
+@pytest.fixture
+async def init_integration(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> ConfigEntry:
+    """Set up the integration with the mocked myenergi cloud."""
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    return mock_config_entry
+
+
+@pytest.fixture
+def account_api() -> Iterator[AccountApi]:
+    """Fake the myenergi account API, which entries with an app login talk to.
+
+    Change its data before the entry is set up (see tests/account_api.py).
+    """
+    api = AccountApi()
+
+    async def send(_connection, method, url, json=None, oauth=False):
+        return await api.send(method, url, json, oauth)
+
+    with (
+        patch("pymyenergi.connection.Cognito", api.cognito_class),
+        patch("pymyenergi.connection.Connection.send", new=send),
+    ):
+        yield api
+
+
+@pytest.fixture
+def set_device_field(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: ConfigEntry,
+    site_data: dict,
+) -> Callable[[int, str, Any], Awaitable[None]]:
+    """Return a function that changes one field of one device, then polls.
+
+    `await set_device_field(10000021, "sta", 3)` makes the mocked cloud send
+    sta=3 for the device with that serial, then moves the clock on to the next
+    poll, so entity states show the new value. Pass REMOVED to leave the field
+    out.
+    """
+
+    async def set_field(serial: int, field: str, value: Any) -> None:
+        device = next(
+            item
+            for group in site_data["devices"]
+            for devices in group.values()
+            if isinstance(devices, list)
+            for item in devices
+            if item["sno"] == serial
+        )
+        if value is REMOVED:
+            device.pop(field, None)
+        else:
+            device[field] = value
+        await next_poll(hass, freezer)
+
+    return set_field
+
+
 @pytest.fixture(name="error_on_get_data")
 def error_get_data_fixture():
-    """Simulate error when retrieving data from API."""
+    """Make every poll of the myenergi cloud raise an unexpected error."""
     with patch(
         "pymyenergi.client.MyenergiClient.refresh",
         side_effect=Exception,
     ):
         yield
-
-
-# In this fixture, we are forcing calls to async_get_data to raise an Exception. This is useful
-# for exception handling.
-@pytest.fixture(name="auth_error_on_get_data")
-def auth_error_get_data_fixture():
-    """Simulate authentication error when retrieving data from API."""
-    with patch(
-        "pymyenergi.client.MyenergiClient.refresh",
-        side_effect=WrongCredentials,
-    ):
-        yield
-
-
-# In this fixture, we are forcing calls to async_get_data to raise an Exception. This is useful
-# for exception handling.
-@pytest.fixture(name="timeout_error_on_get_data")
-def timeout_error_get_data_fixture():
-    """Simulate authentication error when retrieving data from API."""
-    with patch(
-        "pymyenergi.client.MyenergiClient.refresh",
-        side_effect=TimeoutException,
-    ):
-        yield
-
-
-@pytest.fixture
-def mock_zappi_set_charge_mode():
-    """Return a mocked Zappi object."""
-    with patch("pymyenergi.client.Zappi.set_charge_mode") as charge_mode:
-        yield charge_mode
-
-
-@pytest.fixture
-def mock_zappi_set_phase_setting():
-    """Return a mocked Zappi object."""
-    with patch("pymyenergi.client.Zappi.set_phase_setting") as phase_setting:
-        yield phase_setting
-
-
-@pytest.fixture
-def mock_eddi_set_operating_mode():
-    """Return a mocked Eddi object."""
-    with patch("pymyenergi.client.Eddi.set_operating_mode") as op_mode:
-        yield op_mode
-
-
-@pytest.fixture
-def mock_zappi_start_boost():
-    """Return a mocked Zappi object."""
-    with patch("pymyenergi.client.Zappi.start_boost") as start_boost:
-        yield start_boost
-
-
-@pytest.fixture
-def mock_eddi_manual_boost():
-    """Return a mocked Eddi object."""
-    with patch("pymyenergi.client.Eddi.manual_boost") as manual_boost:
-        yield manual_boost
-
-
-@pytest.fixture
-def mock_zappi_start_smart_boost():
-    """Return a mocked Zappi object."""
-    with patch("pymyenergi.client.Zappi.start_smart_boost") as start_smart_boost:
-        yield start_smart_boost
-
-
-@pytest.fixture
-def mock_zappi_set_green():
-    """Return a mocked Zappi object."""
-    with patch("pymyenergi.client.Zappi.set_minimum_green_level") as green_lvl:
-        yield green_lvl
-
-
-@pytest.fixture
-def mock_eddi_heater():
-    """Return a mocked eddi object."""
-    with patch("pymyenergi.client.Eddi.set_heater_priority") as heater:
-        yield heater
-
-
-@pytest.fixture
-def mock_eddi_device():
-    """Return a mocked eddi object."""
-    with patch("pymyenergi.client.Eddi.set_priority") as device:
-        yield device
-
-
-@pytest.fixture
-def mock_zappi_stop_boost():
-    """Return a mocked Zappi object."""
-    with patch("pymyenergi.client.Zappi.stop_boost") as stop_boost:
-        yield stop_boost
-
-
-@pytest.fixture
-def mock_zappi_unlock():
-    """Return a mocked Zappi object."""
-    with patch("pymyenergi.client.Zappi.unlock") as unlock:
-        yield unlock

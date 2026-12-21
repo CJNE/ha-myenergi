@@ -1,81 +1,209 @@
-"""Test myenergi sensor."""
+"""Test myenergi selects: the value each one shows, and the command it sends.
 
-from unittest.mock import MagicMock
+Value tables change one field of one device in the recorded site
+eddi2_harvi2_zappi2, run a poll, and read the select's state. One row per
+value, so a changed or new mapping shows up as one failing row. Values that
+make the poll log an error today (None, or a code past the end of the list)
+are left out; they belong to a fix thread.
 
+Command rows run once per device of that kind, so a command that reaches the
+wrong device fails. To cover a new select option, add a row.
+"""
+
+import pytest
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.const import ATTR_OPTION
 from homeassistant.const import SERVICE_SELECT_OPTION
+from homeassistant.const import STATE_UNKNOWN
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from syrupy.assertion import SnapshotAssertion
 
-from . import setup_mock_myenergi_config_entry
+from . import COMMAND_ERRORS
+from . import REMOVED
+from . import assert_command_reaches_device
+from . import assert_failed_command
+from . import get_entity_id
+from . import snapshot_entities
+from . import state_after_change
 
-TEST_ZAPPI_SELECT_CHARGE_MODE = "select.myenergi_test_zappi_1_charge_mode"
-TEST_ZAPPI_SELECT_PHASE_SETTING = "select.myenergi_test_zappi_1_phase_setting"
-TEST_EDDI_SELECT_OP_MODE = "select.myenergi_test_eddi_1_operating_mode"
+ENTRY = "77889900ab"
+ZAPPI = 10000021
+EDDI = 10000001
+EDDIS = [10000001, 10000002]
+ZAPPIS = [10000021, 10000321]
 
 
-async def test_zappi_select(
-    hass: HomeAssistant, mock_zappi_set_phase_setting: MagicMock
+@pytest.mark.parametrize(
+    ("zmo", "expected"),
+    [
+        pytest.param(0, STATE_UNKNOWN, id="0"),
+        pytest.param(1, "Fast", id="1"),
+        pytest.param(2, "Eco", id="2"),
+        pytest.param(3, "Eco+", id="3"),
+        pytest.param(4, "Stopped", id="4"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
+    ],
+)
+async def test_zappi_charge_mode(
+    hass: HomeAssistant, caplog, set_device_field, zmo, expected: str
 ) -> None:
-    """Verify device information includes expected details."""
+    """The Zappi Charge Mode select shows the mode for each `zmo` code.
 
-    await setup_mock_myenergi_config_entry(hass)
+    Code 0 ("None") is not one of the options, so Home Assistant shows unknown.
+    """
+    state = await state_after_change(
+        hass, caplog, set_device_field, "select", ZAPPI, "charge_mode", "zmo", zmo
+    )
+    assert state == expected
 
-    assert mock_zappi_set_phase_setting.call_count == 0
-    await hass.services.async_call(
+
+@pytest.mark.parametrize(
+    ("sta", "expected"),
+    [
+        pytest.param(1, "Normal", id="1"),
+        pytest.param(3, "Normal", id="3"),
+        pytest.param(5, "Normal", id="5"),
+        pytest.param(6, "Stopped", id="6"),
+    ],
+)
+async def test_eddi_operating_mode(
+    hass: HomeAssistant, caplog, set_device_field, sta, expected: str
+) -> None:
+    """The Eddi Operating Mode select shows Stopped only for status code 6."""
+    state = await state_after_change(
+        hass, caplog, set_device_field, "select", EDDI, "operating_mode", "sta", sta
+    )
+    assert state == expected
+
+
+SELECT_COMMANDS = [
+    (
+        ZAPPIS,
+        "charge_mode",
+        "Eco+",
+        "pymyenergi.zappi.Zappi.set_charge_mode",
+        ("Eco+",),
+    ),
+    (
+        ZAPPIS,
+        "charge_mode",
+        "Fast",
+        "pymyenergi.zappi.Zappi.set_charge_mode",
+        ("Fast",),
+    ),
+    (
+        ZAPPIS,
+        "phase_setting_select",
+        "1",
+        "pymyenergi.zappi.Zappi.set_phase_setting",
+        ("1",),
+    ),
+    (
+        ZAPPIS,
+        "phase_setting_select",
+        "auto",
+        "pymyenergi.zappi.Zappi.set_phase_setting",
+        ("auto",),
+    ),
+    (
+        EDDIS,
+        "operating_mode",
+        "Stopped",
+        "pymyenergi.eddi.Eddi.set_operating_mode",
+        ("Stopped",),
+    ),
+    (
+        EDDIS,
+        "operating_mode",
+        "Normal",
+        "pymyenergi.eddi.Eddi.set_operating_mode",
+        ("Normal",),
+    ),
+]
+
+
+@pytest.mark.usefixtures("init_integration")
+@pytest.mark.parametrize(
+    ("serial", "unique_id", "option", "target", "arguments"),
+    [
+        pytest.param(
+            serial,
+            unique_id,
+            option,
+            target,
+            arguments,
+            id=f"{serial}-{unique_id}-{option}",
+        )
+        for serials, unique_id, option, target, arguments in SELECT_COMMANDS
+        for serial in serials
+    ],
+)
+async def test_select_sends_command(
+    hass: HomeAssistant,
+    serial: int,
+    unique_id: str,
+    option: str,
+    target: str,
+    arguments: tuple,
+) -> None:
+    """Choosing an option on a select sends that option to that device only."""
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-{serial}-{unique_id}")
+    await assert_command_reaches_device(
+        hass,
+        target,
+        serial,
+        arguments,
+        lambda: hass.services.async_call(
+            SELECT_DOMAIN,
+            SERVICE_SELECT_OPTION,
+            {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: option},
+            blocking=True,
+        ),
+    )
+
+
+@pytest.mark.usefixtures("init_integration")
+@pytest.mark.parametrize(
+    ("unique_id", "option"),
+    [
+        pytest.param(f"{ENTRY}-10000321-charge_mode", "Eco", id="zappi-charge-mode"),
+        pytest.param(
+            f"{ENTRY}-10000001-operating_mode", "Stopped", id="eddi-operating-mode"
+        ),
+    ],
+)
+@COMMAND_ERRORS
+async def test_failed_command(
+    hass: HomeAssistant,
+    unique_id: str,
+    option: str,
+    error: Exception,
+    message: str,
+) -> None:
+    """A failed command shows a clear error, leaves the state alone and can be retried."""
+    await assert_failed_command(
+        hass,
         SELECT_DOMAIN,
         SERVICE_SELECT_OPTION,
-        {
-            ATTR_ENTITY_ID: TEST_ZAPPI_SELECT_PHASE_SETTING,
-            ATTR_OPTION: "1",
-        },
-        blocking=False,
+        get_entity_id(hass, SELECT_DOMAIN, unique_id),
+        {ATTR_OPTION: option},
+        error,
+        message,
     )
-    await hass.async_block_till_done()
-    assert mock_zappi_set_phase_setting.call_count == 1
-    mock_zappi_set_phase_setting.assert_called_with("1")
 
 
-async def test_zappi_phaseselect(
-    hass: HomeAssistant, mock_zappi_set_charge_mode: MagicMock
+async def test_entities(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: None,
 ) -> None:
-    """Verify device information includes expected details."""
-
-    await setup_mock_myenergi_config_entry(hass)
-
-    assert mock_zappi_set_charge_mode.call_count == 0
-    await hass.services.async_call(
-        SELECT_DOMAIN,
-        SERVICE_SELECT_OPTION,
-        {
-            ATTR_ENTITY_ID: TEST_ZAPPI_SELECT_CHARGE_MODE,
-            ATTR_OPTION: "Eco+",
-        },
-        blocking=False,
+    """Every select entity of the recorded site has the expected details and state."""
+    await snapshot_entities(
+        hass, entity_registry, snapshot, mock_config_entry, Platform.SELECT
     )
-    await hass.async_block_till_done()
-    assert mock_zappi_set_charge_mode.call_count == 1
-    mock_zappi_set_charge_mode.assert_called_with("Eco+")
-
-
-async def test_eddi_select(
-    hass: HomeAssistant, mock_eddi_set_operating_mode: MagicMock
-) -> None:
-    """Verify device information includes expected details."""
-
-    await setup_mock_myenergi_config_entry(hass)
-
-    assert mock_eddi_set_operating_mode.call_count == 0
-    await hass.services.async_call(
-        SELECT_DOMAIN,
-        SERVICE_SELECT_OPTION,
-        {
-            ATTR_ENTITY_ID: TEST_EDDI_SELECT_OP_MODE,
-            ATTR_OPTION: "Stopped",
-        },
-        blocking=False,
-    )
-    await hass.async_block_till_done()
-    assert mock_eddi_set_operating_mode.call_count == 1
-    mock_eddi_set_operating_mode.assert_called_with("Stopped")

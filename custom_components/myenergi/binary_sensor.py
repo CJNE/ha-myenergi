@@ -123,7 +123,7 @@ class MyenergiBinarySensor(MyenergiEntity, BinarySensorEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return f"myenergi {self.device.name} {self.meta['name']}"
+        return self.meta["name"]
 
     @property
     def unique_id(self):

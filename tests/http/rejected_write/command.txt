@@ -1,0 +1,5 @@
+GET https://s99.myenergi.net/cgi-zappi-mode-Z00000000-1-0-0-0000
+HTTP/2 200 
+x_myenergi-asn: s99.myenergi.net
+
+{"status":"-12","statustext":""}

@@ -5,7 +5,7 @@
 [![License][license-shield]](LICENSE)
 
 [![pre-commit][pre-commit-shield]][pre-commit]
-[![Black][black-shield]][black]
+[![Ruff][ruff-shield]][ruff]
 
 [![hacs][hacsbadge]][hacs]
 
@@ -52,10 +52,10 @@ It will create HA devices depending on what you have installed:
 
 - Eddi
 
-  - Operating mode selector that let you switch between Stopped (no heating will take place) and Normal modes
+  - Operating mode selector that lets you switch between Stopped (no heating will take place) and Normal modes
   - Power sensors for internal and external CT clamps (W)
   - Temperature sensors if fitted
-  - Service to start boost (provide boost amount in minutes as parameter)
+  - Service to start boost (`myenergi.myenergi_eddi_boost`): select the Eddi operating mode entity, specify `target` (`Heater 1`, `Heater 2`, `Relay 1` or `Relay 2`) and `time` in minutes (the action selector offers 1–240 minutes)
   - Heater priority; whether the first or second heater should be used first
 
 - Harvi
@@ -83,12 +83,14 @@ It will create HA devices depending on what you have installed:
     - Battery charge today (kWh)
     - Charge from grid (kWh)
     - Charge target (kWh)
+  - Service to set charge target (`myenergi.myenergi_libbi_charge_target`): provide `chargetarget` in Wh (not kWh)
 
 Common sensor entities may also include:
 
 - Serial number
 - Firmware version
 - Device priority; used for deciding which gets power first
+- Last update (diagnostic): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting.
 
 This Home Assistant integration talks to the myenergi API using the [pymyenergi python library](https://github.com/cjne/pymyenergi).
 
@@ -117,9 +119,9 @@ See the [myenergi support article](https://support.myenergi.com/hc/en-gb/article
 
 1. Go to `Settings` > `Devices & Services` > `+ Add Integration` button at bottom right 
 2. Search for `myenergi` and select it.
-3. Enter the Serial numer (`12345678`) and API key.
+3. Enter the serial number (`12345678`) and API key.
 
-Ther serial number and API key can both be found under Products at 
+The serial number and API key can both be found under Products at 
 [myenergi account page](https://myaccount.myenergi.com)
 
 ## Commonly used helpers and automations
@@ -172,12 +174,12 @@ go to:
 
 - `HACS` > `Myenergi`.
 - from the 3-dot menu, select `Redownload`.
-- slecht `Need a different version`.
+- Select `Need a different version`.
 - Choose the latest (beta) version.
 
 ### Updating API key
 
-If you need to change your API key for any reason, you will need to remove the device from "Integration entries", and re-add it again with the new API key.
+If you need to change your API key for any reason, open the integration under Settings > Devices & services, open the three-dot menu of the entry and choose **Reconfigure**. Enter the new API key. Your entities, history and automations stay as they are.
 
 If the master device is changed or replaced, a new API key is needed.
 
@@ -200,8 +202,8 @@ Code template was mainly taken from [@Ludeeus](https://github.com/ludeeus)'s [in
 ---
 
 [integration_blueprint]: https://github.com/custom-components/integration_blueprint
-[black]: https://github.com/psf/black
-[black-shield]: https://img.shields.io/badge/code%20style-black-000000.svg?style=for-the-badge
+[ruff]: https://github.com/astral-sh/ruff
+[ruff-shield]: https://img.shields.io/badge/code%20style-ruff-D7FF64.svg?style=for-the-badge
 [buymecoffee]: https://www.buymeacoffee.com/cjne.coffee
 [buymecoffeebadge]: https://img.shields.io/badge/buy%20me%20a%20coffee-donate-yellow.svg?style=for-the-badge
 [commits-shield]: https://img.shields.io/github/commit-activity/y/cjne/ha-myenergi.svg?style=for-the-badge
