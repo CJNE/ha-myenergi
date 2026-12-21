@@ -5,24 +5,29 @@ from __future__ import annotations
 import copy
 import json
 import logging
-import os
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import timedelta
 from typing import Any
 from unittest.mock import AsyncMock
 from unittest.mock import patch
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
+from syrupy.assertion import SnapshotAssertion
 
 from custom_components.myenergi import DOMAIN
+from custom_components.myenergi import SCAN_INTERVAL
+from custom_components.myenergi.const import CONF_USERNAME
 
 # Home Assistant ships its own test package, pytest-homeassistant, from
 # 2026.11. The CI job for the minimum supported Home Assistant still uses the
@@ -34,6 +39,7 @@ except ImportError:
     from pytest_homeassistant_custom_component.common import MockConfigEntry
     from pytest_homeassistant_custom_component.common import async_fire_time_changed  # noqa: F401
 
+from .const import MOCK_APP_CONFIG
 from .const import MOCK_CONFIG
 
 TEST_CONFIG_ENTRY_ID = "77889900ab"
@@ -114,13 +120,6 @@ def diagnostics_to_site(download: dict) -> dict:
     }
 
 
-def load_site(name: str) -> dict:
-    """Return the cloud reply for a diagnostics file, or for an older fixture."""
-    if os.path.exists(f"tests/diagnostics/{name}.json"):
-        return load_diagnostics(name)
-    return load_fixture_json(name)
-
-
 def create_mock_myenergi_config_entry(
     hass: HomeAssistant,
     data: dict[str, Any] | None = None,
@@ -138,14 +137,37 @@ def create_mock_myenergi_config_entry(
     return config_entry
 
 
-async def next_update(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Run the next scheduled poll of the myenergi cloud.
+async def next_poll(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    interval: timedelta = SCAN_INTERVAL,
+) -> None:
+    """Move the clock to the next scheduled poll of the myenergi cloud and run it.
 
-    Refreshing the coordinator directly keeps the tests independent of how
-    each Home Assistant version schedules its timers.
+    Request the `freezer` fixture before `init_integration`, so the poll is
+    scheduled on the frozen clock. The account tariff is polled less often:
+    pass TARIFF_SCAN_INTERVAL to reach its next poll.
     """
-    await hass.data[DOMAIN][entry.entry_id].async_refresh()
+    # A second more than the interval, as Home Assistant spreads polls over the second.
+    freezer.tick(interval + timedelta(seconds=1))
+    async_fire_time_changed(hass)
+    # A scheduled poll runs as a background task.
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def set_up_with_app_login(hass: HomeAssistant) -> ConfigEntry:
+    """Set up an entry that has the app login, so it has the account tariff."""
+    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
+    await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    return entry
+
+
+def tariff_state(hass: HomeAssistant, key: str):
+    """Return the state of a tariff sensor of the hub (energy_supplier, ...)."""
+    unique_id = f"{TEST_CONFIG_ENTRY_ID}-{MOCK_CONFIG[CONF_USERNAME]}-{key}"
+    return hass.states.get(get_entity_id(hass, "sensor", unique_id))
 
 
 def states(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
@@ -160,16 +182,6 @@ def states(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
 
 
 def logged_problems(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
-    """Return warnings and errors logged by the integration or pymyenergi."""
-    return [
-        record
-        for record in caplog.records
-        if record.levelno >= logging.WARNING
-        and record.name.startswith(("custom_components.myenergi", "pymyenergi"))
-    ]
-
-
-def logged_errors(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     """Return errors from anywhere, and warnings from the integration or pymyenergi.
 
     Errors from Home Assistant itself count, because that is where an entity that
@@ -253,13 +265,36 @@ async def set_up(hass: HomeAssistant, entry: ConfigEntry, data: dict) -> None:
     assert entry.state is ConfigEntryState.LOADED
 
 
+async def snapshot_entities(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+    entry: ConfigEntry,
+    platform: Platform,
+) -> None:
+    """Set up one platform and snapshot every entity it creates.
+
+    Core's way of testing entities: the snapshot holds each entity's registry
+    entry (name, unique_id, device class, unit, category) and its state. Needs
+    the fixture `mock_myenergi`. All entities are enabled by default today, and
+    the test fails if one is not: then add `entity_registry_enabled_by_default`
+    to the test and say in the pull request that the entity is off for users.
+    """
+    # The job for the minimum supported Home Assistant version uses an older test
+    # package without this helper, so these tests only run in the main job.
+    common = pytest.importorskip("pytest_homeassistant.common")
+    with patch("custom_components.myenergi.PLATFORMS", [platform]):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    await common.snapshot_platform(hass, entity_registry, snapshot, entry.entry_id)
+
+
 async def poll_changed_site(
-    hass: HomeAssistant, entry: ConfigEntry, data: dict
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, data: dict
 ) -> None:
     """Make the cloud send changed data, then run the next poll."""
     with cloud_sends(data):
-        await hass.data[DOMAIN][entry.entry_id].async_refresh()
-        await hass.async_block_till_done()
+        await next_poll(hass, freezer)
 
 
 async def state_after_change(
@@ -281,7 +316,7 @@ async def state_after_change(
     entity_id = get_entity_id(hass, domain, f"77889900ab-{serial}-{key}")
     caplog.clear()
     await set_device_field(serial, field, value)
-    assert logged_errors(caplog) == []
+    assert logged_problems(caplog) == []
     return hass.states.get(entity_id).state
 
 

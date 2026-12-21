@@ -10,16 +10,19 @@ from unittest.mock import patch
 import pytest
 from homeassistant.components.number import DOMAIN as NUMBER_DOMAIN
 from homeassistant.components.number import SERVICE_SET_VALUE
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.const import STATE_UNKNOWN
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from syrupy.assertion import SnapshotAssertion
 
 from . import COMMAND_ERRORS
 from . import assert_command_reaches_device
 from . import assert_failed_command
 from . import get_entity_id
-
-SITE = pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2"])
+from . import snapshot_entities
 
 ENTRY = "77889900ab"
 EDDIS = [10000001, 10000002]
@@ -46,7 +49,6 @@ NUMBER_COMMANDS = [
 ]
 
 
-@SITE
 @pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
     ("serial", "unique_id", "value", "target", "arguments"),
@@ -58,6 +60,7 @@ NUMBER_COMMANDS = [
         for serial in serials
     ],
 )
+@pytest.mark.usefixtures("init_integration")
 async def test_number_sends_command(
     hass: HomeAssistant,
     serial: int,
@@ -82,7 +85,6 @@ async def test_number_sends_command(
     )
 
 
-@SITE
 @pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
     ("unique_id", "value"),
@@ -93,6 +95,7 @@ async def test_number_sends_command(
     ],
 )
 @COMMAND_ERRORS
+@pytest.mark.usefixtures("init_integration")
 async def test_failed_command(
     hass: HomeAssistant,
     unique_id: str,
@@ -112,7 +115,20 @@ async def test_failed_command(
     )
 
 
-LIBBI = 20000001
+async def test_entities(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: None,
+) -> None:
+    """Every number entity of the recorded site has the expected details and state."""
+    await snapshot_entities(
+        hass, entity_registry, snapshot, mock_config_entry, Platform.NUMBER
+    )
+
+
+LIBBI = 10000041
 LIBBI_CHARGE_TARGET = f"{ENTRY}-{LIBBI}-Charge-Target"
 LIBBI_SET_TARGET = "pymyenergi.libbi.Libbi.set_charge_target"
 
@@ -133,7 +149,7 @@ def libbi_charge_target(request: pytest.FixtureRequest):
         yield target
 
 
-LIBBI_SITE = pytest.mark.parametrize("site", ["libbi_20kwh"])
+LIBBI_SITE = pytest.mark.parametrize("site", ["libbi1"])
 LIBBI_SETUP = pytest.mark.usefixtures("libbi_charge_target", "init_integration")
 
 

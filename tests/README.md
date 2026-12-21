@@ -25,15 +25,15 @@ all goes in `unit/`.
 
 | File | Tests | What it proves |
 | --- | --- | --- |
-| `test_init.py` | `__init__.py` | Setup, unload and reload; entities only for devices that exist; setup failures are retried; saving options reloads with the new interval and app login |
-| `test_coordinator.py` | the coordinator in `__init__.py` | During an outage or an unexpected reply entities go unavailable, it is logged once, and they recover; a device missing from one poll causes no errors |
+| `test_init.py` | `__init__.py` | Device snapshot, setup, unload and reload; entities only for devices that exist; setup failures are retried; saving options reloads with the new interval and app login |
+| `test_coordinator.py` | the coordinator in `__init__.py` | During an outage or an unexpected reply entities go unavailable, it is logged once, and they recover; a device missing from one poll causes no errors; the account tariff waits for the account API and recovers |
 | `test_config_flow.py` | `config_flow.py` | Setup form, options, new API key (reauth, reconfigure), errors and retry |
 | `test_entity.py` | `entity.py` | Friendly names and entity_ids, also from older versions |
-| `test_sensor.py` | `sensor.py` | Values, status codes (value tables), missing values, Last update |
-| `test_select.py` | `select.py` | Values (value tables), commands, failed commands |
-| `test_number.py` | `number.py` | Commands, failed commands, Libbi charge target as percent of usable capacity |
-| `test_services.py` | actions | Device actions (boost, unlock) and tariff actions |
-| `diagnostics/test_entities.py` | all platforms | Every entity of each real install matches its `.ambr` snapshot |
+| `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), missing values, Last update |
+| `test_binary_sensor.py` | `binary_sensor.py` | Entity snapshot |
+| `test_select.py` | `select.py` | Entity snapshot, values (value tables), commands, failed commands |
+| `test_number.py` | `number.py` | Entity snapshot, commands, failed commands, Libbi charge target as percent of usable capacity |
+| `test_services.py` | actions | Device actions (boost, unlock) and tariff actions, including the tariff sensors they change |
 | `diagnostics/test_diagnostics_files.py` | test data | Each diagnostics file follows its README |
 | `diagnostics/test_diagnostics.py` | `diagnostics.py` | The download hides real serials |
 | `http/test_http.py` | with real pymyenergi | Real replies and status codes, from setup to commands |
@@ -51,10 +51,11 @@ test tools find them:
 
 | File | What it holds |
 | --- | --- |
-| `conftest.py` | Fixtures every test can use: `mock_myenergi` (pymyenergi returns a recorded site), `site`, `mock_config_entry`, `init_integration`, and the error fixtures |
-| `__init__.py` | Helpers to import: `get_entity_id`, `load_diagnostics`, `load_site`, `create_mock_myenergi_config_entry`, `set_up`, `next_update`, `poll_changed_site`, `states`, `logged_problems`, `logged_errors`, and the command checks |
-| `const.py` | `MOCK_CONFIG`, the login a test entry uses |
-| `fixtures/` | Older recorded replies (`client.json`, history) used by the default `site` |
+| `conftest.py` | Fixtures every test can use: `mock_myenergi` (pymyenergi returns a recorded site), `site` (a diagnostics file; default `eddi2_harvi2_zappi2`), `mock_config_entry`, `init_integration`, `account_api` (a fake myenergi account API, for entries with an app login) and `error_on_get_data` |
+| `__init__.py` | Helpers to import: `get_entity_id`, `load_diagnostics`, `create_mock_myenergi_config_entry`, `set_up`, `next_poll`, `poll_changed_site`, `states`, `logged_problems`, and the command checks |
+| `account_api.py` | The fake account API behind the `account_api` fixture: tariff data, what was written, and failures to trigger |
+| `const.py` | `MOCK_CONFIG`, the login a test entry uses, and `MOCK_APP_CONFIG`, the same with the app login |
+| `fixtures/` | The recorded history replies (`history_zappi.json`, `history_eddi.json`) that every polled site gets |
 
 ## CI jobs
 
@@ -63,11 +64,11 @@ test tools find them:
 | Run tests | All of `tests/`, with the coverage gate |
 | Diagnostics tests | `diagnostics/` |
 | HTTP tests | `http/` |
-| Unit tests | Everything except `diagnostics/` and `http/` |
+| Integration tests | Everything except `diagnostics/` and `http/` |
 | Run tests (minimum Home Assistant) | All of `tests/` on the oldest supported Home Assistant; skips the snapshot tests |
 
-The "Unit tests" job covers more than `unit/`: it runs every test that is not
-in the two folders above.
+The "Integration tests" job runs the Home Assistant tests of every module, and
+also `unit/`: it runs every test that is not in the two folders above.
 
 ## Where does a new test go?
 

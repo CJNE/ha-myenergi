@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.myenergi.diagnostics import async_get_config_entry_diagnostics
 
-from .. import load_site
+from .. import load_diagnostics
 
 SITE = "eddi2_harvi2_zappi2"
 
@@ -17,7 +17,7 @@ def serial_numbers() -> list[str]:
     """Return every serial number in the recorded site."""
     return [
         str(device["sno"])
-        for group in load_site(SITE)["devices"]
+        for group in load_diagnostics(SITE)["devices"]
         for devices in group.values()
         for device in devices
         if "sno" in device

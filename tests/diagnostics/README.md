@@ -8,11 +8,12 @@ One file is one combination of devices (for example two Eddis, and a Zappi).
 
 | File | Source | Devices | What is special | Used by |
 | --- | --- | --- | --- | --- |
-| `eddi2_harvi2_zappi2` | Built from issue #618 plus devices from #611 and the maintainer's Zappi (below) | 2 Eddi, 2 Harvi, 2 Zappi | Every device type twice, each set up differently | Entity test and most other tests |
-| `eddi2_harvi2_zappi1` | Issue #618, Jan 2025 | 2 Eddi, 2 Harvi, 1 Zappi | Three-phase, Eddi boosting | Entity test |
-| `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Entity test |
-| `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Entity test |
-| `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | Entity test and `test_sensor.py` |
+| `eddi2_harvi2_zappi2` | Built from issue #618 plus devices from #611 and the maintainer's Zappi (below) | 2 Eddi, 2 Harvi, 2 Zappi | Every device type twice, each set up differently | Most tests, and the entity snapshots |
+| `eddi2_harvi2_zappi1` | Issue #618, Jan 2025 | 2 Eddi, 2 Harvi, 1 Zappi | Three-phase, Eddi boosting | Nothing yet |
+| `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Nothing yet |
+| `libbi1` | Hand-made from the test data of PR #749 (issue #727) | 1 Libbi | 20 kWh battery (`mbc` 20400) | `test_number.py` |
+| `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Nothing yet |
+| `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | `test_sensor.py` |
 
 In `eddi2_harvi2_zappi2`: Eddi 2 has heater 2 active with priority 2 and real
 tank readings (48 and 61) instead of 127 (no probe fitted). Zappi 2 is the
@@ -66,11 +67,9 @@ a number starting with `90000` or `1000`, different for each device.
 
 ## Tests
 
-A diagnostics test sets up the integration with a file, reads what Home Assistant
-shows for every entity, and compares it with the expected output stored in the
-`.ambr` file of that scenario (see "Expected output" below).
-
-### What the test adds
+A test chooses a file with `@pytest.mark.parametrize("site", ["<name>"])` and the
+`mock_myenergi` fixture, or calls `load_diagnostics("<name>")` to change it
+inside a test. The default site is `eddi2_harvi2_zappi2`.
 
 `load_diagnostics(name)` in `tests/__init__.py` turns a file into the reply the
 cloud sends (`diagnostics_to_site` does the same for a download already in memory):
@@ -80,64 +79,43 @@ cloud sends (`diagnostics_to_site` does the same for a download already in memor
 - device names `Test Eddi 1`, `Test Eddi 2`, `Test Zappi 1`, ... numbered per
   kind in file order.
 
-Tests choose a file with `@pytest.mark.parametrize("site", ["<name>"])` and
-the `mock_myenergi` fixture, or call `load_diagnostics("<name>")` to change it
-inside a test.
+## Expected output (snapshots)
 
-## Expected output
+Home Assistant tests entities and devices with snapshots (the `syrupy` test
+tool): the test stores what Home Assistant shows in an `.ambr` file and fails
+when it differs. The snapshots are in `tests/snapshots/`, one file per test file:
 
-The expected output of a file is a snapshot: a text file in the `.ambr` format
-(from the `syrupy` test tool) with one table per device. Each row is one entity:
-unique_id, platform, device class, unit, state class, category and state. The
-test compares it with what the integration shows now. If anything differs, it
-fails and shows the stored row and the new one:
-
-```
-E         -     '10000321-status | sensor |  |  |  |  | Boosted',
-E         +     '10000321-status | sensor |  |  |  |  | Boosting',
-```
+- `test_init.ambr`: every device in the device registry (identifiers, name,
+  manufacturer, model, firmware).
+- `test_sensor.ambr`, `test_binary_sensor.ambr`, `test_select.ambr`,
+  `test_number.ambr`: for every entity of that platform in the default site, the
+  entity registry entry (name, unique_id, device class, unit, category) and its
+  state. A test fails if an entity is disabled by default.
 
 ### Who specifies the expected output
 
-**The person who adds the file does.** The snapshot is not a proof of correctness
-by itself. It only records what the integration shows. These are the rules:
+**The person who changes a snapshot does.** A snapshot only records what the
+integration shows; it does not prove it is right.
 
-- The `.ambr` file is generated once with `--snapshot-update`, only to get the
-  formatting right without typing it by hand. It is then committed, so the
-  expected output is under change control like code.
-- Before committing, read every line and check it against the device or the
-  myenergi app. A wrong value that goes in unread becomes the expected value.
-- A later change to the file is a change users see. Update it only on purpose,
+- Generate the file once with `pytest <test file> --snapshot-update`, only to get
+  the formatting right. Commit it, so the expected output is under change
+  control like code.
+- Before committing, read every changed line and check it against the device or
+  the myenergi app. A wrong value that goes in unread becomes the expected value.
+- A later change to a snapshot is a change users see. Update it only on purpose,
   read the diff, and say in the pull request what users will notice.
 
-### Where the files are
+### Add or change a snapshot
 
-In `tests/diagnostics/snapshots/`, with the same name as the diagnostics file:
-`zappi1.json` has `snapshots/zappi1.ambr`. The test is
-`tests/diagnostics/test_entities.py`. It runs every `.json` file in this folder.
-
-`snapshots/` holds only these files. A test in this folder that uses Home
-Assistant's standard `snapshot` fixture would store its output there too, and
-`--snapshot-update` could then delete the scenario files. Give such a test its
-own snapshot location, as `test_entities.py` does.
-
-One Zappi gives about 50 lines: one table for the site and one for the Zappi.
-
-### Add or change a scenario
-
-1. Add the `.json` file to this folder. The test picks it up by itself.
-2. Run `pytest tests/diagnostics/test_entities.py --snapshot-update`. Delete the
-   old `snapshots/<name>.ambr` first when you change an existing one, so entities that no
-   longer exist go too.
-3. Read the whole diff against the device or the myenergi app (see above), then
-   commit the `.json` and the `.ambr` together.
-
-A row that is missing, extra or different fails the test.
+- A new entity or a changed name, unit or class: run the platform's `test_entities`
+  with `--snapshot-update` and read the diff.
+- A new site: add the `.json` file here. The snapshots only cover the default
+  site, so a new site needs a snapshot test only when it has entities the
+  default site lacks.
 
 ## Tests in this folder
 
 | File | What it tests |
 | --- | --- |
-| `test_entities.py` | Every entity of each diagnostics file matches its `.ambr` file |
 | `test_diagnostics_files.py` | Each diagnostics file follows this README: name, mock serials, download shapes |
 | `test_diagnostics.py` | The download Home Assistant offers replaces real serials with mock ones, so it is safe to post and can be added here unchanged |
