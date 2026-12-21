@@ -27,10 +27,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
+from syrupy.assertion import SnapshotAssertion
 
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
@@ -81,6 +83,28 @@ async def test_setup_unload_and_reload_entry(
     await hass.async_block_till_done()
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
     assert set(states(hass, mock_config_entry).values()) == {STATE_UNAVAILABLE}
+
+
+async def test_devices(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    snapshot: SnapshotAssertion,
+    init_integration: ConfigEntry,
+) -> None:
+    """The hub and every myenergi device are registered with the right details.
+
+    The snapshot has each device's identifiers, name, manufacturer, model and
+    firmware.
+    """
+    # The job for the minimum supported Home Assistant version uses an older test
+    # package whose device registry has other fields, so this runs in the main job.
+    pytest.importorskip("pytest_homeassistant")
+    devices = dr.async_entries_for_config_entry(
+        device_registry, init_integration.entry_id
+    )
+    assert devices
+    for device in devices:
+        assert device == snapshot(name=device.name)
 
 
 async def test_setup_entry_exception(
