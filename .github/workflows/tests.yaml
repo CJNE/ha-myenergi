@@ -152,11 +152,11 @@ jobs:
         run: |
           uv run pytest --no-cov tests/http
 
-  tests-unit:
+  tests-integration:
     runs-on: ubuntu-latest
     # Runs every test that is not an HTTP or diagnostics test, so a failure in
     # the regular tests shows up as its own check. The main job runs them too.
-    name: Unit tests
+    name: Integration tests
     steps:
       - name: Check out code
         uses: actions/checkout@v7.0.1
@@ -177,7 +177,7 @@ jobs:
           uv venv
           uv pip install -r requirements_test.txt
 
-      - name: Unit tests
+      - name: Integration tests
         # Coverage is enforced by the main test job.
         run: |
           uv run pytest --no-cov tests --ignore=tests/http --ignore=tests/diagnostics
