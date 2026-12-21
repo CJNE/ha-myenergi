@@ -84,6 +84,19 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     },
                 )
             )
+            sensors.append(
+                MyenergiBinarySensor(
+                    coordinator,
+                    device,
+                    entry,
+                    {
+                        "name": "Boosting Manual",
+                        "prop_name": "bsm",
+                        "icon": "mdi:ev-station",
+                        "attrs": {},
+                    },
+                )
+            )
         if device.kind == EDDI:
             sensors.append(
                 MyenergiBinarySensor(

@@ -21,6 +21,8 @@ alert on that.
 """
 
 import copy
+from unittest.mock import PropertyMock
+from unittest.mock import patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -134,6 +136,46 @@ async def test_zappi_status(
         hass, caplog, set_device_field, "sensor", ZAPPI, "status", "sta", sta
     )
     assert state == expected
+
+
+@pytest.mark.parametrize(
+    ("field", "key"),
+    [("sbk", "smart_boost_amount"), ("tbk", "boost_amount")],
+)
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param(12, "12", id="amount"),
+        pytest.param(-1, STATE_UNKNOWN, id="minus-one-is-unknown"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
+    ],
+)
+async def test_zappi_boost_amounts(
+    hass: HomeAssistant, caplog, set_device_field, field, key, value, expected: str
+) -> None:
+    """The boost amount sensors show kWh, and unknown when no amount is set.
+
+    The cloud (and pymyenergi) use -1 for "no amount", which must not show as
+    an energy of -1 kWh.
+    """
+    state = await state_after_change(
+        hass, caplog, set_device_field, "sensor", ZAPPI, key, field, value
+    )
+    assert state == expected
+
+
+@pytest.mark.parametrize("key", ["smart_boost_amount", "boost_amount"])
+async def test_zappi_boost_amounts_have_no_state_class(
+    hass: HomeAssistant, init_integration: ConfigEntry, key: str
+) -> None:
+    """The boost amounts are a setting, not a meter, so they get no state class.
+
+    Home Assistant warns about an energy sensor with state class "measurement".
+    """
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-{key}")
+    state = hass.states.get(entity_id)
+    assert state.attributes["device_class"] == "energy"
+    assert "state_class" not in state.attributes
 
 
 @pytest.mark.parametrize(
@@ -373,3 +415,29 @@ async def test_entities(
     await snapshot_entities(
         hass, entity_registry, snapshot, mock_config_entry, Platform.SENSOR
     )
+
+
+@pytest.fixture
+def libbi_charge_target():
+    """Give the Libbi a charge target (kWh); the real one needs an app login."""
+    with patch(
+        "pymyenergi.libbi.Libbi.charge_target",
+        new_callable=PropertyMock,
+        return_value=12.88,
+    ):
+        yield
+
+
+@pytest.mark.usefixtures("libbi_charge_target", "init_integration")
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_libbi_charge_target_has_no_state_class(hass: HomeAssistant) -> None:
+    """The Libbi charge target is a setting, not a measurement or a counter.
+
+    Home Assistant warns when an energy sensor has state class "measurement",
+    and the target is neither a total nor a total that only increases, so it
+    has no state class.
+    """
+    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-charge_target")
+    state = hass.states.get(entity_id)
+    assert state.state == "12.88"
+    assert "state_class" not in state.attributes
