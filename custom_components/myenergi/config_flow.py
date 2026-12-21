@@ -160,8 +160,10 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         except WrongCredentials:
             error = "auth"
         except ClientError as ex:
-            # Cognito refuses a wrong app email or password this way.
-            if ex.response.get("Error", {}).get("Code") != "NotAuthorizedException":
+            # Cognito refuses a wrong app password (NotAuthorizedException)
+            # or an unknown app email (UserNotFoundException) this way.
+            code = ex.response.get("Error", {}).get("Code")
+            if code not in ("NotAuthorizedException", "UserNotFoundException"):
                 return self._unexpected_error(ex), None
             error = "auth"
         except TimeoutException:

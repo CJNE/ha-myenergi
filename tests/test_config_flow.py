@@ -113,17 +113,24 @@ async def test_failed_config_flow(hass, mock_myenergi, error, reason):
     assert result["errors"] == {"base": reason}
 
 
-async def test_wrong_app_password_shows_auth_error_without_traceback(
-    hass, mock_myenergi, caplog
+@pytest.mark.parametrize(
+    "code",
+    [
+        pytest.param("NotAuthorizedException", id="wrong-password"),
+        pytest.param("UserNotFoundException", id="wrong-email"),
+    ],
+)
+async def test_wrong_app_login_shows_auth_error_without_traceback(
+    hass, mock_myenergi, caplog, code
 ):
-    """A refused app password shows the "auth" error and logs no traceback.
+    """A refused app email or password shows the "auth" error and logs no traceback.
 
-    Cognito answers NotAuthorizedException for a wrong email or password. That
-    is the user's typo, not a connection problem or a bug to log.
+    Cognito answers NotAuthorizedException for a wrong password and
+    UserNotFoundException for an unknown email. Both are the user's typo, not a
+    connection problem or a bug to log.
     """
     refused = ClientError(
-        {"Error": {"Code": "NotAuthorizedException", "Message": "Incorrect"}},
-        "InitiateAuth",
+        {"Error": {"Code": code, "Message": "Refused"}}, "InitiateAuth"
     )
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
