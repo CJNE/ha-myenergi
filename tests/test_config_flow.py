@@ -136,7 +136,9 @@ async def test_wrong_app_login_shows_auth_error_without_traceback(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
 
-    with patch("pymyenergi.connection.Cognito.authenticate", side_effect=refused):
+    # Fake the whole Cognito class: creating one fetches signing keys online.
+    with patch("pymyenergi.connection.Cognito") as cognito:
+        cognito.return_value.authenticate.side_effect = refused
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"],
             user_input={
@@ -161,7 +163,9 @@ async def test_other_app_login_client_error_shows_connection_error(hass, mock_my
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
 
-    with patch("pymyenergi.connection.Cognito.authenticate", side_effect=broken):
+    # Fake the whole Cognito class: creating one fetches signing keys online.
+    with patch("pymyenergi.connection.Cognito") as cognito:
+        cognito.return_value.authenticate.side_effect = broken
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], user_input=APP_LOGIN_CONFIG
         )
