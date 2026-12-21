@@ -28,7 +28,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.const import STATE_UNKNOWN
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from syrupy.assertion import SnapshotAssertion
 
 from . import REMOVED
 from . import find_device
@@ -37,6 +40,7 @@ from . import load_diagnostics
 from . import logged_problems
 from . import poll_changed_site
 from . import set_up
+from . import snapshot_entities
 from . import state_after_change
 from . import states
 from . import unique_ids
@@ -332,3 +336,17 @@ async def test_timestamp_follows_device_status(
     del find_device(data, "zappi", ZAPPI)["tim"]
     await poll_changed_site(hass, freezer, data)
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+
+async def test_entities(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+    entity_registry_enabled_by_default: None,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: None,
+) -> None:
+    """Every sensor entity of the recorded site has the expected details and state."""
+    await snapshot_entities(
+        hass, entity_registry, snapshot, mock_config_entry, Platform.SENSOR
+    )

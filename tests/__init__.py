@@ -17,11 +17,13 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
+from syrupy.assertion import SnapshotAssertion
 
 from custom_components.myenergi import DOMAIN
 from custom_components.myenergi import SCAN_INTERVAL
@@ -261,6 +263,29 @@ async def set_up(hass: HomeAssistant, entry: ConfigEntry, data: dict) -> None:
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
+
+
+async def snapshot_entities(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+    entry: ConfigEntry,
+    platform: Platform,
+) -> None:
+    """Set up one platform and snapshot every entity it creates.
+
+    Core's way of testing entities: the snapshot holds each entity's registry
+    entry (name, unique_id, device class, unit, category, enabled by default)
+    and its state. Needs the fixtures `mock_myenergi` and
+    `entity_registry_enabled_by_default`.
+    """
+    # The job for the minimum supported Home Assistant version uses an older test
+    # package without this helper, so these tests only run in the main job.
+    common = pytest.importorskip("pytest_homeassistant.common")
+    with patch("custom_components.myenergi.PLATFORMS", [platform]):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    await common.snapshot_platform(hass, entity_registry, snapshot, entry.entry_id)
 
 
 async def poll_changed_site(

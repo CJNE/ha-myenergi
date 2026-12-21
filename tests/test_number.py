@@ -7,15 +7,18 @@ device fails. To cover a new number, add a row.
 import pytest
 from homeassistant.components.number import DOMAIN as NUMBER_DOMAIN
 from homeassistant.components.number import SERVICE_SET_VALUE
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from syrupy.assertion import SnapshotAssertion
 
 from . import COMMAND_ERRORS
 from . import assert_command_reaches_device
 from . import assert_failed_command
 from . import get_entity_id
-
-pytestmark = pytest.mark.usefixtures("init_integration")
+from . import snapshot_entities
 
 ENTRY = "77889900ab"
 EDDIS = [10000001, 10000002]
@@ -52,6 +55,7 @@ NUMBER_COMMANDS = [
         for serial in serials
     ],
 )
+@pytest.mark.usefixtures("init_integration")
 async def test_number_sends_command(
     hass: HomeAssistant,
     serial: int,
@@ -85,6 +89,7 @@ async def test_number_sends_command(
     ],
 )
 @COMMAND_ERRORS
+@pytest.mark.usefixtures("init_integration")
 async def test_failed_command(
     hass: HomeAssistant,
     unique_id: str,
@@ -101,4 +106,18 @@ async def test_failed_command(
         {"value": value},
         error,
         message,
+    )
+
+
+async def test_entities(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+    entity_registry_enabled_by_default: None,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: None,
+) -> None:
+    """Every number entity of the recorded site has the expected details and state."""
+    await snapshot_entities(
+        hass, entity_registry, snapshot, mock_config_entry, Platform.NUMBER
     )
