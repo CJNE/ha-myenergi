@@ -32,7 +32,7 @@ all goes in `unit/`.
 | `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), boost amounts, missing values, Last update |
 | `test_binary_sensor.py` | `binary_sensor.py` | Entity snapshot, Zappi manual boost |
 | `test_select.py` | `select.py` | Entity snapshot, values (value tables), commands, failed commands |
-| `test_number.py` | `number.py` | Entity snapshot, commands, failed commands |
+| `test_number.py` | `number.py` | Entity snapshot, commands, failed commands, Libbi charge target as percent of usable capacity |
 | `test_services.py` | actions | Device actions (boost, unlock) and tariff actions, including the tariff sensors they change |
 | `diagnostics/test_diagnostics_files.py` | test data | Each diagnostics file follows its README |
 | `diagnostics/test_diagnostics.py` | `diagnostics.py` | The download hides real serials |
