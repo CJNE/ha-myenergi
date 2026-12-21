@@ -137,6 +137,46 @@ async def test_zappi_status(
 
 
 @pytest.mark.parametrize(
+    ("field", "key"),
+    [("sbk", "smart_boost_amount"), ("tbk", "boost_amount")],
+)
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param(12, "12", id="amount"),
+        pytest.param(-1, STATE_UNKNOWN, id="minus-one-is-unknown"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
+    ],
+)
+async def test_zappi_boost_amounts(
+    hass: HomeAssistant, caplog, set_device_field, field, key, value, expected: str
+) -> None:
+    """The boost amount sensors show kWh, and unknown when no amount is set.
+
+    The cloud (and pymyenergi) use -1 for "no amount", which must not show as
+    an energy of -1 kWh.
+    """
+    state = await state_after_change(
+        hass, caplog, set_device_field, "sensor", ZAPPI, key, field, value
+    )
+    assert state == expected
+
+
+@pytest.mark.parametrize("key", ["smart_boost_amount", "boost_amount"])
+async def test_zappi_boost_amounts_have_no_state_class(
+    hass: HomeAssistant, init_integration: ConfigEntry, key: str
+) -> None:
+    """The boost amounts are a setting, not a meter, so they get no state class.
+
+    Home Assistant warns about an energy sensor with state class "measurement".
+    """
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-{key}")
+    state = hass.states.get(entity_id)
+    assert state.attributes["device_class"] == "energy"
+    assert "state_class" not in state.attributes
+
+
+@pytest.mark.parametrize(
     ("pst", "expected"),
     [
         pytest.param("A", "EV Disconnected", id="A"),

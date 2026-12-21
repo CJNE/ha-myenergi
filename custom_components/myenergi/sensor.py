@@ -423,7 +423,6 @@ async def async_setup_entry(hass, entry, async_add_devices):
                         UnitOfEnergy.KILO_WATT_HOUR,
                         None,
                         "mdi:rocket-launch",
-                        SensorStateClass.MEASUREMENT,
                     ),
                 )
             )
@@ -439,7 +438,6 @@ async def async_setup_entry(hass, entry, async_add_devices):
                         UnitOfEnergy.KILO_WATT_HOUR,
                         None,
                         "mdi:rocket-launch",
-                        SensorStateClass.MEASUREMENT,
                     ),
                 )
             )
@@ -977,7 +975,14 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
     @property
     def state(self):
         """Return the state of the sensor, or None (unknown) when it is missing."""
-        return operator.attrgetter(self.meta["prop_name"])(self.device)
+        value = operator.attrgetter(self.meta["prop_name"])(self.device)
+        # The cloud sends -1 when no boost amount is set.
+        if (
+            self.meta["prop_name"] in ("smart_boost_amount", "boost_amount")
+            and value == -1
+        ):
+            return None
+        return value
 
     @property
     def unit_of_measurement(self):
