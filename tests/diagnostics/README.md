@@ -88,8 +88,8 @@ when it differs. The snapshots are in `tests/snapshots/`, one file per test file
   manufacturer, model, firmware).
 - `test_sensor.ambr`, `test_binary_sensor.ambr`, `test_select.ambr`,
   `test_number.ambr`: for every entity of that platform in the default site, the
-  entity registry entry (name, unique_id, device class, unit, category, enabled by
-  default) and its state.
+  entity registry entry (name, unique_id, device class, unit, category) and its
+  state. A test fails if an entity is disabled by default.
 
 ### Who specifies the expected output
 

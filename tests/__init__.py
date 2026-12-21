@@ -275,9 +275,10 @@ async def snapshot_entities(
     """Set up one platform and snapshot every entity it creates.
 
     Core's way of testing entities: the snapshot holds each entity's registry
-    entry (name, unique_id, device class, unit, category, enabled by default)
-    and its state. Needs the fixtures `mock_myenergi` and
-    `entity_registry_enabled_by_default`.
+    entry (name, unique_id, device class, unit, category) and its state. Needs
+    the fixture `mock_myenergi`. All entities are enabled by default today, and
+    the test fails if one is not: then add `entity_registry_enabled_by_default`
+    to the test and say in the pull request that the entity is off for users.
     """
     # The job for the minimum supported Home Assistant version uses an older test
     # package without this helper, so these tests only run in the main job.

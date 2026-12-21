@@ -113,7 +113,6 @@ async def test_entities(
     hass: HomeAssistant,
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
-    entity_registry_enabled_by_default: None,
     mock_config_entry: ConfigEntry,
     mock_myenergi: None,
 ) -> None:
