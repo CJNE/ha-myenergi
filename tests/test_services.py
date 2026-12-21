@@ -14,7 +14,6 @@ what was written and what the tariff sensors show afterwards.
 import pytest
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -22,19 +21,17 @@ from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.myenergi import SERVICE_SET_ENERGY_TARIFF
 from custom_components.myenergi import SERVICE_SET_TARIFF_PRICES
-from custom_components.myenergi.const import CONF_USERNAME
 from custom_components.myenergi.const import DOMAIN
 
 from . import COMMAND_ERRORS
 from . import assert_command_reaches_device
 from . import assert_failed_command
-from . import create_mock_myenergi_config_entry
 from . import get_entity_id
+from . import set_up_with_app_login
+from . import tariff_state
 from .account_api import LOCATION
 from .account_api import OCTOPUS_GO
 from .account_api import AccountApi
-from .const import MOCK_APP_CONFIG
-from .const import MOCK_CONFIG
 
 ENTRY = "77889900ab"
 EDDIS = [10000001, 10000002]
@@ -167,27 +164,12 @@ STORED_SCHEDULE = {
 }
 
 
-async def set_up_with_app_login(hass: HomeAssistant) -> ConfigEntry:
-    """Set up an entry that has the app login, so it has the account tariff."""
-    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
-    await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    assert entry.state is ConfigEntryState.LOADED
-    return entry
-
-
 @pytest.fixture
 async def tariff_entry(
     hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
 ) -> ConfigEntry:
     """Return an entry with the app login, set up on the fake account API."""
     return await set_up_with_app_login(hass)
-
-
-def tariff_sensor(hass: HomeAssistant, key: str):
-    """Return the state of a tariff sensor of the hub."""
-    unique_id = f"{ENTRY}-{MOCK_CONFIG[CONF_USERNAME]}-{key}"
-    return hass.states.get(get_entity_id(hass, "sensor", unique_id))
 
 
 async def set_prices(hass: HomeAssistant, schedules) -> None:
@@ -211,8 +193,8 @@ async def test_tariff_sensors_show_the_account_tariff(
     hass: HomeAssistant, tariff_entry: ConfigEntry
 ) -> None:
     """An entry with the app login shows the supplier and tariff of the account."""
-    assert tariff_sensor(hass, "energy_supplier").state == "British Gas"
-    assert tariff_sensor(hass, "energy_tariff").state == "Standard Variable"
+    assert tariff_state(hass, "energy_supplier").state == "British Gas"
+    assert tariff_state(hass, "energy_tariff").state == "Standard Variable"
 
 
 async def test_tariff_actions_exist_while_an_entry_is_loaded(
@@ -241,7 +223,7 @@ async def test_set_prices_saves_and_refreshes(
     hass: HomeAssistant, tariff_entry: ConfigEntry, account_api: AccountApi
 ) -> None:
     """The schedule is saved whole, and the tariff sensor shows it afterwards."""
-    assert tariff_sensor(hass, "energy_tariff").attributes["schedule_count"] == 0
+    assert tariff_state(hass, "energy_tariff").attributes["schedule_count"] == 0
 
     await set_prices(hass, EVERY_DAY)
 
@@ -249,7 +231,7 @@ async def test_set_prices_saves_and_refreshes(
     assert (method, path) == ("POST", "/api/EnergySetup/SaveDualTariffEnergyPrices")
     assert body[0]["energySetupId"] == "es-1"
     assert body[0]["tariffs"][0] == {"fromMinutes": 0, "toMinutes": 330, "price": 7.0}
-    assert tariff_sensor(hass, "energy_tariff").attributes["schedule_count"] == 1
+    assert tariff_state(hass, "energy_tariff").attributes["schedule_count"] == 1
 
 
 async def test_set_prices_takes_the_setup_id_from_a_stored_schedule(
@@ -402,8 +384,8 @@ async def test_set_energy_tariff_sends_the_matching_provider_row(
     assert body["address"] == LOCATION["address"]
     assert body["energySetup"]["id"] == "es-1"
     assert body["energySetup"]["energyProviderId"] == OCTOPUS_GO["guid"]
-    assert tariff_sensor(hass, "energy_supplier").state == "Octopus"
-    assert tariff_sensor(hass, "energy_tariff").state == "Intelligent Octopus Go"
+    assert tariff_state(hass, "energy_supplier").state == "Octopus"
+    assert tariff_state(hass, "energy_tariff").state == "Intelligent Octopus Go"
 
 
 async def test_set_energy_tariff_defaults_the_country_to_gb(

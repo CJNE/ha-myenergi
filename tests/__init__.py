@@ -25,6 +25,7 @@ from pymyenergi.exceptions import TimeoutException
 
 from custom_components.myenergi import DOMAIN
 from custom_components.myenergi import SCAN_INTERVAL
+from custom_components.myenergi.const import CONF_USERNAME
 
 # Home Assistant ships its own test package, pytest-homeassistant, from
 # 2026.11. The CI job for the minimum supported Home Assistant still uses the
@@ -36,6 +37,7 @@ except ImportError:
     from pytest_homeassistant_custom_component.common import MockConfigEntry
     from pytest_homeassistant_custom_component.common import async_fire_time_changed  # noqa: F401
 
+from .const import MOCK_APP_CONFIG
 from .const import MOCK_CONFIG
 
 TEST_CONFIG_ENTRY_ID = "77889900ab"
@@ -133,17 +135,37 @@ def create_mock_myenergi_config_entry(
     return config_entry
 
 
-async def next_poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+async def next_poll(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    interval: timedelta = SCAN_INTERVAL,
+) -> None:
     """Move the clock to the next scheduled poll of the myenergi cloud and run it.
 
     Request the `freezer` fixture before `init_integration`, so the poll is
-    scheduled on the frozen clock.
+    scheduled on the frozen clock. The account tariff is polled less often:
+    pass TARIFF_SCAN_INTERVAL to reach its next poll.
     """
     # A second more than the interval, as Home Assistant spreads polls over the second.
-    freezer.tick(SCAN_INTERVAL + timedelta(seconds=1))
+    freezer.tick(interval + timedelta(seconds=1))
     async_fire_time_changed(hass)
     # A scheduled poll runs as a background task.
     await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def set_up_with_app_login(hass: HomeAssistant) -> ConfigEntry:
+    """Set up an entry that has the app login, so it has the account tariff."""
+    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    return entry
+
+
+def tariff_state(hass: HomeAssistant, key: str):
+    """Return the state of a tariff sensor of the hub (energy_supplier, ...)."""
+    unique_id = f"{TEST_CONFIG_ENTRY_ID}-{MOCK_CONFIG[CONF_USERNAME]}-{key}"
+    return hass.states.get(get_entity_id(hass, "sensor", unique_id))
 
 
 def states(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
