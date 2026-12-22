@@ -16,7 +16,7 @@
     "cloud"
   ],
   "dependencies": [],
-  "documentation": "https://github.com/cjne/ha-myenergi",
+  "documentation": "https://github.com/cjne/ha-myenergi#configuration",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/cjne/ha-myenergi/issues",
   "requirements": [
