@@ -1,0 +1,23 @@
+{
+  "data": {
+    "devices": [
+      {
+        "deviceClass": "LIBBI",
+        "sno": 10000041,
+        "dat": "09-09-2023",
+        "tim": "10:00:00",
+        "sta": 5,
+        "lmo": "BALANCE",
+        "frq": 50.0,
+        "vol": 2400,
+        "soc": 65,
+        "pri": 1,
+        "mbc": 20400,
+        "mic": 5000,
+        "gen": 0,
+        "grd": 0,
+        "che": 0.0
+      }
+    ]
+  }
+}

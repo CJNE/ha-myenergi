@@ -4,11 +4,16 @@ import logging
 import traceback
 
 import voluptuous as vol
+from botocore.exceptions import ClientError
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.selector import NumberSelector
 from homeassistant.helpers.selector import NumberSelectorConfig
+from homeassistant.helpers.selector import TextSelector
+from homeassistant.helpers.selector import TextSelectorConfig
+from homeassistant.helpers.selector import TextSelectorType
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
 from pymyenergi.exceptions import TimeoutException
@@ -41,6 +46,15 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self._errors = {}
 
         if user_input is not None:
+            # The hub serial identifies the account. Entries made before unique
+            # ids existed have none, so compare their stored serial as well.
+            hub_serial = user_input[CONF_USERNAME]
+            for entry in self._async_current_entries():
+                if entry.data.get(CONF_USERNAME) == hub_serial:
+                    return self.async_abort(reason="already_configured")
+            await self.async_set_unique_id(hub_serial)
+            self._abort_if_unique_id_configured()
+
             err, client = await self._test_credentials(
                 user_input[CONF_USERNAME],
                 user_input[CONF_PASSWORD],
@@ -54,6 +68,54 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             return await self._show_config_form(user_input)
 
         return await self._show_config_form(user_input)
+
+    async def async_step_reauth(self, entry_data):
+        """Start asking for a new API key after the hub rejected the old one."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input=None):
+        """Ask for a new API key after the hub rejected the old one."""
+        return await self._async_step_new_api_key(
+            self._get_reauth_entry(), "reauth_confirm", user_input
+        )
+
+    async def async_step_reconfigure(self, user_input=None):
+        """Let the user replace the API key, from the integration's menu."""
+        return await self._async_step_new_api_key(
+            self._get_reconfigure_entry(), "reconfigure", user_input
+        )
+
+    async def _async_step_new_api_key(self, entry, step_id, user_input):
+        """Ask for an API key, check it, and replace the stored one."""
+        errors = {}
+
+        if user_input is not None:
+            # Only the hub login is checked. A stale app login must not stop a
+            # working API key from being saved.
+            error, client = await self._test_credentials(
+                entry.data[CONF_USERNAME], user_input[CONF_PASSWORD], "", ""
+            )
+            if client:
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
+                )
+            errors["base"] = error
+
+        return self.async_show_form(
+            step_id=step_id,
+            description_placeholders={
+                "username": entry.data[CONF_USERNAME],
+                "docs_url": DOCS_URL,
+            },
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_PASSWORD): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    )
+                }
+            ),
+            errors=errors,
+        )
 
     @staticmethod
     @callback
@@ -89,7 +151,13 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         _LOGGER.debug("Test myenergi credentials")
         try:
             conn = await self.hass.async_add_executor_job(
-                Connection, username, password, app_password, app_email
+                Connection,
+                username,
+                password,
+                app_password,
+                app_email,
+                20,
+                get_async_client(self.hass),
             )
             if app_password and app_email:
                 await conn.discoverLocations()
@@ -98,15 +166,27 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             return None, client
         except WrongCredentials:
             error = "auth"
+        except ClientError as ex:
+            # Cognito refuses a wrong app password (NotAuthorizedException)
+            # or an unknown app email (UserNotFoundException) this way.
+            code = ex.response.get("Error", {}).get("Code")
+            if code not in ("NotAuthorizedException", "UserNotFoundException"):
+                return self._unexpected_error(ex), None
+            error = "auth"
         except TimeoutException:
             _LOGGER.error("Timeout when communicating with myenergi servers")
             error = "connection_timeout"
         except Exception as ex:  # pylint: disable=broad-except
-            _LOGGER.error(
-                "".join(traceback.format_exception(ex, value=ex, tb=ex.__traceback__))
-            )
-            error = "connection"
+            return self._unexpected_error(ex), None
         return error, None
+
+    @staticmethod
+    def _unexpected_error(ex):
+        """Log an error nobody expected, with its traceback, and return its key."""
+        _LOGGER.error(
+            "".join(traceback.format_exception(ex, value=ex, tb=ex.__traceback__))
+        )
+        return "connection"
 
 
 class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):

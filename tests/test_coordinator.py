@@ -1,0 +1,390 @@
+"""Test polling the myenergi cloud: outages, unexpected replies and missing devices.
+
+An outage may not raise an exception from an entity or log a traceback.
+Entities go unavailable while there is no data and come back on their own
+once the cloud answers again.
+
+Sometimes the myenergi cloud answers with a success status but a body
+pymyenergi does not expect, such as an error object instead of the list of
+devices (#806). The integration must treat that like any other failed update:
+entities go unavailable, one line is logged without a traceback, and
+everything returns when a normal reply arrives. The wording of that message is
+not checked: it is unclear today (#806) and is fixed in its own thread.
+
+The cloud can leave a device out of a single reply. That causes no errors, and
+the device is back with the next reply. Whether its entities should show their
+last values or become unavailable meanwhile is a product decision for a
+separate thread, so their states are not checked.
+"""
+
+import copy
+import logging
+from unittest.mock import patch
+
+import pytest
+from botocore.exceptions import EndpointConnectionError
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import HomeAssistant
+from pymyenergi.exceptions import MyenergiException
+from pymyenergi.exceptions import TimeoutException
+from pymyenergi.exceptions import WrongCredentials
+
+from custom_components.myenergi import TARIFF_SCAN_INTERVAL
+
+from . import create_mock_myenergi_config_entry
+from . import get_entity_id
+from . import load_diagnostics
+from . import logged_problems
+from . import next_poll
+from . import poll_changed_site
+from . import serials_with_entities
+from . import set_up_with_app_login
+from . import states
+from . import tariff_state
+from . import without_devices
+from .account_api import AccountApi
+from .const import MOCK_APP_CONFIG
+
+ERROR_REPLY = {"status": -14, "statustext": "Service unavailable"}
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (TimeoutException(), "TimeoutException"),
+        (MyenergiException(503), "SERVICE_MAINTENANCE"),
+        (WrongCredentials(), "WrongCredentials"),
+    ],
+    ids=["timeout", "server-error", "refused-login"],
+)
+async def test_cloud_unavailable(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    freezer: FrozenDateTimeFactory,
+    init_integration: ConfigEntry,
+    error: Exception,
+    reason: str,
+) -> None:
+    """During an outage every entity is unavailable and it is logged once.
+
+    The log line names the cause and has no traceback, and repeated failed
+    polls add no new lines (quality scale rule log-when-unavailable).
+    pymyenergi raises its exceptions without a message, so the cause comes
+    from the exception's type or HTTP status text.
+
+    A refused login is treated the same for now: the entry stays loaded and no
+    re-login form is opened. The reauth plan's step B4 changes that case.
+    """
+    with patch("pymyenergi.client.MyenergiClient.refresh", side_effect=error):
+        for _ in range(3):
+            await next_poll(hass, freezer)
+
+    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    problems = logged_problems(caplog)
+    assert len(problems) == 1
+    assert problems[0].exc_info is None
+    assert problems[0].getMessage().endswith(f"myenergi update failed: {reason}")
+    assert init_integration.state is ConfigEntryState.LOADED
+    assert hass.config_entries.flow.async_progress() == []
+
+
+async def test_entities_recover_after_outage(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
+) -> None:
+    """Once the cloud answers again, entities show their values again."""
+    before = states(hass, init_integration)
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
+    ):
+        await next_poll(hass, freezer)
+
+    await next_poll(hass, freezer)
+
+    assert states(hass, init_integration) == before
+    assert STATE_UNAVAILABLE not in before.values()
+
+
+async def test_second_outage_is_logged_again(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    freezer: FrozenDateTimeFactory,
+    init_integration: ConfigEntry,
+) -> None:
+    """Each outage is logged once, and so is each recovery.
+
+    After the cloud recovers, a later outage logs a new line, so the log shows
+    every outage and when it ended.
+    """
+    for _ in range(2):
+        with patch(
+            "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
+        ):
+            await next_poll(hass, freezer)
+            await next_poll(hass, freezer)
+        await next_poll(hass, freezer)
+
+    logged = [
+        (record.levelno, record.getMessage())
+        for record in caplog.records
+        if record.name == "custom_components.myenergi"
+        and record.levelno >= logging.INFO
+    ]
+    outage = (
+        logging.ERROR,
+        "Error fetching myenergi data: myenergi update failed: TimeoutException",
+    )
+    recovered = (logging.INFO, "Fetching myenergi data recovered")
+    assert logged == [outage, recovered, outage, recovered]
+
+
+async def test_unload_during_outage(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
+) -> None:
+    """The integration can be removed while the cloud is down."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
+    ):
+        await next_poll(hass, freezer)
+        assert await hass.config_entries.async_unload(init_integration.entry_id)
+        await hass.async_block_till_done()
+
+    assert init_integration.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_app_token_refresh_fails_while_polling(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """When the app login token cannot be renewed, the poll fails and recovers.
+
+    With an app login, every poll first renews the token at Amazon Cognito.
+    If that fails (no internet), the device entities go unavailable, the cause
+    is logged once, and they come back when the token can be renewed again.
+    """
+    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    before = hass.states.get(status).state
+
+    account_api.cognito.check_token.side_effect = EndpointConnectionError(
+        endpoint_url="cognito"
+    )
+    await next_poll(hass, freezer)
+
+    assert hass.states.get(status).state == STATE_UNAVAILABLE
+    problems = logged_problems(caplog)
+    assert len(problems) == 1
+    assert (
+        problems[0]
+        .getMessage()
+        .endswith(
+            'update failed: APP_LOGIN_ERROR: Could not connect to the endpoint URL: "cognito"'
+        )
+    )
+
+    account_api.cognito.check_token.side_effect = None
+    await next_poll(hass, freezer)
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(status).state == before
+
+
+@pytest.mark.parametrize(
+    "outage",
+    [
+        pytest.param({"read_error": TimeoutException()}, id="timeout"),
+        pytest.param({"read_error": MyenergiException(503)}, id="server-error"),
+        pytest.param({"hubs": []}, id="no-hubs"),
+    ],
+)
+async def test_account_tariff_unavailable_at_setup(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+    outage: dict,
+) -> None:
+    """Tariff sensors wait for the account API, and the devices are set up anyway.
+
+    Failing to read the account tariff must not stop the devices. The tariff
+    sensors are unavailable until the account API answers, which is tried again
+    with the next hourly poll.
+    """
+    for name, value in outage.items():
+        setattr(account_api, name, value)
+
+    entry = await set_up_with_app_login(hass)
+
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    assert hass.states.get(status).state != STATE_UNAVAILABLE
+    assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
+
+    account_api.read_error = None
+    account_api.hubs = [account_api.hub]
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert tariff_state(hass, "energy_supplier").state == "British Gas"
+
+
+async def test_account_tariff_outage_while_polling_is_logged_once(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """A failed hourly tariff poll shows unavailable sensors and one log line.
+
+    The device sensors keep working, and the tariff sensors come back when the
+    account API answers again.
+    """
+    await set_up_with_app_login(hass)
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+
+    account_api.read_error = TimeoutException()
+    for _ in range(2):
+        await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
+
+    assert tariff_state(hass, "energy_tariff").state == STATE_UNAVAILABLE
+    assert hass.states.get(status).state != STATE_UNAVAILABLE
+    problems = [
+        record
+        for record in logged_problems(caplog)
+        if "myenergi_tariff" in record.getMessage()
+    ]
+    assert len(problems) == 1
+    assert problems[0].exc_info is None
+
+    account_api.read_error = None
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
+
+    assert tariff_state(hass, "energy_tariff").state == "Standard Variable"
+
+
+@pytest.mark.parametrize(
+    "tariffs",
+    [
+        pytest.param(
+            [
+                {"fromMinutes": 0, "toMinutes": 20, "price": 7},
+                {"fromMinutes": 20, "toMinutes": 1440, "price": 36},
+            ],
+            id="band-between-half-hours",
+        ),
+        pytest.param([{"fromMinutes": 0, "toMinutes": 1440}], id="band-without-price"),
+    ],
+)
+async def test_account_schedule_that_cannot_be_written_back_is_warned_about(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    mock_myenergi: None,
+    account_api: AccountApi,
+    tariffs: list,
+) -> None:
+    """A stored schedule that does not survive our conversion is reported.
+
+    The schedule is still shown. The warning tells the user the set_tariff_prices
+    action should not be used to write it back.
+    """
+    account_api.schedules = [
+        {"days": [1, 2], "energySetupId": "es-1", "tariffs": tariffs}
+    ]
+
+    await set_up_with_app_login(hass)
+
+    assert "did not survive" in caplog.text
+    assert tariff_state(hass, "energy_tariff").attributes["schedule_count"] == 1
+
+
+def _reply_with_devices(devices) -> dict:
+    """Return what MyenergiClient.fetch_data returns, with another device list."""
+    reply = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))
+    reply["devices"] = devices
+    return reply
+
+
+@pytest.mark.parametrize(
+    "devices",
+    [
+        pytest.param(ERROR_REPLY, id="error-object"),
+        pytest.param("Service unavailable", id="text"),
+        pytest.param(None, id="empty"),
+    ],
+)
+async def test_unexpected_device_list(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    freezer: FrozenDateTimeFactory,
+    init_integration: ConfigEntry,
+    devices,
+) -> None:
+    """A reply that is not a list of devices is one failed update, logged once."""
+    before = states(hass, init_integration)
+
+    with patch(
+        "pymyenergi.client.MyenergiClient.fetch_data",
+        return_value=_reply_with_devices(devices),
+    ):
+        for _ in range(3):
+            await next_poll(hass, freezer)
+
+    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    problems = logged_problems(caplog)
+    assert len(problems) == 1
+    assert problems[0].exc_info is None
+    assert problems[0].getMessage().startswith("Error fetching myenergi data")
+
+    await next_poll(hass, freezer)
+    assert states(hass, init_integration) == before
+
+
+async def test_unexpected_history_reply(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    freezer: FrozenDateTimeFactory,
+    init_integration: ConfigEntry,
+) -> None:
+    """A history reply without the device's key (#806) is one failed update too."""
+    with patch(
+        "pymyenergi.zappi.Zappi.fetch_history_data", side_effect=KeyError("U10000021")
+    ):
+        await next_poll(hass, freezer)
+
+    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    problems = logged_problems(caplog)
+    assert len(problems) == 1
+    assert problems[0].levelno == logging.ERROR
+    assert problems[0].exc_info is None
+
+    await next_poll(hass, freezer)
+    assert STATE_UNAVAILABLE not in states(hass, init_integration).values()
+
+
+async def test_device_missing_from_one_poll(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    freezer: FrozenDateTimeFactory,
+    init_integration: ConfigEntry,
+) -> None:
+    """Both Eddis missing from one reply cause no errors, and they are back after.
+
+    The entities of the missing devices stay registered, and the next poll that
+    has them again works as before.
+    """
+    full_site = load_diagnostics("eddi2_harvi2_zappi2")
+    before = serials_with_entities(hass, init_integration)
+
+    await poll_changed_site(hass, freezer, without_devices(full_site, "eddi"))
+    assert serials_with_entities(hass, init_integration) == before
+
+    await poll_changed_site(hass, freezer, full_site)
+    assert serials_with_entities(hass, init_integration) == before
+    assert logged_problems(caplog) == []

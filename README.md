@@ -247,7 +247,7 @@ go to:
 
 ### Updating API key
 
-If you need to change your API key for any reason, you will need to remove the device from "Integration entries", and re-add it again with the new API key.
+If you need to change your API key for any reason, open the integration under Settings > Devices & services, open the three-dot menu of the entry and choose **Reconfigure**. Enter the new API key. Your entities, history and automations stay as they are.
 
 If the master device is changed or replaced, a new API key is needed.
 

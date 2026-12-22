@@ -31,10 +31,19 @@ custom_components/myenergi/   integration code
   services.yaml               service definitions (validated by Hassfest)
   translations/*.json         UI strings (en.json is the source)
 tests/                        pytest suite (pytest-homeassistant)
-  __init__.py                 helpers: setup_mock_myenergi_config_entry, get_entity_id
-  conftest.py                 fixtures that mock pymyenergi
-  fixtures/*.json             recorded API responses
+  README.md                   map of every test file and where a new test goes
+  __init__.py                 helpers: get_entity_id, set_up, next_poll, ...
+  conftest.py                 fixtures that mock pymyenergi (`init_integration`, ...)
+  fixtures/*.json             recorded history replies
+  test_*.py                   Home Assistant tests, named after the module they test
+  diagnostics/                diagnostics downloads replayed per scenario
+  snapshots/                  entity snapshots (.ambr), one file per test module
+  http/                       real pymyenergi against captured HTTP replies, one folder per scenario
+  unit/                       tests that need no Home Assistant
 ```
+
+`tests/README.md` is the source of truth for the test layout. Add a row there
+for every new test file.
 
 ## Commands
 
@@ -72,8 +81,9 @@ Test guidelines:
   myenergi API in tests.
 - Find entities with `get_entity_id(hass, domain, unique_id)`, not a
   hard-coded entity_id. Home Assistant changes how it builds new entity_ids.
-- For API payload bugs, add or extend a JSON fixture in `tests/fixtures/` that
-  mirrors what the user reported (strip serials, emails and other personal data).
+- For API payload bugs, add the user's diagnostics download to
+  `tests/diagnostics/` (see its README; serials become mock ones), or a captured
+  reply to a scenario in `tests/http/`. Strip emails and other personal data.
 - One test per behaviour, with a docstring that says what it proves.
 
 ## Home Assistant rules
@@ -117,6 +127,23 @@ community haci skills.
    release tag. Use `haci-change-review` before every push,
    `haci-issue-triage` to work through issues, `haci-testing` and
    `haci-breaking-changes` while changing code.
+
+Which skill when:
+
+- **Any work:** `ha-integration-knowledge`.
+- **Writing tests:** its "Testing Requirements" section and `tests/README.md`;
+  also `haci-testing` if it is loaded.
+- **Before every push:** `ha-review` on your own diff against `main`; also
+  `haci-change-review` if it is loaded.
+- **Changes to login, `config_flow.py` or `diagnostics.py`:** also
+  `/security-review`.
+- **Quality scale work:** `ha-quality-scale-verify`.
+
+The haci plugins, the permission rules and the hooks in `.claude/settings.json`
+load only in a local Claude Code session that trusts this folder. Cloud
+sessions load `CLAUDE.md` and `.claude/skills/` but not `settings.json`. There,
+`ha-review` stands in for `haci-change-review`, and follow the GitHub workflow
+rules below by hand.
 
 Where these skills differ from this repository, this file wins:
 
