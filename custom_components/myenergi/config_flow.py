@@ -174,8 +174,9 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 )
             errors["base"] = error
 
-        # Never send the stored password back to the browser
-        suggested = user_input or {CONF_APP_EMAIL: entry.data.get(CONF_APP_EMAIL, "")}
+        # Fill in the email only: a password, stored or typed, is never sent back
+        typed = entry.data if user_input is None else user_input
+        suggested = {CONF_APP_EMAIL: typed.get(CONF_APP_EMAIL, "")}
         return self.async_show_form(
             step_id="reconfigure_app",
             data_schema=self.add_suggested_values_to_schema(APP_SCHEMA, suggested),
