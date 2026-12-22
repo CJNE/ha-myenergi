@@ -30,7 +30,6 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.const import STATE_UNKNOWN
-from homeassistant.const import EntityCategory
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -88,10 +87,10 @@ async def test_grid_power_import_and_export(
     assert state("power_export") == exported
 
 
-async def test_number_of_phases_is_a_diagnostic_sensor_without_device_class(
+async def test_number_of_phases_is_a_normal_sensor_without_device_class(
     hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
 ) -> None:
-    """Number of phases has category diagnostic and no device class.
+    """Number of phases has no entity category and no device class.
 
     The category was once passed as the device class.
     """
@@ -99,7 +98,7 @@ async def test_number_of_phases_is_a_diagnostic_sensor_without_device_class(
 
     entity_id = get_entity_id(hass, "sensor", f"{ZAPPI_SERIAL}-num_phases")
     entry = er.async_get(hass).async_get(entity_id)
-    assert entry.entity_category is EntityCategory.DIAGNOSTIC
+    assert entry.entity_category is None
     assert entry.original_device_class is None
 
 

@@ -367,11 +367,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     coordinator,
                     device,
                     entry,
-                    create_meta(
-                        "Number of phases",
-                        "num_phases",
-                        category=ENTITY_CATEGORY_DIAGNOSTIC,
-                    ),
+                    create_meta("Number of phases", "num_phases"),
                 )
             )
             sensors.append(
