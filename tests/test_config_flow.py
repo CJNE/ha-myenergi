@@ -268,6 +268,8 @@ async def test_options_flow(hass):
     # Verify that the first options step is a user form
     assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["step_id"] == "user"
+    # Logins are changed under Reconfigure, not here
+    assert list(result["data_schema"].schema) == [CONF_SCAN_INTERVAL]
 
     # Enter some fake data into the form
     result = await hass.config_entries.options.async_configure(
@@ -283,7 +285,7 @@ async def test_options_flow(hass):
 
 
 async def test_options_flow_keeps_app_login(hass):
-    """Saving the options form without retyping keeps the stored app login."""
+    """Saving the options leaves the stored logins alone."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={
@@ -297,8 +299,6 @@ async def test_options_flow_keeps_app_login(hass):
     await hass.config_entries.async_setup(entry.entry_id)
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    # Submit only the scan interval, so the form falls back to its defaults
-    # for the app login, as when the user saves without touching those fields.
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
         user_input={CONF_SCAN_INTERVAL: 22},
@@ -318,7 +318,7 @@ KEY_FLOWS = [
     ),
     pytest.param(
         config_entries.SOURCE_RECONFIGURE,
-        "reconfigure",
+        "reconfigure_hub",
         "reconfigure_successful",
         id="reconfigure",
     ),
@@ -330,11 +330,17 @@ async def _start_key_flow(hass, entry, source):
     # Home Assistant gives a reauth flow the entry's data; a reconfigure flow
     # gets none, and would take it as the form's input.
     data = entry.data if source == config_entries.SOURCE_REAUTH else None
-    return await hass.config_entries.flow.async_init(
+    result = await hass.config_entries.flow.async_init(
         DOMAIN,
         context={"source": source, "entry_id": entry.entry_id},
         data=data,
     )
+    if source == config_entries.SOURCE_RECONFIGURE:
+        # Reconfigure starts with a menu
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input={"next_step_id": "reconfigure_hub"}
+        )
+    return result
 
 
 @pytest.mark.parametrize(("source", "step", "reason"), KEY_FLOWS)
@@ -421,3 +427,87 @@ async def test_new_key_flow_ignores_a_stale_app_login(
         MOCK_CONFIG[CONF_USERNAME], "new_api_key", "", "", 20, ANY
     )
     assert entry.data == {**data, CONF_PASSWORD: "new_api_key"}
+
+
+async def _start_app_reconfigure(hass, data):
+    """Open Reconfigure > myenergi app login for an entry with this data."""
+    entry = MockConfigEntry(domain=DOMAIN, data=data, entry_id="test")
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": config_entries.SOURCE_RECONFIGURE,
+            "entry_id": entry.entry_id,
+        },
+    )
+    assert result["type"] == data_entry_flow.FlowResultType.MENU
+    assert result["menu_options"] == ["reconfigure_hub", "reconfigure_app"]
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "reconfigure_app"}
+    )
+    assert result["step_id"] == "reconfigure_app"
+    return entry, result
+
+
+def _suggested_values(result):
+    """What the form shows filled in."""
+    return {
+        str(key): key.description["suggested_value"]
+        for key in result["data_schema"].schema
+        if key.description
+    }
+
+
+async def test_reconfigure_adds_the_app_login(hass, mock_myenergi):
+    """An app login added later is checked and stored next to the hub login."""
+    entry, result = await _start_app_reconfigure(hass, MOCK_CONFIG)
+
+    with patch("custom_components.myenergi.config_flow.Connection") as connection:
+        connection.return_value.discoverLocations = AsyncMock()
+        result = await _submit_app_login(hass, result, APP_INPUT)
+
+    assert result["type"] == data_entry_flow.FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data == MOCK_APP_CONFIG
+
+
+async def test_reconfigure_removes_the_app_login(hass, mock_myenergi):
+    """Clearing both fields removes the app login and keeps the hub login."""
+    entry, result = await _start_app_reconfigure(hass, MOCK_APP_CONFIG)
+    # The email is filled in; the password is never sent back to the browser.
+    assert _suggested_values(result) == {
+        CONF_APP_EMAIL: MOCK_APP_CONFIG[CONF_APP_EMAIL]
+    }
+
+    result = await _submit_app_login(hass, result, {})
+
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data == MOCK_CONFIG
+
+
+@pytest.mark.parametrize(
+    ("user_input", "error"),
+    [
+        pytest.param(
+            {CONF_APP_EMAIL: "me@example.com"}, "app_incomplete", id="no-password"
+        ),
+        pytest.param(APP_INPUT, "app_auth", id="refused"),
+    ],
+)
+async def test_reconfigure_app_error_keeps_the_stored_login(
+    hass, mock_myenergi, user_input, error
+):
+    """An app login that cannot be used shows why and changes nothing."""
+    entry, result = await _start_app_reconfigure(hass, MOCK_APP_CONFIG)
+
+    with patch("pymyenergi.connection.Cognito") as cognito:
+        cognito.return_value.authenticate.side_effect = _cognito_error(
+            "NotAuthorizedException"
+        )
+        result = await _submit_app_login(hass, result, user_input)
+
+    assert result["step_id"] == "reconfigure_app"
+    assert result["errors"] == {"base": error}
+    assert entry.data == MOCK_APP_CONFIG
+    # What was typed stays filled in, except the password
+    assert _suggested_values(result) == {CONF_APP_EMAIL: user_input[CONF_APP_EMAIL]}

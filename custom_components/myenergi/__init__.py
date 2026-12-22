@@ -256,8 +256,8 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
         coordinators = _tariff_coordinators(hass)
         if not coordinators:
             raise ServiceValidationError(
-                "No myenergi account tariff is available. Add the app email and "
-                "password in the myenergi integration options, then reload it."
+                "No myenergi account tariff is available. Add the app login under "
+                "Reconfigure in the myenergi integration."
             )
         return coordinators[0]
 
@@ -283,8 +283,8 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
             except WrongCredentials as err:
                 raise HomeAssistantError(
                     "myenergi rejected the app credentials while changing the "
-                    "tariff. Check the app email and password in the integration "
-                    "options."
+                    "tariff. Check the app login under Reconfigure in the myenergi "
+                    "integration."
                 ) from err
 
     async def location_for_hub(coordinator):
