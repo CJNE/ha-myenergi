@@ -441,7 +441,11 @@ async def _start_app_reconfigure(hass, data):
         },
     )
     assert result["type"] == data_entry_flow.FlowResultType.MENU
-    assert result["menu_options"] == ["reconfigure_hub", "reconfigure_app"]
+    assert result["menu_options"] == [
+        "reconfigure_hub",
+        "reconfigure_app",
+        "reconfigure_replace",
+    ]
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], user_input={"next_step_id": "reconfigure_app"}
     )
