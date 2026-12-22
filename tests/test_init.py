@@ -367,6 +367,22 @@ async def test_old_entry_gets_the_hub_serial_as_unique_id(
     assert entry.data == MOCK_CONFIG
 
 
+async def test_reload_with_a_platform_option_from_old_versions(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture, mock_myenergi: None
+) -> None:
+    """Old installs may store a disabled platform. Reloading must still work."""
+    entry = create_mock_myenergi_config_entry(hass, options={"sensor": False})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert STATE_UNAVAILABLE not in states(hass, entry).values()
+    assert logged_problems(caplog) == []
+
+
 def _unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
     """Return the unique_id of every entity of the config entry."""
     return [

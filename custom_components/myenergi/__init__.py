@@ -5,7 +5,6 @@ For more details about this integration, please refer to
 https://github.com/cjne/myenergi
 """
 
-import asyncio
 import logging
 from datetime import timedelta
 
@@ -139,10 +138,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     await _async_setup_tariff_services(hass)
 
-    for platform in PLATFORMS:
-        if entry.options.get(platform, True):
-            coordinator.platforms.append(platform)
-            # await hass.config_entries.async_forward_entry_setups(entry, platform)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     # Reload the entry when its options change (e.g. scan_interval). Register the
@@ -160,7 +155,6 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
     def __init__(self, hass: HomeAssistant, client: MyenergiClient, entry) -> None:
         """Initialize."""
         self.client = client
-        self.platforms = []
 
         scan_interval = timedelta(
             seconds=entry.options.get(
@@ -410,16 +404,7 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Handle removal of an entry."""
-    coordinator = hass.data[DOMAIN][entry.entry_id]
-    unloaded = all(
-        await asyncio.gather(
-            *[
-                hass.config_entries.async_forward_entry_unload(entry, platform)
-                for platform in PLATFORMS
-                if platform in coordinator.platforms
-            ]
-        )
-    )
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         hass.data[DOMAIN].pop(entry.entry_id)
         if not hass.data[DOMAIN]:
