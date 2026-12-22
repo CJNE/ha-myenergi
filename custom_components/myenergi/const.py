@@ -7,7 +7,7 @@ DOMAIN_DATA = f"{DOMAIN}_data"
 VERSION = "0.0.30"
 
 ATTRIBUTION = "Data provided by myenergi"
-DOCS_URL = "https://github.com/CJNE/ha-myenergi"
+DOCS_URL = "https://github.com/CJNE/ha-myenergi#configuration"
 ISSUE_URL = "https://github.com/CJNE/ha-myenergi/issues"
 
 # Icons

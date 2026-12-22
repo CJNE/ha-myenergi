@@ -2,12 +2,15 @@
   "config": {
     "step": {
       "user": {
-        "description": "If you need help with the configuration have a look here: {docs_url}",
+        "title": "Hub login",
+        "description": "Connect your myenergi hub. You need its serial number and an API key from the account that registered your devices. Help: {docs_url}",
         "data": {
           "username": "Hub serial number",
-          "password": "API key",
-          "app_email": "App email (only required for libbi)",
-          "app_password": "App password (only required for libbi)"
+          "password": "API key"
+        },
+        "data_description": {
+          "username": "Serial number of your hub or of the device that acts as gateway (vHub). See Products in myaccount, or \"Reg S/N\" on the device under Menu > Information > Page 2. Not the registration code.",
+          "password": "In myaccount: Products > Advanced (key icon) > Generate new API key. It is shown once, and a new key cancels the old one. Not your app password."
         }
       },
       "reauth_confirm": {
@@ -15,35 +18,88 @@
         "description": "The hub with serial number {username} no longer accepts your API key. Enter the current key. If you need help, have a look here: {docs_url}",
         "data": {
           "password": "API key"
+        },
+        "data_description": {
+          "password": "In myaccount: Products > Advanced (key icon) > Generate new API key. It is shown once, and a new key cancels the old one. Not your app password."
         }
       },
       "reconfigure": {
+        "title": "What do you want to change?",
+        "menu_options": {
+          "reconfigure_hub": "Hub API key",
+          "reconfigure_app": "myenergi app login",
+          "reconfigure_replace": "I replaced my hub or gateway"
+        }
+      },
+      "app": {
+        "title": "myenergi app login (optional)",
+        "description": "Only needed for tariff settings and Libbi charge settings. Leave both fields empty to skip. You can change this later with Reconfigure.",
+        "data": {
+          "app_email": "myenergi app email",
+          "app_password": "myenergi app password"
+        },
+        "data_description": {
+          "app_email": "The email you use for the myenergi app and myaccount.",
+          "app_password": "Your app and myaccount login password. Not the API key or the ecosystem password."
+        }
+      },
+      "reconfigure_hub": {
         "title": "Replace the myenergi API key",
         "description": "Enter the new API key for the hub with serial number {username}. If you need help, have a look here: {docs_url}",
         "data": {
           "password": "API key"
+        },
+        "data_description": {
+          "password": "In myaccount: Products > Advanced (key icon) > Generate new API key. It is shown once, and a new key cancels the old one. Not your app password."
+        }
+      },
+      "reconfigure_app": {
+        "title": "myenergi app login",
+        "description": "Enter the app email and password to add or change the app login. Clear both fields to remove it.",
+        "data": {
+          "app_email": "myenergi app email",
+          "app_password": "myenergi app password"
+        },
+        "data_description": {
+          "app_email": "The email you use for the myenergi app and myaccount.",
+          "app_password": "Your app and myaccount login password. Not the API key or the ecosystem password."
+        }
+      },
+      "reconfigure_replace": {
+        "title": "Replaced hub or gateway",
+        "description": "Only for a new hub or gateway in the same myenergi system. Devices you keep, and the hub's entities, keep their history and settings.",
+        "data": {
+          "username": "Hub serial number",
+          "password": "API key"
+        },
+        "data_description": {
+          "username": "Serial number of your hub or of the device that acts as gateway (vHub). See Products in myaccount, or \"Reg S/N\" on the device under Menu > Information > Page 2. Not the registration code.",
+          "password": "In myaccount: Products > Advanced (key icon) > Generate new API key. It is shown once, and a new key cancels the old one. Not your app password."
         }
       }
     },
     "error": {
-      "auth": "Hub serial, API key or app login is wrong.",
-      "connection": "Could not connect to myenergi, please try again in a while.",
-      "connection_timeout": "Connection timed out, servers might be busy, please try again in a while."
+      "app_auth": "App email or password is wrong.",
+      "app_incomplete": "Enter both the app email and the app password, or leave both empty.",
+      "cannot_connect": "Could not connect to myenergi, please try again in a while.",
+      "invalid_auth": "Hub serial number or API key is wrong.",
+      "no_known_devices": "This serial number shows none of your current devices. To add another system, use Add integration.",
+      "timeout_connect": "Connection timed out, servers might be busy, please try again in a while.",
+      "unknown": "Unexpected error. See the Home Assistant log."
     },
     "abort": {
       "already_configured": "This myenergi hub is already added.",
       "single_instance_allowed": "Only a single instance is allowed.",
       "reauth_successful": "Re-authentication was successful.",
-      "reconfigure_successful": "The API key was replaced."
+      "reconfigure_successful": "Your login was updated."
     }
   },
   "options": {
     "step": {
       "user": {
+        "description": "To change your API key or myenergi app login, open the three-dot menu of this integration and choose Reconfigure.",
         "data": {
-          "scan_interval": "Update interval (seconds)",
-          "app_email": "App email (only required for libbi)",
-          "app_password": "App password (only required for libbi)"
+          "scan_interval": "Update interval (seconds)"
         }
       }
     }

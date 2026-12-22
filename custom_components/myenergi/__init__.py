@@ -5,7 +5,6 @@ For more details about this integration, please refer to
 https://github.com/cjne/myenergi
 """
 
-import asyncio
 import logging
 from datetime import timedelta
 
@@ -15,6 +14,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.core import ServiceCall
 from homeassistant.core_config import Config
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
@@ -24,6 +24,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
+from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 
 from .const import CONF_APP_EMAIL
@@ -66,6 +67,23 @@ _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 async def async_setup(hass: HomeAssistant, config: Config):
     """Set up this integration using YAML is not supported."""
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Give entries from before unique ids their hub serial as unique id."""
+    if entry.version == 1 and entry.minor_version < 2:
+        serial = entry.data[CONF_USERNAME]
+        unique_id = entry.unique_id
+        # A hub that was added twice keeps only one unique id
+        if unique_id is None and not any(
+            other.unique_id == serial
+            for other in hass.config_entries.async_entries(DOMAIN)
+        ):
+            unique_id = serial
+        hass.config_entries.async_update_entry(
+            entry, unique_id=unique_id, minor_version=2
+        )
     return True
 
 
@@ -122,10 +140,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     await _async_setup_tariff_services(hass)
 
-    for platform in PLATFORMS:
-        if entry.options.get(platform, True):
-            coordinator.platforms.append(platform)
-            # await hass.config_entries.async_forward_entry_setups(entry, platform)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     # Reload the entry when its options change (e.g. scan_interval). Register the
@@ -143,7 +157,6 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
     def __init__(self, hass: HomeAssistant, client: MyenergiClient, entry) -> None:
         """Initialize."""
         self.client = client
-        self.platforms = []
 
         scan_interval = timedelta(
             seconds=entry.options.get(
@@ -183,6 +196,14 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
                 or getattr(exception, "message", "")
                 or type(exception).__name__
             )
+            # A refused API key needs the user (reauth). A refused app login is
+            # also a WrongCredentials, but says nothing about the API key.
+            if isinstance(exception, WrongCredentials) and not isinstance(
+                exception, WrongAppCredentials
+            ):
+                raise ConfigEntryAuthFailed(
+                    f"myenergi refused the API key: {reason}"
+                ) from exception
             raise UpdateFailed(f"myenergi update failed: {reason}") from exception
 
 
@@ -256,8 +277,8 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
         coordinators = _tariff_coordinators(hass)
         if not coordinators:
             raise ServiceValidationError(
-                "No myenergi account tariff is available. Add the app email and "
-                "password in the myenergi integration options, then reload it."
+                "No myenergi account tariff is available. Add the app login under "
+                "Reconfigure in the myenergi integration."
             )
         return coordinators[0]
 
@@ -283,8 +304,8 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
             except WrongCredentials as err:
                 raise HomeAssistantError(
                     "myenergi rejected the app credentials while changing the "
-                    "tariff. Check the app email and password in the integration "
-                    "options."
+                    "tariff. Check the app login under Reconfigure in the myenergi "
+                    "integration."
                 ) from err
 
     async def location_for_hub(coordinator):
@@ -393,16 +414,7 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Handle removal of an entry."""
-    coordinator = hass.data[DOMAIN][entry.entry_id]
-    unloaded = all(
-        await asyncio.gather(
-            *[
-                hass.config_entries.async_forward_entry_unload(entry, platform)
-                for platform in PLATFORMS
-                if platform in coordinator.platforms
-            ]
-        )
-    )
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         hass.data[DOMAIN].pop(entry.entry_id)
         if not hass.data[DOMAIN]:

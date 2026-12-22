@@ -79,7 +79,7 @@ It will create HA devices depending on what you have installed:
     - Solar generation today (kWh)
     - Status
     - Voltage (V)
-  - With App Credentials (assumed)
+  - With the myenergi app login
     - Battery charge today (kWh)
     - Charge from grid (kWh)
     - Charge target (kWh)
@@ -114,15 +114,47 @@ This Home Assistant integration talks to the myenergi API using the [pymyenergi 
 
 ## Configuration
 
-Request an API key from myenergi. You can generate one at your [myenergi account page](https://myaccount.myenergi.com).
-See the [myenergi support article](https://support.myenergi.com/hc/en-gb/articles/5069627351185-How-do-I-get-an-API-key-) for more information.
+This integration is not made or supported by myenergi. It uses cloud APIs that are not officially documented and can change without warning.
 
-1. Go to `Settings` > `Devices & Services` > `+ Add Integration` button at bottom right 
+### Logins
+
+| Login | What you need | Needed for |
+| --- | --- | --- |
+| Hub login (required) | Hub serial number and API key | All devices and most controls |
+| myenergi app login (optional) | Email and password of the myenergi app (the same as for [myaccount](https://myaccount.myenergi.com)) | Tariff settings, Libbi charge target and charge from grid |
+
+The API key is not your app password, and neither is the "ecosystem password" you may have set when registering.
+
+### Hub serial number
+
+This is the serial number of your hub, or of the device that acts as your gateway (vHub). Find it in [myaccount](https://myaccount.myenergi.com) under Products, or on a device with a screen under Menu > Information > Page 2 as "Reg S/N". It is not the registration code. See [myenergi's article on serial numbers](https://support.myenergi.com/hc/en-gb/articles/4420098391953-How-do-I-find-my-serial-number-and-registration-code).
+
+### API key
+
+1. Sign in to [myaccount](https://myaccount.myenergi.com) with the account that registered your devices. Guest or shared accounts cannot create a key.
+2. Open Products. On your gateway device, choose **Advanced** (key icon).
+3. Choose **Generate new API key** and confirm.
+4. Copy the key. It is shown only once.
+
+A new key cancels the previous one, so anything else that uses the old key stops working. If the Advanced button is missing, sign out and sign in again with the email address you registered with. See [How do I get an API key?](https://support.myenergi.com/hc/en-gb/articles/5069627351185-How-do-I-get-an-API-key-).
+
+### Add the integration
+
+1. Go to `Settings` > `Devices & services` and choose `+ Add integration`.
 2. Search for `myenergi` and select it.
-3. Enter the serial number (`12345678`) and API key.
+3. Enter the hub serial number and API key.
+4. Enter your myenergi app email and password, or leave both empty to skip.
 
-The serial number and API key can both be found under Products at 
-[myenergi account page](https://myaccount.myenergi.com)
+To change the API key, or to add, change or remove the app login later, see [Changing a login](#changing-a-login).
+
+### Login errors
+
+| Message | What to do |
+| --- | --- |
+| Hub serial number or API key is wrong | Check the serial number. If in doubt, generate a new API key |
+| App email or password is wrong | Sign in to myaccount with the same email and password to check them |
+| Enter both the app email and the app password, or leave both empty | Fill in both fields, or clear both to continue without the app login |
+| Could not connect to myenergi / Connection timed out | Try again later |
 
 ## Commonly used helpers and automations
 
@@ -177,11 +209,11 @@ go to:
 - Select `Need a different version`.
 - Choose the latest (beta) version.
 
-### Updating API key
+### Changing a login
 
-If you need to change your API key for any reason, open the integration under Settings > Devices & services, open the three-dot menu of the entry and choose **Reconfigure**. Enter the new API key. Your entities, history and automations stay as they are.
+Open the integration under Settings > Devices & services, open the three-dot menu of the entry and choose **Reconfigure**. Then choose **Hub API key**, **myenergi app login** or **I replaced my hub or gateway**. To remove the app login, clear both fields. Your entities, history and automations stay as they are.
 
-If the master device is changed or replaced, a new API key is needed.
+If the hub or gateway is changed or replaced, create a new API key on the new one and choose **I replaced my hub or gateway**. Do not remove the integration first: that loses your entity settings.
 
 If an additional device is added, it can take a few hours before it shows up.
 

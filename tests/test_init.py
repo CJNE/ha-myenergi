@@ -8,12 +8,12 @@ duplicates nothing.
 If the first update fails, Home Assistant keeps the entry in "retrying",
 creates no entity, and tries again later. When the cloud works again the entry
 loads. The same holds when the app login or the location lookup fails before
-the first update (#812). A refused login does not start a re-login yet; it is
-retried like any other failure. The re-login form exists, but nothing opens it
-until the reauth plan's step B4, which changes the refused-login case.
+the first update (#812). A refused API key is different: retrying cannot help,
+so Home Assistant asks for a new key instead.
 
-Saving the options reloads the integration. The entities stay the same, the
-new update interval and app login are used from then on, and saving while the
+Saving the options or changing a login reloads the integration. The entities
+stay the same, the new update interval and app login are used from then on, and
+saving while the
 cloud is down does not leave the integration stuck.
 """
 
@@ -24,6 +24,7 @@ import pytest
 from botocore.exceptions import EndpointConnectionError
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
@@ -31,13 +32,19 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
+from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.myenergi import async_setup_entry
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
+from custom_components.myenergi.const import CONF_PASSWORD
 from custom_components.myenergi.const import CONF_SCAN_INTERVAL
+from custom_components.myenergi.const import CONF_USERNAME
+from custom_components.myenergi.const import DOMAIN
 
+from . import MockConfigEntry
 from . import async_fire_time_changed
 from . import create_mock_myenergi_config_entry
 from . import load_diagnostics
@@ -83,6 +90,22 @@ async def test_setup_unload_and_reload_entry(
     await hass.async_block_till_done()
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
     assert set(states(hass, mock_config_entry).values()) == {STATE_UNAVAILABLE}
+
+
+async def test_reload_with_a_platform_option_from_old_versions(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture, mock_myenergi: None
+) -> None:
+    """Old installs may store a disabled platform. Reloading must still work."""
+    entry = create_mock_myenergi_config_entry(hass, options={"sensor": False})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert STATE_UNAVAILABLE not in states(hass, entry).values()
+    assert logged_problems(caplog) == []
 
 
 async def test_devices(
@@ -154,7 +177,7 @@ def _entities(hass: HomeAssistant, entry: ConfigEntry) -> list[er.RegistryEntry]
     [
         pytest.param({"side_effect": TimeoutException()}, id="timeout"),
         pytest.param({"side_effect": MyenergiException(503)}, id="server-error"),
-        pytest.param({"side_effect": WrongCredentials()}, id="refused-login"),
+        pytest.param({"side_effect": WrongAppCredentials()}, id="refused-app-login"),
         pytest.param(
             {
                 "return_value": {
@@ -179,7 +202,7 @@ async def test_first_update_fails_then_works(
 
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
     assert _entities(hass, mock_config_entry) == []
-    # No re-login form is opened, not even for a refused login.
+    # A passing failure opens no re-login form.
     assert hass.config_entries.flow.async_progress() == []
 
     # The cloud works again. Reloading runs the same setup that a retry does.
@@ -188,6 +211,21 @@ async def test_first_update_fails_then_works(
 
     assert mock_config_entry.state is ConfigEntryState.LOADED
     assert _entities(hass, mock_config_entry)
+
+
+async def test_refused_api_key_at_setup_asks_for_a_new_one(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """A refused API key at startup opens the re-login form instead of retrying."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.fetch_data", side_effect=WrongCredentials
+    ):
+        assert not await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert mock_config_entry.state is ConfigEntryState.SETUP_ERROR
+    flows = hass.config_entries.flow.async_progress()
+    assert [flow["step_id"] for flow in flows] == ["reauth_confirm"]
 
 
 @pytest.mark.parametrize(
@@ -289,19 +327,22 @@ async def test_update_interval_from_older_installs(
         assert await _polls_after(hass, freezer, fetch, 30) == 1
 
 
-async def test_new_app_login_used_after_saving_options(
+async def test_new_app_login_used_after_reconfigure(
     hass: HomeAssistant, init_integration: ConfigEntry, account_api: AccountApi
 ) -> None:
-    """An app login typed in the options is used to log in when the entry reloads."""
-    await _save_options(
-        hass,
-        init_integration,
-        **{
-            CONF_SCAN_INTERVAL: 60,
+    """An app login added under Reconfigure is used when the entry reloads."""
+    result = await init_integration.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "reconfigure_app"}
+    )
+    await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
             CONF_APP_EMAIL: "me@example.com",
             CONF_APP_PASSWORD: "pw",
         },
     )
+    await hass.async_block_till_done()
 
     assert init_integration.state is ConfigEntryState.LOADED
     assert account_api.cognito_class.call_args.kwargs["username"] == "me@example.com"
@@ -325,6 +366,67 @@ async def test_saving_options_while_cloud_is_down(
     assert await hass.config_entries.async_reload(init_integration.entry_id)
     await hass.async_block_till_done()
     assert init_integration.state is ConfigEntryState.LOADED
+
+
+@pytest.mark.parametrize(
+    ("other_entry_unique_id", "expected"),
+    [
+        pytest.param(None, MOCK_CONFIG[CONF_USERNAME], id="only-entry"),
+        pytest.param(MOCK_CONFIG[CONF_USERNAME], None, id="hub-added-twice"),
+    ],
+)
+async def test_old_entry_gets_the_hub_serial_as_unique_id(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    other_entry_unique_id: str | None,
+    expected: str | None,
+) -> None:
+    """An entry from before unique ids gets one, unless another entry has it."""
+    if other_entry_unique_id:
+        MockConfigEntry(
+            domain=DOMAIN,
+            data=MOCK_CONFIG,
+            unique_id=other_entry_unique_id,
+            minor_version=2,
+            disabled_by=ConfigEntryDisabler.USER,
+        ).add_to_hass(hass)
+    entry = create_mock_myenergi_config_entry(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.unique_id == expected
+    assert entry.minor_version == 2
+    assert entry.data == MOCK_CONFIG
+
+
+@pytest.mark.parametrize(
+    "api_key",
+    [
+        pytest.param("new_api_key", id="new-key"),
+        pytest.param(MOCK_CONFIG[CONF_PASSWORD], id="same-key"),
+    ],
+)
+async def test_new_key_reloads_the_entry_once(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    init_integration: ConfigEntry,
+    api_key: str,
+) -> None:
+    """Saving an API key sets the entry up again, once and without complaints."""
+    result = await init_integration.start_reauth_flow(hass)
+
+    with patch(
+        "custom_components.myenergi.async_setup_entry", wraps=async_setup_entry
+    ) as setup:
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input={CONF_PASSWORD: api_key}
+        )
+        await hass.async_block_till_done()
+
+    assert setup.call_count == 1
+    assert init_integration.state is ConfigEntryState.LOADED
+    assert "update listener" not in caplog.text
 
 
 def _unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
@@ -365,3 +467,100 @@ async def test_device_added_after_setup(
     assert EDDIS <= serials_with_entities(hass, mock_config_entry)
     assert len(after) == len(set(after))
     assert set(before) < set(after)
+
+
+NEW_HUB = {CONF_USERNAME: "90000000", CONF_PASSWORD: "new_api_key"}
+
+
+async def _replace_hub(hass: HomeAssistant, entry: ConfigEntry, user_input=NEW_HUB):
+    """Reconfigure > I replaced my hub or gateway."""
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "reconfigure_replace"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input=user_input
+    )
+    await hass.async_block_till_done()
+    return result
+
+
+def find_hub_device(
+    hass: HomeAssistant, entry: ConfigEntry, serial: str
+) -> dr.DeviceEntry:
+    """Return the hub device with this serial."""
+    return next(
+        device
+        for device in dr.async_entries_for_config_entry(
+            dr.async_get(hass), entry.entry_id
+        )
+        if (DOMAIN, serial) in device.identifiers
+    )
+
+
+def _entity_ids(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
+    return {entity.entity_id for entity in _entities(hass, entry)}
+
+
+@pytest.mark.parametrize("data", [MOCK_CONFIG, MOCK_APP_CONFIG], ids=["hub", "tariff"])
+async def test_replaced_hub_keeps_entities(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+    data: dict,
+) -> None:
+    """A new hub serial takes over the entities and the hub device of the old one."""
+    entry = create_mock_myenergi_config_entry(hass, data=data)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    old_serial = data[CONF_USERNAME]
+    new_serial = NEW_HUB[CONF_USERNAME]
+    entity_ids = _entity_ids(hass, entry)
+    unique_ids = set(_unique_ids(hass, entry))
+    hub_id = find_hub_device(hass, entry, old_serial).id
+
+    result = await _replace_hub(hass, entry)
+
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.unique_id == new_serial
+    assert entry.data == {**data, **NEW_HUB}
+    # The same entities, with the new serial in the unique ids that had the old one
+    assert _entity_ids(hass, entry) == entity_ids
+    assert set(_unique_ids(hass, entry)) == {
+        unique_id.replace(old_serial, new_serial) for unique_id in unique_ids
+    }
+    assert find_hub_device(hass, entry, new_serial).id == hub_id
+
+
+async def test_replaced_hub_must_share_a_device(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """A login that sees none of the known devices is another system: refused."""
+    unique_ids = _unique_ids(hass, init_integration)
+    other_site = without_devices(
+        load_diagnostics("eddi2_harvi2_zappi2"), "eddi", "harvi", "zappi"
+    )
+
+    with patch("pymyenergi.client.MyenergiClient.fetch_data", return_value=other_site):
+        result = await _replace_hub(hass, init_integration)
+
+    assert result["errors"] == {"base": "no_known_devices"}
+    assert init_integration.data == MOCK_CONFIG
+    assert _unique_ids(hass, init_integration) == unique_ids
+
+
+async def test_replaced_hub_already_added(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """A serial that has its own entry cannot be taken over."""
+    MockConfigEntry(
+        domain=DOMAIN,
+        data={**MOCK_CONFIG, **NEW_HUB},
+        disabled_by=ConfigEntryDisabler.USER,
+    ).add_to_hass(hass)
+
+    result = await _replace_hub(hass, init_integration)
+
+    assert result["reason"] == "already_configured"
+    assert init_integration.data == MOCK_CONFIG
