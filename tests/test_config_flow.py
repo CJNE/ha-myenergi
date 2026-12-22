@@ -509,3 +509,5 @@ async def test_reconfigure_app_error_keeps_the_stored_login(
     assert result["step_id"] == "reconfigure_app"
     assert result["errors"] == {"base": error}
     assert entry.data == MOCK_APP_CONFIG
+    # What was typed stays filled in, except the password
+    assert _suggested_values(result) == {CONF_APP_EMAIL: user_input[CONF_APP_EMAIL]}
