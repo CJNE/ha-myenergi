@@ -8,6 +8,7 @@ from botocore.exceptions import ClientError
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.selector import NumberSelector
 from homeassistant.helpers.selector import NumberSelectorConfig
 from homeassistant.helpers.selector import TextSelector
@@ -150,7 +151,13 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         _LOGGER.debug("Test myenergi credentials")
         try:
             conn = await self.hass.async_add_executor_job(
-                Connection, username, password, app_password, app_email
+                Connection,
+                username,
+                password,
+                app_password,
+                app_email,
+                20,
+                get_async_client(self.hass),
             )
             if app_password and app_email:
                 await conn.discoverLocations()

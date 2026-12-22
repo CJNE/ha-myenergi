@@ -48,6 +48,7 @@ from . import states
 from . import unique_ids
 
 ZAPPI = 10000021
+ZAPPI_2 = 10000321
 EDDI = 10000001
 
 
@@ -55,33 +56,32 @@ HUB = "77889900ab-hub-test_username"
 
 
 @pytest.mark.parametrize(
-    ("ectp4", "grid", "imported", "exported"),
+    ("grd", "imported", "exported"),
     [
-        pytest.param(0, "11509", "11509", "0", id="importing"),
-        pytest.param(-12509, "-1000", "0", "1000", id="exporting"),
+        pytest.param(11509, "11509", "0", id="importing"),
+        pytest.param(-1000, "0", "1000", id="exporting"),
     ],
 )
 async def test_grid_power_import_and_export(
     hass: HomeAssistant,
     set_device_field,
-    ectp4: int,
-    grid: str,
+    grd: int,
     imported: str,
     exported: str,
 ) -> None:
     """The hub shows grid power, and splits it into import and export.
 
-    In the site the grid is the three grid clamps of Zappi 1: clamp 4 (changed
-    here) plus clamps 5 and 6 (5745 and 5764 W). While importing, import equals
-    grid power and export is 0. While exporting, export is the positive grid
-    power and import is 0.
+    The grid power is the `grd` value the devices report. While importing,
+    import equals grid power and export is 0. While exporting, export is the
+    positive grid power and import is 0.
     """
-    await set_device_field(ZAPPI, "ectp4", ectp4)
+    for serial in (ZAPPI, ZAPPI_2):
+        await set_device_field(serial, "grd", grd)
 
     def state(key: str) -> str:
         return hass.states.get(get_entity_id(hass, "sensor", f"{HUB}-{key}")).state
 
-    assert state("power_grid") == grid
+    assert state("power_grid") == str(grd)
     assert state("power_import") == imported
     assert state("power_export") == exported
 
@@ -264,7 +264,10 @@ async def test_eddi_without_temperature_probes(
     caplog: pytest.LogCaptureFixture,
     mock_config_entry: ConfigEntry,
 ) -> None:
-    """An Eddi that sends no probe temperatures gets no temperature sensors."""
+    """An Eddi without temperature probes gets no temperature sensors.
+
+    Eddi 2 sends no temperatures; Eddi 1 sends 127, meaning no probe fitted.
+    """
     data = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))
     probes = find_device(data, "eddi", 10000002)
     del probes["tp1"], probes["tp2"]
@@ -274,7 +277,8 @@ async def test_eddi_without_temperature_probes(
     ids = unique_ids(hass, mock_config_entry)
     assert "77889900ab-10000002-temp_1" not in ids
     assert "77889900ab-10000002-temp_2" not in ids
-    assert "77889900ab-10000001-temp_1" in ids  # the other Eddi still has them
+    assert "77889900ab-10000001-temp_1" not in ids
+    assert "77889900ab-10000001-temp_2" not in ids
     assert logged_problems(caplog) == []
 
 

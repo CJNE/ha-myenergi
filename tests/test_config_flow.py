@@ -1,5 +1,6 @@
 """Test myenergi config flow."""
 
+from unittest.mock import ANY
 from unittest.mock import AsyncMock
 from unittest.mock import patch
 
@@ -81,6 +82,7 @@ async def test_config_flow_checks_the_app_login(hass, mock_myenergi):
     # The app login is checked against the Cognito service; keep it offline.
     with patch("custom_components.myenergi.config_flow.Connection") as connection:
         connection.return_value.discoverLocations = AsyncMock()
+        connection.return_value.trpc_get = AsyncMock(return_value={})
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], user_input=config
         )
@@ -433,6 +435,7 @@ async def test_new_key_flow_ignores_a_stale_app_login(
     # Checking the app login would fail, and no test may reach the Cognito service.
     with patch("custom_components.myenergi.config_flow.Connection") as connection:
         connection.return_value.discoverLocations = AsyncMock(side_effect=Exception)
+        connection.return_value.trpc_get = AsyncMock(return_value={})
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], user_input={CONF_PASSWORD: "new_api_key"}
         )
@@ -440,6 +443,6 @@ async def test_new_key_flow_ignores_a_stale_app_login(
     assert result["reason"] == reason
     # The connection was made with the hub login only.
     connection.assert_called_once_with(
-        MOCK_CONFIG[CONF_USERNAME], "new_api_key", "", ""
+        MOCK_CONFIG[CONF_USERNAME], "new_api_key", "", "", 20, ANY
     )
     assert entry.data == {**data, CONF_PASSWORD: "new_api_key"}
