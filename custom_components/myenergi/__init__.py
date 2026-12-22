@@ -15,6 +15,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.core import ServiceCall
 from homeassistant.core_config import Config
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
@@ -24,6 +25,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
+from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 
 from .const import CONF_APP_EMAIL
@@ -200,6 +202,14 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
                 or getattr(exception, "message", "")
                 or type(exception).__name__
             )
+            # A refused API key needs the user (reauth). A refused app login is
+            # also a WrongCredentials, but says nothing about the API key.
+            if isinstance(exception, WrongCredentials) and not isinstance(
+                exception, WrongAppCredentials
+            ):
+                raise ConfigEntryAuthFailed(
+                    f"myenergi refused the API key: {reason}"
+                ) from exception
             raise UpdateFailed(f"myenergi update failed: {reason}") from exception
 
 

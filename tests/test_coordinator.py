@@ -30,6 +30,7 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
+from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 
 from custom_components.myenergi import TARIFF_SCAN_INTERVAL
@@ -56,9 +57,9 @@ ERROR_REPLY = {"status": -14, "statustext": "Service unavailable"}
     [
         (TimeoutException(), "TimeoutException"),
         (MyenergiException(503), "SERVICE_MAINTENANCE"),
-        (WrongCredentials(), "WrongCredentials"),
+        (WrongAppCredentials(), "WrongAppCredentials"),
     ],
-    ids=["timeout", "server-error", "refused-login"],
+    ids=["timeout", "server-error", "refused-app-login"],
 )
 async def test_cloud_unavailable(
     hass: HomeAssistant,
@@ -75,8 +76,8 @@ async def test_cloud_unavailable(
     pymyenergi raises its exceptions without a message, so the cause comes
     from the exception's type or HTTP status text.
 
-    A refused login is treated the same for now: the entry stays loaded and no
-    re-login form is opened. The reauth plan's step B4 changes that case.
+    A refused app login is treated the same: it says nothing about the API key,
+    so no re-login form is opened.
     """
     with patch("pymyenergi.client.MyenergiClient.refresh", side_effect=error):
         for _ in range(3):
@@ -89,6 +90,20 @@ async def test_cloud_unavailable(
     assert problems[0].getMessage().endswith(f"myenergi update failed: {reason}")
     assert init_integration.state is ConfigEntryState.LOADED
     assert hass.config_entries.flow.async_progress() == []
+
+
+async def test_refused_api_key_while_running_asks_for_a_new_one(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
+) -> None:
+    """A refused API key makes entities unavailable and opens the re-login form."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh", side_effect=WrongCredentials
+    ):
+        await next_poll(hass, freezer)
+
+    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    flows = hass.config_entries.flow.async_progress()
+    assert [flow["step_id"] for flow in flows] == ["reauth_confirm"]
 
 
 async def test_entities_recover_after_outage(
