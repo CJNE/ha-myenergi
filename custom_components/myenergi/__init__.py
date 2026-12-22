@@ -69,6 +69,23 @@ async def async_setup(hass: HomeAssistant, config: Config):
     return True
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Give entries from before unique ids their hub serial as unique id."""
+    if entry.version == 1 and entry.minor_version < 2:
+        serial = entry.data[CONF_USERNAME]
+        unique_id = entry.unique_id
+        # A hub that was added twice keeps only one unique id
+        if unique_id is None and not any(
+            other.unique_id == serial
+            for other in hass.config_entries.async_entries(DOMAIN)
+        ):
+            unique_id = serial
+        hass.config_entries.async_update_entry(
+            entry, unique_id=unique_id, minor_version=2
+        )
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     """Set up this integration using UI."""
     if hass.data.get(DOMAIN) is None:

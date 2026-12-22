@@ -62,6 +62,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     """Config flow for myenergi."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     def __init__(self):
         """Initialize."""
@@ -74,7 +75,8 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             # The hub serial identifies the account. Entries made before unique
-            # ids existed have none, so compare their stored serial as well.
+            # ids existed get one when they are next loaded; until then (a
+            # disabled entry, for example) compare their stored serial as well.
             hub_serial = user_input[CONF_USERNAME]
             for entry in self._async_current_entries():
                 if entry.data.get(CONF_USERNAME) == hub_serial:
