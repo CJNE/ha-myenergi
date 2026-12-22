@@ -36,6 +36,7 @@ from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.myenergi import async_setup_entry
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
 from custom_components.myenergi.const import CONF_PASSWORD
@@ -381,6 +382,35 @@ async def test_old_entry_gets_the_hub_serial_as_unique_id(
     assert entry.unique_id == expected
     assert entry.minor_version == 2
     assert entry.data == MOCK_CONFIG
+
+
+@pytest.mark.parametrize(
+    "api_key",
+    [
+        pytest.param("new_api_key", id="new-key"),
+        pytest.param(MOCK_CONFIG[CONF_PASSWORD], id="same-key"),
+    ],
+)
+async def test_new_key_reloads_the_entry_once(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    init_integration: ConfigEntry,
+    api_key: str,
+) -> None:
+    """Saving an API key sets the entry up again, once and without complaints."""
+    result = await init_integration.start_reauth_flow(hass)
+
+    with patch(
+        "custom_components.myenergi.async_setup_entry", wraps=async_setup_entry
+    ) as setup:
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input={CONF_PASSWORD: api_key}
+        )
+        await hass.async_block_till_done()
+
+    assert setup.call_count == 1
+    assert init_integration.state is ConfigEntryState.LOADED
+    assert "update listener" not in caplog.text
 
 
 def _unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
