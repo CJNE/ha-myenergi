@@ -18,7 +18,8 @@ One file is one combination of devices (for example two Eddis, and a Zappi).
 In `eddi2_harvi2_zappi2`: Eddi 2 has heater 2 active with priority 2 and real
 tank readings (48 and 61) instead of 127 (no probe fitted). Zappi 2 is the
 maintainer's Zappi with its grid clamps set to `None`, so the site has one grid
-measurement, on Zappi 1. Harvi 2 is the single-phase Harvi from #611 with clamp
+measurement, on Zappi 1 (both Zappis report the same `grd` and `gen`, which
+are site totals). Harvi 2 is the single-phase Harvi from #611 with clamp
 1 changed from `Grid` to `Generation` for the same reason.
 
 ### What a file contains

@@ -398,12 +398,13 @@ NO_DNS = "[Errno -3] Temporary failure in name resolution"
 UNAVAILABLE_REPLIES = [
     pytest.param(_error(503), "SERVICE_MAINTENANCE", id="503"),
     # A reply without the header that names the server, such as the error page
-    # of a proxy, is shown as WrongCredentials. That is misleading and changes
-    # with the pymyenergi fix (B1).
-    pytest.param(_error(503, server=None), "WrongCredentials", id="503-no-server"),
+    # of a proxy
+    pytest.param(_error(503, server=None), "SERVICE_MAINTENANCE", id="503-no-server"),
     pytest.param({"side_effect": httpx.ReadTimeout}, "TimeoutException", id="timeout"),
     pytest.param(
-        {"side_effect": httpx.ConnectError(NO_DNS)}, NO_DNS, id="no-connection"
+        {"side_effect": httpx.ConnectError(NO_DNS)},
+        "CONNECTION_ERROR",
+        id="no-connection",
     ),
 ]
 

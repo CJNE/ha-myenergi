@@ -75,6 +75,8 @@ def mock_myenergi(site_data: dict):
         patch("pymyenergi.libbi.Libbi.fetch_history_data", return_value={}),
         # Libbi reads its charge target from the app API, which needs a login.
         patch("pymyenergi.libbi.Libbi.refresh_extra"),
+        # A Zappi reads its export margin from the app API, which needs a login.
+        patch("pymyenergi.connection.Connection.trpc_get", return_value={}),
     ):
         yield
 
@@ -109,6 +111,8 @@ def account_api() -> Iterator[AccountApi]:
     with (
         patch("pymyenergi.connection.Cognito", api.cognito_class),
         patch("pymyenergi.connection.Connection.send", new=send),
+        # A Zappi reads its export margin from the app API.
+        patch("pymyenergi.connection.Connection.trpc_get", return_value={}),
     ):
         yield api
 
