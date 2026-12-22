@@ -105,11 +105,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             app_email = user_input.get(CONF_APP_EMAIL, "")
             app_password = user_input.get(CONF_APP_PASSWORD, "")
-            error = None
-            if app_email and app_password:
-                error = await self._test_app_login(app_email, app_password)
-            elif app_email or app_password:
-                error = "app_incomplete"
+            error = await self._check_app_login(app_email, app_password)
             if not error:
                 return self.async_create_entry(
                     title=self._title,
@@ -138,10 +134,53 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_reconfigure(self, user_input=None):
-        """Let the user replace the API key, from the integration's menu."""
-        return await self._async_step_new_api_key(
-            self._get_reconfigure_entry(), "reconfigure", user_input
+        """Let the user choose which login to change, from the integration's menu."""
+        return self.async_show_menu(
+            step_id="reconfigure",
+            menu_options=["reconfigure_hub", "reconfigure_app"],
         )
+
+    async def async_step_reconfigure_hub(self, user_input=None):
+        """Let the user replace the API key."""
+        return await self._async_step_new_api_key(
+            self._get_reconfigure_entry(), "reconfigure_hub", user_input
+        )
+
+    async def async_step_reconfigure_app(self, user_input=None):
+        """Let the user add, change or remove the app login."""
+        entry = self._get_reconfigure_entry()
+        errors = {}
+
+        if user_input is not None:
+            app_email = user_input.get(CONF_APP_EMAIL, "")
+            app_password = user_input.get(CONF_APP_PASSWORD, "")
+            self._hub_data = entry.data
+            error = await self._check_app_login(app_email, app_password)
+            if not error:
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data_updates={
+                        CONF_APP_EMAIL: app_email,
+                        CONF_APP_PASSWORD: app_password,
+                    },
+                )
+            errors["base"] = error
+
+        # Never send the stored password back to the browser
+        suggested = user_input or {CONF_APP_EMAIL: entry.data.get(CONF_APP_EMAIL, "")}
+        return self.async_show_form(
+            step_id="reconfigure_app",
+            data_schema=self.add_suggested_values_to_schema(APP_SCHEMA, suggested),
+            errors=errors,
+        )
+
+    async def _check_app_login(self, app_email, app_password):
+        """Check what was typed for the app login. Both empty means no app login."""
+        if app_email and app_password:
+            return await self._test_app_login(app_email, app_password)
+        if app_email or app_password:
+            return "app_incomplete"
+        return None
 
     async def _async_step_new_api_key(self, entry, step_id, user_input):
         """Ask for an API key, check it, and replace the stored one."""
@@ -234,41 +273,20 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
     """Config flow options handler for myenergi."""
 
-    def __init__(self):
-        """Initialize HACS options flow."""
-
     async def async_step_init(self, user_input=None):  # pylint: disable=unused-argument
         """Manage the options."""
-        self.options = dict(self.config_entry.options)
         return await self.async_step_user()
 
     async def async_step_user(self, user_input=None):
-        """Handle a flow initialized by the user."""
+        """Ask for the update interval. Logins are changed under Reconfigure."""
         if user_input is not None:
-            # create a new dict to update config data (don't duplicate it in options)
-            cdata = {}
-            cdata[CONF_USERNAME] = self.config_entry.data[CONF_USERNAME]
-            cdata[CONF_PASSWORD] = self.config_entry.data[CONF_PASSWORD]
-            if CONF_APP_EMAIL in user_input:
-                cdata[CONF_APP_EMAIL] = user_input[CONF_APP_EMAIL]
-                del user_input[CONF_APP_EMAIL]
-            if CONF_APP_PASSWORD in user_input:
-                cdata[CONF_APP_PASSWORD] = user_input[CONF_APP_PASSWORD]
-                del user_input[CONF_APP_PASSWORD]
-
-            # now update config data
-            self.hass.config_entries.async_update_entry(self.config_entry, data=cdata)
-
-            # finally update options data (which is now only the SCAN_INTERVAL)
-            self.options.update(user_input)
-            return await self._update_options()
+            return self.async_create_entry(
+                data={**self.config_entry.options, **user_input}
+            )
 
         scan_interval = self.config_entry.options.get(
             CONF_SCAN_INTERVAL, SCAN_INTERVAL.total_seconds()
         )
-        app_email = self.config_entry.data.get(CONF_APP_EMAIL, "")
-        app_password = self.config_entry.data.get(CONF_APP_PASSWORD, "")
-
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
@@ -278,16 +296,6 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
                     ): NumberSelector(
                         NumberSelectorConfig(min=1, max=300, step=1),
                     ),
-                    vol.Optional(CONF_APP_EMAIL, default=app_email): EMAIL_SELECTOR,
-                    vol.Optional(
-                        CONF_APP_PASSWORD, default=app_password
-                    ): PASSWORD_SELECTOR,
                 }
             ),
-        )
-
-    async def _update_options(self):
-        """Update config entry options."""
-        return self.async_create_entry(
-            title=self.config_entry.data.get("Hub " + CONF_USERNAME), data=self.options
         )

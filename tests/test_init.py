@@ -12,8 +12,9 @@ the first update (#812). A refused login does not start a re-login yet; it is
 retried like any other failure. The re-login form exists, but nothing opens it
 until the reauth plan's step B4, which changes the refused-login case.
 
-Saving the options reloads the integration. The entities stay the same, the
-new update interval and app login are used from then on, and saving while the
+Saving the options or changing a login reloads the integration. The entities
+stay the same, the new update interval and app login are used from then on, and
+saving while the
 cloud is down does not leave the integration stuck.
 """
 
@@ -289,19 +290,22 @@ async def test_update_interval_from_older_installs(
         assert await _polls_after(hass, freezer, fetch, 30) == 1
 
 
-async def test_new_app_login_used_after_saving_options(
+async def test_new_app_login_used_after_reconfigure(
     hass: HomeAssistant, init_integration: ConfigEntry, account_api: AccountApi
 ) -> None:
-    """An app login typed in the options is used to log in when the entry reloads."""
-    await _save_options(
-        hass,
-        init_integration,
-        **{
-            CONF_SCAN_INTERVAL: 60,
+    """An app login added under Reconfigure is used when the entry reloads."""
+    result = await init_integration.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "reconfigure_app"}
+    )
+    await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
             CONF_APP_EMAIL: "me@example.com",
             CONF_APP_PASSWORD: "pw",
         },
     )
+    await hass.async_block_till_done()
 
     assert init_integration.state is ConfigEntryState.LOADED
     assert account_api.cognito_class.call_args.kwargs["username"] == "me@example.com"

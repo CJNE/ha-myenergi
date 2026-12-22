@@ -145,7 +145,7 @@ A new key cancels the previous one, so anything else that uses the old key stops
 3. Enter the hub serial number and API key.
 4. Enter your myenergi app email and password, or leave both empty to skip.
 
-To add, change or remove the app login later, open the integration and choose **Configure**.
+To change the API key, or to add, change or remove the app login later, see [Changing a login](#changing-a-login).
 
 ### Login errors
 
@@ -208,9 +208,9 @@ go to:
 - Select `Need a different version`.
 - Choose the latest (beta) version.
 
-### Updating API key
+### Changing a login
 
-If you need to change your API key for any reason, open the integration under Settings > Devices & services, open the three-dot menu of the entry and choose **Reconfigure**. Enter the new API key. Your entities, history and automations stay as they are.
+Open the integration under Settings > Devices & services, open the three-dot menu of the entry and choose **Reconfigure**. Then choose **Hub API key** or **myenergi app login**. To remove the app login, clear both fields. Your entities, history and automations stay as they are.
 
 If the master device is changed or replaced, a new API key is needed.
 
