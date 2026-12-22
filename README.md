@@ -153,6 +153,7 @@ To add, change or remove the app login later, open the integration and choose **
 | --- | --- |
 | Hub serial number or API key is wrong | Check the serial number. If in doubt, generate a new API key |
 | App email or password is wrong | Sign in to myaccount with the same email and password to check them |
+| Enter both the app email and the app password, or leave both empty | Fill in both fields, or clear both to continue without the app login |
 | Could not connect to myenergi / Connection timed out | Try again later |
 
 ## Commonly used helpers and automations
