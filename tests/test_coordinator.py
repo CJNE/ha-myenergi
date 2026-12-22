@@ -185,7 +185,7 @@ async def test_app_token_refresh_fails_while_polling(
         problems[0]
         .getMessage()
         .endswith(
-            'myenergi update failed: Could not connect to the endpoint URL: "cognito"'
+            'update failed: APP_LOGIN_ERROR: Could not connect to the endpoint URL: "cognito"'
         )
     )
 

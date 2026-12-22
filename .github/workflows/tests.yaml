@@ -209,7 +209,7 @@ jobs:
         # an API that this Home Assistant release still imports.
         run: |
           uv venv
-          uv pip install "pytest-homeassistant-custom-component==0.13.190" "pymyenergi==0.2.3" "josepy<2"
+          uv pip install "pytest-homeassistant-custom-component==0.13.190" "pymyenergi==0.3.0" "josepy<2"
 
       - name: Tests suite
         # Coverage is enforced by the main test job.

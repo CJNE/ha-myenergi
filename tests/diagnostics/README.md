@@ -11,13 +11,15 @@ One file is one combination of devices (for example two Eddis, and a Zappi).
 | `eddi2_harvi2_zappi2` | Built from issue #618 plus devices from #611 and the maintainer's Zappi (below) | 2 Eddi, 2 Harvi, 2 Zappi | Every device type twice, each set up differently | Most tests, and the entity snapshots |
 | `eddi2_harvi2_zappi1` | Issue #618, Jan 2025 | 2 Eddi, 2 Harvi, 1 Zappi | Three-phase, Eddi boosting | Nothing yet |
 | `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Nothing yet |
+| `libbi1` | Hand-made from the test data of PR #749 (issue #727) | 1 Libbi | 20 kWh battery (`mbc` 20400) | `test_number.py` |
 | `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Nothing yet |
 | `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | `test_sensor.py` |
 
 In `eddi2_harvi2_zappi2`: Eddi 2 has heater 2 active with priority 2 and real
 tank readings (48 and 61) instead of 127 (no probe fitted). Zappi 2 is the
 maintainer's Zappi with its grid clamps set to `None`, so the site has one grid
-measurement, on Zappi 1. Harvi 2 is the single-phase Harvi from #611 with clamp
+measurement, on Zappi 1 (both Zappis report the same `grd` and `gen`, which
+are site totals). Harvi 2 is the single-phase Harvi from #611 with clamp
 1 changed from `Grid` to `Generation` for the same reason.
 
 ### What a file contains

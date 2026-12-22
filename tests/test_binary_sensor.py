@@ -1,12 +1,17 @@
 """Test myenergi binary sensors: the registry entry and state of each one."""
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import STATE_OFF
+from homeassistant.const import STATE_ON
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from syrupy.assertion import SnapshotAssertion
 
+from . import get_entity_id
 from . import snapshot_entities
+
+ZAPPI = 10000021
 
 
 async def test_entities(
@@ -20,3 +25,14 @@ async def test_entities(
     await snapshot_entities(
         hass, entity_registry, snapshot, mock_config_entry, Platform.BINARY_SENSOR
     )
+
+
+async def test_zappi_manual_boost(
+    hass: HomeAssistant, init_integration: ConfigEntry, set_device_field
+) -> None:
+    """The "Boosting Manual" binary sensor follows the Zappi's `bsm` field."""
+    entity_id = get_entity_id(hass, "binary_sensor", f"77889900ab-{ZAPPI}-bsm")
+    assert hass.states.get(entity_id).state == STATE_OFF
+
+    await set_device_field(ZAPPI, "bsm", 1)
+    assert hass.states.get(entity_id).state == STATE_ON

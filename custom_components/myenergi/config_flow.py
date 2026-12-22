@@ -4,9 +4,11 @@ import logging
 import traceback
 
 import voluptuous as vol
+from botocore.exceptions import ClientError
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.selector import NumberSelector
 from homeassistant.helpers.selector import NumberSelectorConfig
 from homeassistant.helpers.selector import TextSelector
@@ -44,6 +46,15 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         self._errors = {}
 
         if user_input is not None:
+            # The hub serial identifies the account. Entries made before unique
+            # ids existed have none, so compare their stored serial as well.
+            hub_serial = user_input[CONF_USERNAME]
+            for entry in self._async_current_entries():
+                if entry.data.get(CONF_USERNAME) == hub_serial:
+                    return self.async_abort(reason="already_configured")
+            await self.async_set_unique_id(hub_serial)
+            self._abort_if_unique_id_configured()
+
             err, client = await self._test_credentials(
                 user_input[CONF_USERNAME],
                 user_input[CONF_PASSWORD],
@@ -140,7 +151,13 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         _LOGGER.debug("Test myenergi credentials")
         try:
             conn = await self.hass.async_add_executor_job(
-                Connection, username, password, app_password, app_email
+                Connection,
+                username,
+                password,
+                app_password,
+                app_email,
+                20,
+                get_async_client(self.hass),
             )
             if app_password and app_email:
                 await conn.discoverLocations()
@@ -149,15 +166,27 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             return None, client
         except WrongCredentials:
             error = "auth"
+        except ClientError as ex:
+            # Cognito refuses a wrong app password (NotAuthorizedException)
+            # or an unknown app email (UserNotFoundException) this way.
+            code = ex.response.get("Error", {}).get("Code")
+            if code not in ("NotAuthorizedException", "UserNotFoundException"):
+                return self._unexpected_error(ex), None
+            error = "auth"
         except TimeoutException:
             _LOGGER.error("Timeout when communicating with myenergi servers")
             error = "connection_timeout"
         except Exception as ex:  # pylint: disable=broad-except
-            _LOGGER.error(
-                "".join(traceback.format_exception(ex, value=ex, tb=ex.__traceback__))
-            )
-            error = "connection"
+            return self._unexpected_error(ex), None
         return error, None
+
+    @staticmethod
+    def _unexpected_error(ex):
+        """Log an error nobody expected, with its traceback, and return its key."""
+        _LOGGER.error(
+            "".join(traceback.format_exception(ex, value=ex, tb=ex.__traceback__))
+        )
+        return "connection"
 
 
 class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
