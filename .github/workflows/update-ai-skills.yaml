@@ -73,7 +73,7 @@ jobs:
           fi
 
       - name: Open or update the pull request
-        uses: peter-evans/create-pull-request@v8.1.3
+        uses: peter-evans/create-pull-request@v8.1.4
         with:
           branch: update-ai-skills
           delete-branch: true
