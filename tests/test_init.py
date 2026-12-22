@@ -38,6 +38,7 @@ from syrupy.assertion import SnapshotAssertion
 
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
+from custom_components.myenergi.const import CONF_PASSWORD
 from custom_components.myenergi.const import CONF_SCAN_INTERVAL
 from custom_components.myenergi.const import CONF_USERNAME
 from custom_components.myenergi.const import DOMAIN
@@ -405,3 +406,100 @@ async def test_device_added_after_setup(
     assert EDDIS <= serials_with_entities(hass, mock_config_entry)
     assert len(after) == len(set(after))
     assert set(before) < set(after)
+
+
+NEW_HUB = {CONF_USERNAME: "90000000", CONF_PASSWORD: "new_api_key"}
+
+
+async def _replace_hub(hass: HomeAssistant, entry: ConfigEntry, user_input=NEW_HUB):
+    """Reconfigure > I replaced my hub or gateway."""
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "reconfigure_replace"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input=user_input
+    )
+    await hass.async_block_till_done()
+    return result
+
+
+def find_hub_device(
+    hass: HomeAssistant, entry: ConfigEntry, serial: str
+) -> dr.DeviceEntry:
+    """Return the hub device with this serial."""
+    return next(
+        device
+        for device in dr.async_entries_for_config_entry(
+            dr.async_get(hass), entry.entry_id
+        )
+        if (DOMAIN, serial) in device.identifiers
+    )
+
+
+def _entity_ids(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
+    return {entity.entity_id for entity in _entities(hass, entry)}
+
+
+@pytest.mark.parametrize("data", [MOCK_CONFIG, MOCK_APP_CONFIG], ids=["hub", "tariff"])
+async def test_replaced_hub_keeps_entities(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+    data: dict,
+) -> None:
+    """A new hub serial takes over the entities and the hub device of the old one."""
+    entry = create_mock_myenergi_config_entry(hass, data=data)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    old_serial = data[CONF_USERNAME]
+    new_serial = NEW_HUB[CONF_USERNAME]
+    entity_ids = _entity_ids(hass, entry)
+    unique_ids = set(_unique_ids(hass, entry))
+    hub_id = find_hub_device(hass, entry, old_serial).id
+
+    result = await _replace_hub(hass, entry)
+
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.unique_id == new_serial
+    assert entry.data == {**data, **NEW_HUB}
+    # The same entities, with the new serial in the unique ids that had the old one
+    assert _entity_ids(hass, entry) == entity_ids
+    assert set(_unique_ids(hass, entry)) == {
+        unique_id.replace(old_serial, new_serial) for unique_id in unique_ids
+    }
+    assert find_hub_device(hass, entry, new_serial).id == hub_id
+
+
+async def test_replaced_hub_must_share_a_device(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """A login that sees none of the known devices is another system: refused."""
+    unique_ids = _unique_ids(hass, init_integration)
+    other_site = without_devices(
+        load_diagnostics("eddi2_harvi2_zappi2"), "eddi", "harvi", "zappi"
+    )
+
+    with patch("pymyenergi.client.MyenergiClient.fetch_data", return_value=other_site):
+        result = await _replace_hub(hass, init_integration)
+
+    assert result["errors"] == {"base": "no_known_devices"}
+    assert init_integration.data == MOCK_CONFIG
+    assert _unique_ids(hass, init_integration) == unique_ids
+
+
+async def test_replaced_hub_already_added(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """A serial that has its own entry cannot be taken over."""
+    MockConfigEntry(
+        domain=DOMAIN,
+        data={**MOCK_CONFIG, **NEW_HUB},
+        disabled_by=ConfigEntryDisabler.USER,
+    ).add_to_hass(hass)
+
+    result = await _replace_hub(hass, init_integration)
+
+    assert result["reason"] == "already_configured"
+    assert init_integration.data == MOCK_CONFIG
