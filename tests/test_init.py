@@ -25,6 +25,7 @@ import pytest
 from botocore.exceptions import EndpointConnectionError
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
@@ -38,7 +39,10 @@ from syrupy.assertion import SnapshotAssertion
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
 from custom_components.myenergi.const import CONF_SCAN_INTERVAL
+from custom_components.myenergi.const import CONF_USERNAME
+from custom_components.myenergi.const import DOMAIN
 
+from . import MockConfigEntry
 from . import async_fire_time_changed
 from . import create_mock_myenergi_config_entry
 from . import load_diagnostics
@@ -329,6 +333,38 @@ async def test_saving_options_while_cloud_is_down(
     assert await hass.config_entries.async_reload(init_integration.entry_id)
     await hass.async_block_till_done()
     assert init_integration.state is ConfigEntryState.LOADED
+
+
+@pytest.mark.parametrize(
+    ("other_entry_unique_id", "expected"),
+    [
+        pytest.param(None, MOCK_CONFIG[CONF_USERNAME], id="only-entry"),
+        pytest.param(MOCK_CONFIG[CONF_USERNAME], None, id="hub-added-twice"),
+    ],
+)
+async def test_old_entry_gets_the_hub_serial_as_unique_id(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    other_entry_unique_id: str | None,
+    expected: str | None,
+) -> None:
+    """An entry from before unique ids gets one, unless another entry has it."""
+    if other_entry_unique_id:
+        MockConfigEntry(
+            domain=DOMAIN,
+            data=MOCK_CONFIG,
+            unique_id=other_entry_unique_id,
+            minor_version=2,
+            disabled_by=ConfigEntryDisabler.USER,
+        ).add_to_hass(hass)
+    entry = create_mock_myenergi_config_entry(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.unique_id == expected
+    assert entry.minor_version == 2
+    assert entry.data == MOCK_CONFIG
 
 
 def _unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
