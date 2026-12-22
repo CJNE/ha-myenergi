@@ -9,6 +9,7 @@ from botocore.exceptions import ClientError
 from botocore.exceptions import EndpointConnectionError
 from homeassistant import config_entries
 from homeassistant import data_entry_flow
+from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
 
@@ -21,7 +22,34 @@ from custom_components.myenergi.const import DOCS_URL
 from custom_components.myenergi.const import DOMAIN
 
 from . import MockConfigEntry
+from .const import MOCK_APP_CONFIG
 from .const import MOCK_CONFIG
+
+HUB_INPUT = {
+    CONF_USERNAME: MOCK_CONFIG[CONF_USERNAME],
+    CONF_PASSWORD: MOCK_CONFIG[CONF_PASSWORD],
+}
+APP_INPUT = {
+    CONF_APP_EMAIL: MOCK_APP_CONFIG[CONF_APP_EMAIL],
+    CONF_APP_PASSWORD: MOCK_APP_CONFIG[CONF_APP_PASSWORD],
+}
+
+
+async def _submit_hub_login(hass):
+    """Start the setup flow and fill in the hub login."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input=HUB_INPUT
+    )
+
+
+async def _submit_app_login(hass, result, user_input):
+    """Fill in (or, with no input, skip) the app login step."""
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input=user_input
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -41,148 +69,166 @@ def bypass_setup_fixture():
 
 
 async def test_successful_config_flow(hass, mock_myenergi):
-    """Test a successful config flow."""
-    # Initialize a config flow
+    """The hub login comes first, then the app login, which can be skipped."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
-
-    # Check that the config flow shows the user form as the first step
     assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["step_id"] == "user"
     # Translations may not contain URLs (Hassfest rule), so the help link is
     # passed in as a placeholder.
     assert result["description_placeholders"] == {"docs_url": DOCS_URL}
 
-    # If a user were to enter `test_username` for username and `test_password`
-    # for password, it would result in this function call
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input=MOCK_CONFIG
+        result["flow_id"], user_input=HUB_INPUT
     )
+    assert result["type"] == data_entry_flow.FlowResultType.FORM
+    assert result["step_id"] == "app"
 
-    # Check that the config flow is complete and a new entry is created with
-    # the input data
+    result = await _submit_app_login(hass, result, {})
+
     assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
     assert result["title"] == "Test Site"
     assert result["data"] == MOCK_CONFIG
     assert result["result"]
 
 
-async def test_config_flow_checks_the_app_login(hass, mock_myenergi):
-    """The setup form checks the app login when one is entered."""
-    config = {
-        **MOCK_CONFIG,
-        CONF_APP_EMAIL: "app@example.com",
-        CONF_APP_PASSWORD: "app_password",
-    }
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+async def test_config_flow_checks_and_stores_the_app_login(hass, mock_myenergi):
+    """An app login is checked and stored with the hub login."""
+    result = await _submit_hub_login(hass)
 
     # The app login is checked against the Cognito service; keep it offline.
     with patch("custom_components.myenergi.config_flow.Connection") as connection:
         connection.return_value.discoverLocations = AsyncMock()
-        connection.return_value.trpc_get = AsyncMock(return_value={})
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], user_input=config
-        )
+        result = await _submit_app_login(hass, result, APP_INPUT)
 
     assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert result["data"] == MOCK_APP_CONFIG
     connection.return_value.discoverLocations.assert_awaited_once()
 
 
+@pytest.mark.parametrize("field", [CONF_APP_EMAIL, CONF_APP_PASSWORD])
+async def test_config_flow_needs_both_app_fields(hass, mock_myenergi, field):
+    """Half an app login is refused, and clearing it lets the user skip."""
+    result = await _submit_hub_login(hass)
+
+    result = await _submit_app_login(hass, result, {field: APP_INPUT[field]})
+
+    assert result["step_id"] == "app"
+    assert result["errors"] == {"base": "app_incomplete"}
+
+    result = await _submit_app_login(hass, result, {})
+    assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert result["data"] == MOCK_CONFIG
+
+
 @pytest.mark.parametrize(
-    ("error", "reason"),
+    ("exception", "error"),
     [
-        pytest.param(Exception, "connection", id="unexpected-error"),
-        pytest.param(WrongCredentials, "auth", id="wrong-credentials"),
-        pytest.param(TimeoutException, "connection_timeout", id="timeout"),
+        pytest.param(Exception, "unknown", id="unexpected-error"),
+        pytest.param(MyenergiException, "cannot_connect", id="server-error"),
+        pytest.param(WrongCredentials, "invalid_auth", id="wrong-credentials"),
+        pytest.param(TimeoutException, "timeout_connect", id="timeout"),
     ],
 )
-async def test_failed_config_flow(hass, mock_myenergi, error, reason):
-    """The form shows the reason when the cloud check of the credentials fails."""
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
-
-    with patch("pymyenergi.client.MyenergiClient.refresh", side_effect=error):
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], user_input=MOCK_CONFIG
-        )
+async def test_failed_hub_login_then_retry(hass, mock_myenergi, exception, error):
+    """A failed hub login shows the reason, and submitting again works."""
+    with patch("pymyenergi.client.MyenergiClient.refresh", side_effect=exception):
+        result = await _submit_hub_login(hass)
 
     assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["step_id"] == "user"
-    assert result["errors"] == {"base": reason}
+    assert result["errors"] == {"base": error}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input=HUB_INPUT
+    )
+    assert result["step_id"] == "app"
+
+
+def _cognito_error(code):
+    return ClientError({"Error": {"Code": code, "Message": "Refused"}}, "InitiateAuth")
 
 
 @pytest.mark.parametrize(
-    "code",
+    ("target", "exception", "error"),
     [
-        pytest.param("NotAuthorizedException", id="wrong-password"),
-        pytest.param("UserNotFoundException", id="wrong-email"),
+        pytest.param(
+            "pymyenergi.connection.Cognito",
+            _cognito_error("NotAuthorizedException"),
+            "app_auth",
+            id="wrong-password",
+        ),
+        pytest.param(
+            "pymyenergi.connection.Cognito",
+            _cognito_error("UserNotFoundException"),
+            "app_auth",
+            id="wrong-email",
+        ),
+        pytest.param(
+            "pymyenergi.connection.Cognito",
+            _cognito_error("InternalErrorException"),
+            "cannot_connect",
+            id="cognito-broken",
+        ),
+        pytest.param(
+            "pymyenergi.connection.Cognito",
+            EndpointConnectionError(endpoint_url="x"),
+            "cannot_connect",
+            id="no-internet",
+        ),
+        pytest.param(
+            "pymyenergi.connection.Connection.discoverLocations",
+            TimeoutException(),
+            "timeout_connect",
+            id="location-timeout",
+        ),
+        pytest.param(
+            "pymyenergi.connection.Connection.discoverLocations",
+            WrongCredentials(),
+            "app_auth",
+            id="location-refused",
+        ),
+        pytest.param(
+            "pymyenergi.connection.Connection.discoverLocations",
+            KeyError("content"),
+            "unknown",
+            id="unexpected-reply",
+        ),
     ],
 )
-async def test_wrong_app_login_shows_auth_error_without_traceback(
-    hass, mock_myenergi, caplog, code
+async def test_failed_app_login_then_retry(
+    hass, mock_myenergi, caplog, target, exception, error
 ):
-    """A refused app email or password shows the "auth" error and logs no traceback.
+    """A failed app login shows its own error, and submitting again works.
 
-    Cognito answers NotAuthorizedException for a wrong password and
-    UserNotFoundException for an unknown email. Both are the user's typo, not a
-    connection problem or a bug to log.
+    Only an unexpected failure logs a traceback.
     """
-    refused = ClientError(
-        {"Error": {"Code": code, "Message": "Refused"}}, "InitiateAuth"
-    )
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
+    result = await _submit_hub_login(hass)
 
     # Fake the whole Cognito class: creating one fetches signing keys online.
-    with patch("pymyenergi.connection.Cognito") as cognito:
-        cognito.return_value.authenticate.side_effect = refused
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"],
-            user_input={
-                **MOCK_CONFIG,
-                CONF_APP_EMAIL: "me@example.com",
-                CONF_APP_PASSWORD: "wrong",
-            },
-        )
+    with (
+        patch("pymyenergi.connection.Cognito"),
+        patch("pymyenergi.connection.Connection.discoverLocations"),
+    ):
+        with patch(target, side_effect=exception):
+            result = await _submit_app_login(hass, result, APP_INPUT)
 
-    assert result["type"] == data_entry_flow.FlowResultType.FORM
-    assert result["errors"] == {"base": "auth"}
-    assert "Traceback" not in caplog.text
+        assert result["type"] == data_entry_flow.FlowResultType.FORM
+        assert result["step_id"] == "app"
+        assert result["errors"] == {"base": error}
+        assert ("Traceback" in caplog.text) == (error == "unknown")
 
+        result = await _submit_app_login(hass, result, APP_INPUT)
 
-async def test_other_app_login_client_error_shows_connection_error(hass, mock_myenergi):
-    """A Cognito error that is not a refused password still shows "connection"."""
-    broken = ClientError(
-        {"Error": {"Code": "InternalErrorException", "Message": "Oops"}},
-        "InitiateAuth",
-    )
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
-
-    # Fake the whole Cognito class: creating one fetches signing keys online.
-    with patch("pymyenergi.connection.Cognito") as cognito:
-        cognito.return_value.authenticate.side_effect = broken
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], user_input=APP_LOGIN_CONFIG
-        )
-
-    assert result["errors"] == {"base": "connection"}
+    assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
+    assert result["data"] == MOCK_APP_CONFIG
 
 
 async def test_config_flow_sets_unique_id_from_hub_serial(hass, mock_myenergi):
     """The new entry's unique_id is the hub serial."""
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input=MOCK_CONFIG
-    )
+    result = await _submit_hub_login(hass)
+    result = await _submit_app_login(hass, result, {})
 
     assert result["result"].unique_id == MOCK_CONFIG[CONF_USERNAME]
 
@@ -202,12 +248,7 @@ async def test_config_flow_aborts_for_a_hub_already_added(
         domain=DOMAIN, data=MOCK_CONFIG, unique_id=existing_unique_id
     ).add_to_hass(hass)
 
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN, context={"source": config_entries.SOURCE_USER}
-    )
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], user_input=MOCK_CONFIG
-    )
+    result = await _submit_hub_login(hass)
 
     assert result["type"] == data_entry_flow.FlowResultType.ABORT
     assert result["reason"] == "already_configured"
@@ -268,72 +309,6 @@ async def test_options_flow_keeps_app_login(hass):
     assert entry.data[CONF_APP_PASSWORD] == "app_password"
 
 
-APP_LOGIN_CONFIG = {
-    **MOCK_CONFIG,
-    CONF_APP_EMAIL: "me@example.com",
-    CONF_APP_PASSWORD: "pw",
-}
-
-
-@pytest.mark.parametrize(
-    ("failing_step", "error"),
-    [
-        pytest.param(
-            (
-                "pymyenergi.connection.Cognito",
-                EndpointConnectionError(endpoint_url="x"),
-            ),
-            "connection",
-            id="app-login-no-internet",
-        ),
-        pytest.param(
-            ("pymyenergi.connection.Connection.discoverLocations", TimeoutException()),
-            "connection_timeout",
-            id="location-timeout",
-        ),
-        pytest.param(
-            ("pymyenergi.connection.Connection.discoverLocations", WrongCredentials()),
-            "auth",
-            id="location-refused",
-        ),
-        pytest.param(
-            ("pymyenergi.client.MyenergiClient.refresh", TimeoutException()),
-            "connection_timeout",
-            id="hub-timeout",
-        ),
-    ],
-)
-async def test_config_flow_error_then_retry(hass, mock_myenergi, failing_step, error):
-    """A failed app login or cloud check shows an error, and submitting again works.
-
-    The form stays open after the error, so the user can try again once the
-    cause is gone, and the entry is then created with what they entered.
-    """
-    target, exception = failing_step
-    with (
-        patch("pymyenergi.connection.Cognito"),
-        patch("pymyenergi.connection.Connection.discoverLocations"),
-    ):
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": config_entries.SOURCE_USER}
-        )
-        with patch(target, side_effect=exception):
-            result = await hass.config_entries.flow.async_configure(
-                result["flow_id"], user_input=APP_LOGIN_CONFIG
-            )
-
-        assert result["type"] == data_entry_flow.FlowResultType.FORM
-        assert result["step_id"] == "user"
-        assert result["errors"] == {"base": error}
-
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], user_input=APP_LOGIN_CONFIG
-        )
-
-    assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
-    assert result["data"] == APP_LOGIN_CONFIG
-
-
 # Reauth (started by Home Assistant when the hub rejects the key) and
 # reconfigure (started by the user from the integration's menu) ask for a new
 # API key in the same way. Each case: (source, step, reason when it succeeds).
@@ -391,9 +366,9 @@ async def test_new_key_flow_updates_api_key(hass, mock_myenergi, source, step, r
 @pytest.mark.parametrize(
     ("exception", "error"),
     [
-        (WrongCredentials, "auth"),
-        (TimeoutException, "connection_timeout"),
-        (Exception, "connection"),
+        (WrongCredentials, "invalid_auth"),
+        (TimeoutException, "timeout_connect"),
+        (Exception, "unknown"),
     ],
 )
 async def test_new_key_flow_errors_keep_the_form_open(

@@ -1,18 +1,8 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "description": "Benötigen Sie Hilfe bei der Konfiguration sollten Sie nachsehen unter: {docs_url}",
-        "data": {
-          "username": "Hub serial number",
-          "password": "API key / Password"
-        }
-      }
-    },
     "error": {
-      "auth": "Hub serial oder API key ist falsch.",
-      "connection": "Konnte keine Verbidnung zu  myenergi aufbauen, versuchen Sie es bitte später erneut.",
-      "connection_timeout": "Zeitüberschreitung bei der Verbindung, Server könnten überlastet sein. Versuchen Sie es bitte später erneut."
+      "cannot_connect": "Konnte keine Verbidnung zu  myenergi aufbauen, versuchen Sie es bitte später erneut.",
+      "timeout_connect": "Zeitüberschreitung bei der Verbindung, Server könnten überlastet sein. Versuchen Sie es bitte später erneut."
     },
     "abort": {
       "single_instance_allowed": "Sie können nur eine Instanz verwenden."

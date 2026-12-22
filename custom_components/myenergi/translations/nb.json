@@ -1,18 +1,8 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "description": "Hvis du trenger hjep til konfigurasjon ta en titt her: {docs_url}",
-        "data": {
-          "username": "Hub serienummver",
-          "password": "API nyckel"
-        }
-      }
-    },
     "error": {
-      "auth": "Brukernavn/Passord er feil.",
-      "connection": "Could not connect to myenergi, please try again in a while.",
-      "connection_timeout": "Connection timed out, servers might be busy, please try again in a while."
+      "cannot_connect": "Could not connect to myenergi, please try again in a while.",
+      "timeout_connect": "Connection timed out, servers might be busy, please try again in a while."
     },
     "abort": {
       "single_instance_allowed": "Denne integrasjonen kan kun konfigureres en gang."
