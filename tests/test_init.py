@@ -11,8 +11,9 @@ loads. The same holds when the app login or the location lookup fails before
 the first update (#812). A refused API key is different: retrying cannot help,
 so Home Assistant asks for a new key instead.
 
-Saving the options reloads the integration. The entities stay the same, the
-new update interval and app login are used from then on, and saving while the
+Saving the options or changing a login reloads the integration. The entities
+stay the same, the new update interval and app login are used from then on, and
+saving while the
 cloud is down does not leave the integration stuck.
 """
 
@@ -23,6 +24,7 @@ import pytest
 from botocore.exceptions import EndpointConnectionError
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
@@ -37,7 +39,10 @@ from syrupy.assertion import SnapshotAssertion
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
 from custom_components.myenergi.const import CONF_SCAN_INTERVAL
+from custom_components.myenergi.const import CONF_USERNAME
+from custom_components.myenergi.const import DOMAIN
 
+from . import MockConfigEntry
 from . import async_fire_time_changed
 from . import create_mock_myenergi_config_entry
 from . import load_diagnostics
@@ -304,19 +309,22 @@ async def test_update_interval_from_older_installs(
         assert await _polls_after(hass, freezer, fetch, 30) == 1
 
 
-async def test_new_app_login_used_after_saving_options(
+async def test_new_app_login_used_after_reconfigure(
     hass: HomeAssistant, init_integration: ConfigEntry, account_api: AccountApi
 ) -> None:
-    """An app login typed in the options is used to log in when the entry reloads."""
-    await _save_options(
-        hass,
-        init_integration,
-        **{
-            CONF_SCAN_INTERVAL: 60,
+    """An app login added under Reconfigure is used when the entry reloads."""
+    result = await init_integration.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], user_input={"next_step_id": "reconfigure_app"}
+    )
+    await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        user_input={
             CONF_APP_EMAIL: "me@example.com",
             CONF_APP_PASSWORD: "pw",
         },
     )
+    await hass.async_block_till_done()
 
     assert init_integration.state is ConfigEntryState.LOADED
     assert account_api.cognito_class.call_args.kwargs["username"] == "me@example.com"
@@ -340,6 +348,38 @@ async def test_saving_options_while_cloud_is_down(
     assert await hass.config_entries.async_reload(init_integration.entry_id)
     await hass.async_block_till_done()
     assert init_integration.state is ConfigEntryState.LOADED
+
+
+@pytest.mark.parametrize(
+    ("other_entry_unique_id", "expected"),
+    [
+        pytest.param(None, MOCK_CONFIG[CONF_USERNAME], id="only-entry"),
+        pytest.param(MOCK_CONFIG[CONF_USERNAME], None, id="hub-added-twice"),
+    ],
+)
+async def test_old_entry_gets_the_hub_serial_as_unique_id(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    other_entry_unique_id: str | None,
+    expected: str | None,
+) -> None:
+    """An entry from before unique ids gets one, unless another entry has it."""
+    if other_entry_unique_id:
+        MockConfigEntry(
+            domain=DOMAIN,
+            data=MOCK_CONFIG,
+            unique_id=other_entry_unique_id,
+            minor_version=2,
+            disabled_by=ConfigEntryDisabler.USER,
+        ).add_to_hass(hass)
+    entry = create_mock_myenergi_config_entry(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.unique_id == expected
+    assert entry.minor_version == 2
+    assert entry.data == MOCK_CONFIG
 
 
 def _unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
