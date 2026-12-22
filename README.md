@@ -211,9 +211,9 @@ go to:
 
 ### Changing a login
 
-Open the integration under Settings > Devices & services, open the three-dot menu of the entry and choose **Reconfigure**. Then choose **Hub API key** or **myenergi app login**. To remove the app login, clear both fields. Your entities, history and automations stay as they are.
+Open the integration under Settings > Devices & services, open the three-dot menu of the entry and choose **Reconfigure**. Then choose **Hub API key**, **myenergi app login** or **I replaced my hub or gateway**. To remove the app login, clear both fields. Your entities, history and automations stay as they are.
 
-If the master device is changed or replaced, a new API key is needed.
+If the hub or gateway is changed or replaced, create a new API key on the new one and choose **I replaced my hub or gateway**. Do not remove the integration first: that loses your entity settings.
 
 If an additional device is added, it can take a few hours before it shows up.
 

@@ -9,6 +9,8 @@ from botocore.exceptions import ClientError
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.selector import NumberSelector
 from homeassistant.helpers.selector import NumberSelectorConfig
@@ -139,7 +141,11 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         """Let the user choose which login to change, from the integration's menu."""
         return self.async_show_menu(
             step_id="reconfigure",
-            menu_options=["reconfigure_hub", "reconfigure_app"],
+            menu_options=[
+                "reconfigure_hub",
+                "reconfigure_app",
+                "reconfigure_replace",
+            ],
         )
 
     async def async_step_reconfigure_hub(self, user_input=None):
@@ -176,6 +182,76 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=self.add_suggested_values_to_schema(APP_SCHEMA, suggested),
             errors=errors,
         )
+
+    async def async_step_reconfigure_replace(self, user_input=None):
+        """Move the entry to a new hub or gateway of the same myenergi system."""
+        entry = self._get_reconfigure_entry()
+        errors = {}
+
+        if user_input is not None:
+            new_serial = user_input[CONF_USERNAME]
+            for other in self._async_current_entries():
+                if other.entry_id == entry.entry_id:
+                    continue
+                if other.data.get(CONF_USERNAME) == new_serial:
+                    return self.async_abort(reason="already_configured")
+
+            error, client = await self._test_hub_login(
+                new_serial, user_input[CONF_PASSWORD]
+            )
+            if not error and not await self._shares_a_device(entry, client):
+                error = "no_known_devices"
+            if not error:
+                self._move_hub_entities(entry, new_serial)
+                return self.async_update_reload_and_abort(
+                    entry, unique_id=new_serial, data_updates=user_input
+                )
+            errors["base"] = error
+
+        return self.async_show_form(
+            step_id="reconfigure_replace",
+            data_schema=self.add_suggested_values_to_schema(HUB_SCHEMA, user_input),
+            errors=errors,
+        )
+
+    async def _shares_a_device(self, entry, client):
+        """Whether the new login sees a device this entry already has."""
+        old_serial = entry.data[CONF_USERNAME]
+        known = {
+            str(identifier)
+            for device in dr.async_entries_for_config_entry(
+                dr.async_get(self.hass), entry.entry_id
+            )
+            for domain, identifier in device.identifiers
+            # The hub device has the old serial as text; other devices have numbers
+            if domain == DOMAIN and identifier != old_serial
+        }
+        devices = await client.get_devices("all", False)
+        return any(str(device.serial_number) in known for device in devices)
+
+    @callback
+    def _move_hub_entities(self, entry, new_serial):
+        """Carry the hub device and its entities over to the new hub serial."""
+        old_serial = entry.data[CONF_USERNAME]
+        # Only these unique ids contain the hub serial
+        hub_prefix = f"{entry.entry_id}-hub-{old_serial}-"
+        tariff_ids = {
+            f"{entry.entry_id}-{old_serial}-{key}"
+            for key in ("energy_supplier", "energy_tariff", "import_price")
+        }
+        entities = er.async_get(self.hass)
+        for entity in er.async_entries_for_config_entry(entities, entry.entry_id):
+            unique_id = entity.unique_id
+            if unique_id.startswith(hub_prefix) or unique_id in tariff_ids:
+                entities.async_update_entity(
+                    entity.entity_id,
+                    new_unique_id=unique_id.replace(old_serial, new_serial, 1),
+                )
+
+        devices = dr.async_get(self.hass)
+        hub = devices.async_get_device(identifiers={(DOMAIN, old_serial)})
+        if hub:
+            devices.async_update_device(hub.id, new_identifiers={(DOMAIN, new_serial)})
 
     async def _check_app_login(self, app_email, app_password):
         """Check what was typed for the app login. Both empty means no app login."""

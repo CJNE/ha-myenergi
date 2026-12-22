@@ -27,7 +27,8 @@
         "title": "What do you want to change?",
         "menu_options": {
           "reconfigure_hub": "Hub API key",
-          "reconfigure_app": "myenergi app login"
+          "reconfigure_app": "myenergi app login",
+          "reconfigure_replace": "I replaced my hub or gateway"
         }
       },
       "app": {
@@ -63,6 +64,18 @@
           "app_email": "The email you use for the myenergi app and myaccount.",
           "app_password": "Your app and myaccount login password. Not the API key or the ecosystem password."
         }
+      },
+      "reconfigure_replace": {
+        "title": "Replaced hub or gateway",
+        "description": "Only for a new hub or gateway in the same myenergi system. Devices you keep, and the hub's entities, keep their history and settings.",
+        "data": {
+          "username": "Hub serial number",
+          "password": "API key"
+        },
+        "data_description": {
+          "username": "Serial number of your hub or of the device that acts as gateway (vHub). See Products in myaccount, or \"Reg S/N\" on the device under Menu > Information > Page 2. Not the registration code.",
+          "password": "In myaccount: Products > Advanced (key icon) > Generate new API key. It is shown once, and a new key cancels the old one. Not your app password."
+        }
       }
     },
     "error": {
@@ -70,6 +83,7 @@
       "app_incomplete": "Enter both the app email and the app password, or leave both empty.",
       "cannot_connect": "Could not connect to myenergi, please try again in a while.",
       "invalid_auth": "Hub serial number or API key is wrong.",
+      "no_known_devices": "This serial number shows none of your current devices. To add another system, use Add integration.",
       "timeout_connect": "Connection timed out, servers might be busy, please try again in a while.",
       "unknown": "Unexpected error. See the Home Assistant log."
     },
