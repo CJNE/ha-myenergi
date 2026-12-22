@@ -8,9 +8,8 @@ duplicates nothing.
 If the first update fails, Home Assistant keeps the entry in "retrying",
 creates no entity, and tries again later. When the cloud works again the entry
 loads. The same holds when the app login or the location lookup fails before
-the first update (#812). A refused login does not start a re-login yet; it is
-retried like any other failure. The re-login form exists, but nothing opens it
-until the reauth plan's step B4, which changes the refused-login case.
+the first update (#812). A refused API key is different: retrying cannot help,
+so Home Assistant asks for a new key instead.
 
 Saving the options or changing a login reloads the integration. The entities
 stay the same, the new update interval and app login are used from then on, and
@@ -33,6 +32,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
+from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 from syrupy.assertion import SnapshotAssertion
 
@@ -160,7 +160,7 @@ def _entities(hass: HomeAssistant, entry: ConfigEntry) -> list[er.RegistryEntry]
     [
         pytest.param({"side_effect": TimeoutException()}, id="timeout"),
         pytest.param({"side_effect": MyenergiException(503)}, id="server-error"),
-        pytest.param({"side_effect": WrongCredentials()}, id="refused-login"),
+        pytest.param({"side_effect": WrongAppCredentials()}, id="refused-app-login"),
         pytest.param(
             {
                 "return_value": {
@@ -185,7 +185,7 @@ async def test_first_update_fails_then_works(
 
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
     assert _entities(hass, mock_config_entry) == []
-    # No re-login form is opened, not even for a refused login.
+    # A passing failure opens no re-login form.
     assert hass.config_entries.flow.async_progress() == []
 
     # The cloud works again. Reloading runs the same setup that a retry does.
@@ -194,6 +194,21 @@ async def test_first_update_fails_then_works(
 
     assert mock_config_entry.state is ConfigEntryState.LOADED
     assert _entities(hass, mock_config_entry)
+
+
+async def test_refused_api_key_at_setup_asks_for_a_new_one(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """A refused API key at startup opens the re-login form instead of retrying."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.fetch_data", side_effect=WrongCredentials
+    ):
+        assert not await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert mock_config_entry.state is ConfigEntryState.SETUP_ERROR
+    flows = hass.config_entries.flow.async_progress()
+    assert [flow["step_id"] for flow in flows] == ["reauth_confirm"]
 
 
 @pytest.mark.parametrize(
