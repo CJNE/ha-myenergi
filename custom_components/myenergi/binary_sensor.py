@@ -3,6 +3,7 @@
 import operator
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
+from homeassistant.helpers.entity import EntityCategory
 from pymyenergi import EDDI
 from pymyenergi import ZAPPI
 
@@ -29,6 +30,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     {
                         "name": "Update available",
                         "prop_name": "update_available",
+                        "category": EntityCategory.DIAGNOSTIC,
                         "icon": None,
                         "attrs": {},
                     },
