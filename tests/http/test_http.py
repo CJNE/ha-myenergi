@@ -242,19 +242,17 @@ async def test_rejected_write(
     cloud: respx.MockRouter,
     cloud_integration: ConfigEntry,
 ) -> None:
-    """A command the cloud refuses is shown as accepted. That is a known bug.
+    """A command the cloud refuses shows the user an error and keeps the old mode.
 
-    The cloud refuses with a 200 and {"status": "-12"}. pymyenergi counts every
-    200 as success. When it checks the status, this test changes: the user gets
-    an error and the select keeps its mode.
+    The cloud refuses with a 200 and {"status": "-12"}.
     """
     # The cloud refuses the command.
     cloud["command"].mock(side_effect=_login_then(_body("rejected_write/command.txt")))
 
-    await _select_eco(hass, cloud_integration)
+    with pytest.raises(HomeAssistantError, match="COMMAND_REFUSED_-12"):
+        await _select_eco(hass, cloud_integration)
 
-    # Today the select shows Eco and no error is shown.
-    assert _charge_mode(hass, cloud_integration) == "Eco"
+    assert _charge_mode(hass, cloud_integration) == "Fast"
     assert _problems(caplog) == []
 
 
