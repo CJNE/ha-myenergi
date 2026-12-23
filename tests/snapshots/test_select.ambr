@@ -26,12 +26,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Operating Mode',
+    'object_id_base': 'Operating mode',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Operating Mode',
+    'original_name': 'Operating mode',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -44,7 +44,7 @@
 # name: test_entities[select.test_eddi_1_operating_mode-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Operating Mode',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Operating mode',
       'integration': 'myenergi',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'Stopped',
@@ -86,12 +86,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Operating Mode',
+    'object_id_base': 'Operating mode',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Operating Mode',
+    'original_name': 'Operating mode',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -104,7 +104,7 @@
 # name: test_entities[select.test_eddi_2_operating_mode-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Operating Mode',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Operating mode',
       'integration': 'myenergi',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'Stopped',
@@ -148,12 +148,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Charge Mode',
+    'object_id_base': 'Charge mode',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': 'mdi:ev-station',
-    'original_name': 'Charge Mode',
+    'original_name': 'Charge mode',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -166,7 +166,7 @@
 # name: test_entities[select.test_zappi_1_charge_mode-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Charge Mode',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Charge mode',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
@@ -212,12 +212,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Phase Setting',
+    'object_id_base': 'Phase setting',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': 'mdi:ev-station',
-    'original_name': 'Phase Setting',
+    'original_name': 'Phase setting',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -230,7 +230,7 @@
 # name: test_entities[select.test_zappi_1_phase_setting-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Phase Setting',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Phase setting',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
@@ -276,12 +276,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Charge Mode',
+    'object_id_base': 'Charge mode',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': 'mdi:ev-station',
-    'original_name': 'Charge Mode',
+    'original_name': 'Charge mode',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -294,7 +294,7 @@
 # name: test_entities[select.test_zappi_2_charge_mode-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Charge Mode',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Charge mode',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
@@ -340,12 +340,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Phase Setting',
+    'object_id_base': 'Phase setting',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': 'mdi:ev-station',
-    'original_name': 'Phase Setting',
+    'original_name': 'Phase setting',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -358,7 +358,7 @@
 # name: test_entities[select.test_zappi_2_phase_setting-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Phase Setting',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Phase setting',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([

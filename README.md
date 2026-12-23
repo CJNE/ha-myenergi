@@ -76,7 +76,7 @@ It will create HA devices depending on what you have installed:
     - Grid import today (kWh)
     - Internal Load CT1
     - Inverter size
-    - Operating Mode
+    - Operating mode
     - power ct dcpv (W)
     - power ct internal load (W)
     - SoC (State of Charge) (%)
@@ -87,7 +87,7 @@ It will create HA devices depending on what you have installed:
     - Battery charge today (kWh)
     - Charge target (kWh)
   - Charge from grid switch; turns charging the battery from the grid on and off
-  - Charge Target (%) number; sets the battery charge target as a percentage of battery size (setting it needs app credentials)
+  - Charge target number (%); sets the battery charge target as a percentage of battery size (setting it needs app credentials)
   - Service to set charge target (`myenergi.myenergi_libbi_charge_target`): provide `chargetarget` in Wh (not kWh)
 
 Common sensor entities may also include:
@@ -386,7 +386,7 @@ The integration reads your devices every 60 seconds, and the "today" energy tota
 
 After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds.
 
-Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charge Mode**.
+Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charge mode**.
 
 | Action | Device | Fields |
 | --- | --- | --- |

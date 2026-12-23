@@ -26,12 +26,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Device Priority',
+    'object_id_base': 'Device priority',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': 'mdi:sort-numeric-variant',
-    'original_name': 'Device Priority',
+    'original_name': 'Device priority',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -44,7 +44,7 @@
 # name: test_entities[number.test_eddi_1_device_priority-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Device Priority',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Device priority',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:sort-numeric-variant',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 10,
@@ -87,12 +87,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Heater Priority',
+    'object_id_base': 'Heater priority',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Heater Priority',
+    'original_name': 'Heater priority',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -105,7 +105,7 @@
 # name: test_entities[number.test_eddi_1_heater_priority-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Heater Priority',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Heater priority',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 2,
       <NumberEntityCapabilityAttribute.MIN: 'min'>: 1,
@@ -147,12 +147,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Device Priority',
+    'object_id_base': 'Device priority',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': 'mdi:sort-numeric-variant',
-    'original_name': 'Device Priority',
+    'original_name': 'Device priority',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -165,7 +165,7 @@
 # name: test_entities[number.test_eddi_2_device_priority-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Device Priority',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Device priority',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:sort-numeric-variant',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 10,
@@ -208,12 +208,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Heater Priority',
+    'object_id_base': 'Heater priority',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Heater Priority',
+    'original_name': 'Heater priority',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -226,7 +226,7 @@
 # name: test_entities[number.test_eddi_2_heater_priority-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Heater Priority',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Heater priority',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 2,
       <NumberEntityCapabilityAttribute.MIN: 'min'>: 1,
@@ -268,12 +268,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Device Priority',
+    'object_id_base': 'Device priority',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': 'mdi:sort-numeric-variant',
-    'original_name': 'Device Priority',
+    'original_name': 'Device priority',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -286,7 +286,7 @@
 # name: test_entities[number.test_zappi_1_device_priority-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Device Priority',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Device priority',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:sort-numeric-variant',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 10,
@@ -329,12 +329,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Minimum Green Level',
+    'object_id_base': 'Minimum green level',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': 'mdi:leaf',
-    'original_name': 'Minimum Green Level',
+    'original_name': 'Minimum green level',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -347,7 +347,7 @@
 # name: test_entities[number.test_zappi_1_minimum_green_level-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Minimum Green Level',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Minimum green level',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:leaf',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 100,
@@ -390,12 +390,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Device Priority',
+    'object_id_base': 'Device priority',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': 'mdi:sort-numeric-variant',
-    'original_name': 'Device Priority',
+    'original_name': 'Device priority',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -408,7 +408,7 @@
 # name: test_entities[number.test_zappi_2_device_priority-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Device Priority',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Device priority',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:sort-numeric-variant',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 10,
@@ -451,12 +451,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Minimum Green Level',
+    'object_id_base': 'Minimum green level',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': 'mdi:leaf',
-    'original_name': 'Minimum Green Level',
+    'original_name': 'Minimum green level',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -469,7 +469,7 @@
 # name: test_entities[number.test_zappi_2_minimum_green_level-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Minimum Green Level',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Minimum green level',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:leaf',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 100,

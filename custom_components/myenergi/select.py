@@ -113,7 +113,7 @@ class EddiOperatingModeSelect(MyenergiEntity, SelectEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return "Operating Mode"
+        return "Operating mode"
 
     @property
     def current_option(self):
@@ -139,7 +139,7 @@ class ZappiPhaseSettingSelect(MyenergiEntity, SelectEntity):
         super().__init__(coordinator, device, config_entry)
         self._attr_icon = "mdi:ev-station"
         self._attr_unique_id = f"{self.config_entry.entry_id}-{self.device.serial_number}-phase_setting_select"
-        self._attr_name = "Phase Setting"
+        self._attr_name = "Phase setting"
         self._attr_translation_key = "phase_setting"
         self._attr_options = ZAPPI_PHASE_SETTING
 
@@ -163,7 +163,7 @@ class ZappiChargeModeSelect(MyenergiEntity, SelectEntity):
         self._attr_unique_id = (
             f"{self.config_entry.entry_id}-{self.device.serial_number}-charge_mode"
         )
-        self._attr_name = "Charge Mode"
+        self._attr_name = "Charge mode"
         self._attr_translation_key = "phase_setting"
         self._attr_options = CHARGE_MODES[1:]
 
@@ -194,7 +194,7 @@ class LibbiOperatingModeSelect(MyenergiEntity, SelectEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return "Operating Mode"
+        return "Operating mode"
 
     @property
     def current_option(self):

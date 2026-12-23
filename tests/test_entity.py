@@ -34,7 +34,7 @@ async def test_friendly_name_is_device_name_plus_entity_name(
     zappi_state = hass.states.get(get_entity_id(hass, *TEST_ZAPPI_SELECT_CHARGE_MODE))
     hub_state = hass.states.get(get_entity_id(hass, *TEST_HUB_SENSOR_POWER_GRID))
 
-    assert zappi_state.attributes[ATTR_FRIENDLY_NAME] == "Test Zappi 1 Charge Mode"
+    assert zappi_state.attributes[ATTR_FRIENDLY_NAME] == "Test Zappi 1 Charge mode"
     assert hub_state.attributes[ATTR_FRIENDLY_NAME] == "Test Site Power grid"
 
 
@@ -67,7 +67,7 @@ async def test_existing_entity_id_is_kept(
     entity_id = get_entity_id(hass, *TEST_ZAPPI_SELECT_CHARGE_MODE)
     assert entity_id == "select.myenergi_test_zappi_1_charge_mode"
     state = hass.states.get(entity_id)
-    assert state.attributes[ATTR_FRIENDLY_NAME] == "Test Zappi 1 Charge Mode"
+    assert state.attributes[ATTR_FRIENDLY_NAME] == "Test Zappi 1 Charge mode"
 
 
 @pytest.mark.parametrize("site", ["libbi1"])
@@ -190,3 +190,67 @@ async def test_unload_cancels_the_polls_after_a_command(
         await next_poll(hass, freezer, timedelta(seconds=20))
 
     assert refresh.await_count == 0
+
+
+@pytest.mark.parametrize(
+    ("site", "domain", "key", "name"),
+    [
+        ("eddi2_harvi2_zappi2", "select", "10000021-charge_mode", "Charge mode"),
+        (
+            "eddi2_harvi2_zappi2",
+            "select",
+            "10000021-phase_setting_select",
+            "Phase setting",
+        ),
+        ("eddi2_harvi2_zappi2", "select", "10000001-operating_mode", "Operating mode"),
+        (
+            "eddi2_harvi2_zappi2",
+            "number",
+            "10000021-minimum_green_level",
+            "Minimum green level",
+        ),
+        (
+            "eddi2_harvi2_zappi2",
+            "number",
+            "10000021-device_priority",
+            "Device priority",
+        ),
+        (
+            "eddi2_harvi2_zappi2",
+            "number",
+            "10000001-heater_priority",
+            "Heater priority",
+        ),
+        ("eddi2_harvi2_zappi2", "binary_sensor", "10000021-bsm", "Manual boost"),
+        (
+            "eddi2_harvi2_zappi2",
+            "binary_sensor",
+            "10000021-charge_when_locked",
+            "Charge when locked",
+        ),
+        (
+            "eddi2_harvi2_zappi2",
+            "binary_sensor",
+            "10000021-lock_when_pluggedin",
+            "Lock when plugged in",
+        ),
+        (
+            "eddi2_harvi2_zappi2",
+            "binary_sensor",
+            "10000021-lock_when_unplugged",
+            "Lock when unplugged",
+        ),
+        ("libbi1", "select", "10000041-operating_mode", "Operating mode"),
+        ("libbi1", "number", "10000041-Charge-Target", "Charge target"),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_control_and_binary_sensor_names(
+    hass: HomeAssistant, domain: str, key: str, name: str
+) -> None:
+    """Only the first word has a capital, and no name contains a unit."""
+    entry = er.async_get(hass).async_get(
+        get_entity_id(hass, domain, f"77889900ab-{key}")
+    )
+
+    assert entry.original_name == name

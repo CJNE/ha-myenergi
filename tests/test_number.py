@@ -250,3 +250,13 @@ async def test_libbi_charge_target_needs_app_login(hass: HomeAssistant) -> None:
             {ATTR_ENTITY_ID: entity_id, "value": 70},
             blocking=True,
         )
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_charge_target_is_a_percentage(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """The Libbi charge target control shows its unit, which its name leaves out."""
+    entity_id = get_entity_id(hass, "number", "77889900ab-10000041-Charge-Target")
+
+    assert hass.states.get(entity_id).attributes["unit_of_measurement"] == "%"
