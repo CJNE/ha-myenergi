@@ -21,6 +21,10 @@ alert on that.
 """
 
 import copy
+from datetime import date
+from datetime import datetime
+from datetime import time
+from datetime import timedelta
 from unittest.mock import PropertyMock
 from unittest.mock import patch
 
@@ -33,6 +37,9 @@ from homeassistant.const import STATE_UNKNOWN
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+from pymyenergi.exceptions import MyenergiException
+from pytest_homeassistant.common import async_fire_time_changed  # noqa: F401
 from syrupy.assertion import SnapshotAssertion
 
 from . import REMOVED
@@ -43,6 +50,7 @@ from . import load_diagnostics
 from . import logged_problems
 from . import poll_changed_site
 from . import set_up
+from . import set_up_with_app_login
 from . import snapshot_entities
 from . import state_after_change
 from . import states
@@ -488,3 +496,77 @@ async def test_import_price_unit(
     price = tariff_state(hass, "import_price")
     assert price.state == state
     assert price.attributes["unit_of_measurement"] == unit
+
+
+def _half_hour_prices(day: date, first: float) -> list[dict]:
+    """48 prices for a day: the first half hour costs `first`, each next one 0.001 more."""
+    midnight = datetime.combine(day, time())
+    return [
+        {
+            "validFrom": (midnight + timedelta(minutes=30 * slot)).isoformat(),
+            "validTo": (midnight + timedelta(minutes=30 * slot + 30)).isoformat(),
+            "valueWithVAT": round(first + slot / 1000, 3),
+            "valueWithoutVAT": round(first + slot / 1000, 3),
+        }
+        for slot in range(48)
+    ]
+
+
+async def test_import_price_of_a_dynamic_tariff(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """Without a saved schedule, Import price is myenergi's price of this half hour.
+
+    It is passed on unchanged and follows the half hours, also past midnight.
+    """
+    today = date(2026, 12, 23)
+    tomorrow = today + timedelta(days=1)
+    account_api.prices = {
+        today.isoformat(): _half_hour_prices(today, 14.001),
+        tomorrow.isoformat(): _half_hour_prices(tomorrow, 2.793),
+    }
+    freezer.move_to(datetime.combine(today, time(23, 10), dt_util.DEFAULT_TIME_ZONE))
+
+    await set_up_with_app_login(hass)
+
+    price = tariff_state(hass, "import_price")
+    assert price.state == "14.047"
+    assert price.attributes["band_start"] == "23:00"
+    assert price.attributes["band_end"] == "23:30"
+
+    for moment, expected in (
+        (datetime.combine(today, time(23, 30, 5)), "14.048"),
+        (datetime.combine(tomorrow, time(0, 0, 5)), "2.793"),
+    ):
+        freezer.move_to(moment.replace(tzinfo=dt_util.DEFAULT_TIME_ZONE))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        assert tariff_state(hass, "import_price").state == expected
+
+
+async def test_import_price_unknown_when_the_price_read_fails(
+    hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
+) -> None:
+    """A failing price read leaves the supplier and tariff available."""
+    account_api.price_error = MyenergiException(500)
+
+    await set_up_with_app_login(hass)
+
+    assert tariff_state(hass, "import_price").state == "unknown"
+    assert tariff_state(hass, "energy_tariff").state == "Standard Variable"
+
+
+async def test_saved_schedule_needs_no_price_read(
+    hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
+) -> None:
+    """With a saved schedule the half-hour prices are not asked for."""
+    account_api.schedules = ALL_DAYS_AT_36_PENCE
+
+    await set_up_with_app_login(hass)
+
+    assert tariff_state(hass, "import_price").state == "36"
+    paths = [path for _, path in account_api.requests]
+    assert not [path for path in paths if path.endswith("GetBestPriceIntervalsGraph")]

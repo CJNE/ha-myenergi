@@ -174,8 +174,13 @@ Three extra sensors appear on the hub device:
 | `Energy tariff`   | The tariff set on the account, with the schedule in its attributes |
 | `Import price`    | The import price in effect now, per kWh (see below)                |
 
-`Import price` reads the account's half-hourly schedule as local wall-clock
-time, because the schedule itself carries no timezone.
+`Import price` reads the account's half-hourly schedule. Without a saved
+schedule, as with a dynamic tariff, it shows the half-hour price myenergi
+publishes for your tariff. Both are read as local wall-clock time, because they
+carry no timezone.
+
+The price is shown as myenergi gives it. Taxes and supplier costs may not be
+included, so compare it with your supplier before using it for costs.
 
 By default the price is in pence or cents per kWh, as in the myenergi app
 (`p/kWh` if Home Assistant uses GBP, otherwise `ct/kWh`). The Energy dashboard

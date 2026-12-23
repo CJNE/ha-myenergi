@@ -33,6 +33,7 @@ from .entity import MyenergiHub
 from .tariff import band_at
 from .tariff import describe_schedules
 from .tariff import minutes_to_text
+from .tariff import price_at
 from .tariff import tariff_kind
 
 ENTITY_CATEGORY_DIAGNOSTIC = EntityCategory.DIAGNOSTIC
@@ -848,10 +849,11 @@ class EnergyTariffSensor(MyenergiTariffSensor):
 
 
 class ImportPriceSensor(MyenergiTariffSensor):
-    """The import price in effect now, read from the account price schedule.
+    """The import price in effect now.
 
-    The schedule carries no timezone, so it is read as local wall-clock time
-    for the location.
+    Read from the saved price schedule, or from myenergi's half-hour prices when
+    there is none (a dynamic tariff). Neither carries a timezone, so both are
+    read as local wall-clock time for the location.
     """
 
     _attr_translation_key = "import_price"
@@ -879,7 +881,15 @@ class ImportPriceSensor(MyenergiTariffSensor):
         return f"{self.config_entry.entry_id}-{self._hub_serial}-import_price"
 
     def _current_band(self):
-        return band_at(self._schedules, dt_util.now())
+        now = dt_util.now()
+        if self._schedules:
+            return band_at(self._schedules, now)
+        current = price_at((self.coordinator.data or {}).get("prices") or [], now)
+        if current is None:
+            return None
+        start, price = current
+        minute = start.hour * 60 + start.minute
+        return {"fromMinutes": minute, "toMinutes": minute + 30, "price": price}
 
     @property
     def native_value(self):

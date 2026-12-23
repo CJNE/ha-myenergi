@@ -128,7 +128,15 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
                         "written back until that is understood",
                         schedule.get("days"),
                     )
-            return {"hub": hub, "provider": provider, "schedules": schedules}
+            prices = []
+            if not schedules:
+                prices = await self._async_half_hour_prices(hub["hubId"])
+            return {
+                "hub": hub,
+                "provider": provider,
+                "schedules": schedules,
+                "prices": prices,
+            }
         except UpdateFailed:
             raise
         except Exception as exception:
@@ -136,3 +144,19 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             raise UpdateFailed(
                 f"Could not read the myenergi account tariff: {exception}"
             ) from exception
+
+    async def _async_half_hour_prices(self, hub_id) -> list:
+        """Today's and tomorrow's prices, for a tariff without a saved schedule.
+
+        Tomorrow is included so the price is there right after midnight. A
+        failure leaves the price unknown; the rest of the tariff is kept.
+        """
+        today = dt_util.now().date()
+        try:
+            return [
+                *await self.api.price_intervals(hub_id, today),
+                *await self.api.price_intervals(hub_id, today + timedelta(days=1)),
+            ]
+        except Exception as exception:
+            _LOGGER.debug("myenergi half-hour prices failed: %s", exception)
+            return []

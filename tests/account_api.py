@@ -62,6 +62,10 @@ class AccountApi:
         self.providers = [OCTOPUS_GO, STANDARD]
         self.current_provider = STANDARD
         self.schedules: list[dict] = []
+        # Half-hour prices per day ("2026-12-23"), as for a dynamic tariff
+        self.prices: dict[str, list[dict]] = {}
+        # Raised by the half-hour price read only, when set
+        self.price_error: Exception | None = None
         # The reply to a PUT or POST. {"status": 1} is what myenergi sends when it saves.
         self.save_reply: dict = {"status": 1}
         # How many of the next PUT or POST requests get a 401.
@@ -133,4 +137,9 @@ class AccountApi:
             return {"content": self.current_provider}
         if path.endswith("/GetDualTariffEnergyPrices"):
             return {"content": self.schedules}
+        if path.endswith("/GetBestPriceIntervalsGraph"):
+            if self.price_error:
+                raise self.price_error
+            prices = self.prices.get(query["dateOfTariff"][0], [])
+            return {"content": {"energyPrices": prices, "currency": "cent"}}
         raise AssertionError(f"The fake account API has no reply for {method} {url}")
