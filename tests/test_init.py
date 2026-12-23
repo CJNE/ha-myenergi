@@ -30,6 +30,7 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongAppCredentials
@@ -162,6 +163,48 @@ async def test_tariff_sensors_move_to_the_account_device(
     assert account.identifiers == {(DOMAIN, f"{entry.entry_id}-account")}
     assert account.name.endswith(" account")
     assert account.entry_type is dr.DeviceEntryType.SERVICE
+
+
+async def test_account_device_can_be_deleted_once_the_app_login_is_removed(
+    hass: HomeAssistant,
+    hass_ws_client,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """Only the leftover account device can be deleted, not a device in use."""
+    assert await async_setup_component(hass, "config", {})
+    entry = await set_up_with_app_login(hass)
+    client = await hass_ws_client(hass)
+    devices = dr.async_get(hass)
+    found = {
+        identifier: device
+        for device in dr.async_entries_for_config_entry(devices, entry.entry_id)
+        for _, identifier in device.identifiers
+    }
+    account = found[f"{entry.entry_id}-account"]
+    hub = found[MOCK_APP_CONFIG[CONF_USERNAME]]
+
+    async def delete(device_id: str) -> bool:
+        await client.send_json_auto_id(
+            {
+                "type": "config/device_registry/remove_config_entry",
+                "config_entry_id": entry.entry_id,
+                "device_id": device_id,
+            }
+        )
+        return (await client.receive_json())["success"]
+
+    assert not await delete(account.id)
+
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_APP_EMAIL: "", CONF_APP_PASSWORD: ""}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert not await delete(hub.id)
+    assert await delete(account.id)
+    assert devices.async_get(account.id) is None
 
 
 async def test_setup_entry_exception(
