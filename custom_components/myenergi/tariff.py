@@ -12,6 +12,8 @@ which appends the guest ``invitationId`` to OAuth URLs by itself.
 """
 
 import logging
+from datetime import datetime
+from datetime import timedelta
 from urllib.parse import quote_plus
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
@@ -32,6 +34,7 @@ ALL_DAYS = [1, 2, 3, 4, 5, 6, 0]
 # (PEP 758). That is a SyntaxError on the Python 3.13 this project still tests,
 # and on the 3.12 that the minimum supported Home Assistant 2024.12 runs on.
 MALFORMED_BAND_ERRORS = (KeyError, TypeError)
+BAD_INTERVAL_ERRORS = (KeyError, TypeError, ValueError)
 
 TARIFF_DUAL = "dual"
 TARIFF_DYNAMIC = "dynamic"
@@ -172,6 +175,23 @@ def band_at(schedules: list, when):
     for band in schedule.get("tariffs") or []:
         if band.get("fromMinutes") <= minute < band.get("toMinutes"):
             return band
+    return None
+
+
+def price_at(intervals: list, when):
+    """The half-hour price at local datetime `when`, or None.
+
+    Returns (start, price). Like the schedule, the price list carries no
+    timezone, so it is compared as local wall-clock time.
+    """
+    now = when.replace(tzinfo=None)
+    for interval in intervals:
+        try:
+            start = datetime.fromisoformat(interval["validFrom"]).replace(tzinfo=None)
+        except BAD_INTERVAL_ERRORS:
+            continue
+        if start <= now < start + timedelta(minutes=SLOT_MINUTES):
+            return start, interval.get("valueWithVAT")
     return None
 
 
@@ -600,6 +620,14 @@ class MyenergiTariffApi:
         )
         reply = await self._get(path, "price schedule")
         return reply.get("content") or []
+
+    async def price_intervals(self, hub_id, day) -> list:
+        """The half-hour prices of one day, also for a dynamic tariff."""
+        path = f"{API_PREFIX}/EnergySetup/GetBestPriceIntervalsGraph" + query(
+            hubId=hub_id, dateOfTariff=day.isoformat()
+        )
+        reply = await self._get(path, "half-hour prices")
+        return (reply.get("content") or {}).get("energyPrices") or []
 
     async def set_tariff(self, location: dict, row: dict):
         """Save the supplier and tariff for a location. PUT /Location."""
