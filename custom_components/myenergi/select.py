@@ -121,8 +121,9 @@ class EddiOperatingModeSelect(MyenergiEntity, SelectEntity):
         status = self.device.status
         if status == "Stopped":
             return "Stopped"
-        # A status without a name does not say which mode the Eddi is in
-        if status is None or status.startswith("Unkn"):
+        # A missing status or one without a name does not say which mode the
+        # Eddi is in. pymyenergi would read a missing one as "Paused".
+        if "sta" not in self.device.data or status is None or status.startswith("Unkn"):
             return None
         return "Normal"
 

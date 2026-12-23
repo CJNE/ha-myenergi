@@ -80,7 +80,7 @@ async def test_eddi_operating_mode(
     assert state == expected
 
 
-@pytest.mark.parametrize("sta", [0, 2, 99])
+@pytest.mark.parametrize("sta", [0, 2, 99, None, REMOVED])
 async def test_eddi_operating_mode_is_unknown_for_an_unknown_status(
     hass: HomeAssistant, set_device_field, sta
 ) -> None:
