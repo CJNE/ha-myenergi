@@ -21,10 +21,10 @@ from .tariff import round_trip_matches
 from .tariff import safe_hub
 
 SCAN_INTERVAL = timedelta(seconds=60)
-# Today's energy totals change slowly and are a full day of data per device
-HISTORY_INTERVAL = timedelta(minutes=5)
 # Tariffs change rarely, so this is polled far more slowly than the devices.
 TARIFF_SCAN_INTERVAL = timedelta(minutes=60)
+# Today's energy totals change slowly and are a full day of data per device
+HISTORY_INTERVAL = timedelta(minutes=5)
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
