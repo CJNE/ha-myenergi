@@ -53,6 +53,7 @@ from . import states
 from . import tariff_state
 from . import without_devices
 from .account_api import AccountApi
+from .const import MOCK_APP_CONFIG
 
 ERROR_REPLY = {"status": -14, "statustext": "Service unavailable"}
 
@@ -266,6 +267,49 @@ async def test_app_login_can_be_removed_when_it_is_refused(
     assert entry.data[CONF_APP_PASSWORD] == ""
     status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
     assert hass.states.get(status).state != STATE_UNAVAILABLE
+
+
+def _asked_logins(hass: HomeAssistant) -> list[str]:
+    """The login forms Home Assistant is showing to the user."""
+    return [flow["step_id"] for flow in hass.config_entries.flow.async_progress()]
+
+
+async def test_refused_api_key_is_asked_for_when_the_app_login_is_refused_too(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """The devices need the API key, so it is asked for before the app password."""
+    _refuse_app_login(account_api)
+    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
+
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh", side_effect=WrongCredentials()
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert _asked_logins(hass) == ["reauth_confirm"]
+
+
+async def test_api_key_refused_later_replaces_the_app_password_question(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """A pending app password form does not hide that the devices stopped."""
+    await set_up_with_app_login(hass)
+    _refuse_app_login(account_api)
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
+    assert _asked_logins(hass) == ["reauth_app"]
+
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh", side_effect=WrongCredentials()
+    ):
+        await next_poll(hass, freezer)
+
+    assert _asked_logins(hass) == ["reauth_confirm"]
 
 
 @pytest.mark.parametrize(
