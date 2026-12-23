@@ -98,8 +98,9 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         self.api = api
         self._connection = connection
         self._hub_serial = hub_serial
-        # Half-hour prices last read, per day
+        # Half-hour prices last read, per day, and the tariff they belong to
         self._prices: dict = {}
+        self._prices_tariff: tuple | None = None
 
         super().__init__(
             hass,
@@ -132,6 +133,15 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
                     )
             prices = []
             if not schedules:
+                tariff = (
+                    hub["hubId"],
+                    provider.get("energyProvider"),
+                    provider.get("tariffName"),
+                )
+                # Never show the previous tariff's prices for a new one
+                if tariff != self._prices_tariff:
+                    self._prices = {}
+                    self._prices_tariff = tariff
                 prices = await self._async_half_hour_prices(hub["hubId"])
             return {
                 "hub": hub,

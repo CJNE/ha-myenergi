@@ -56,6 +56,7 @@ from . import state_after_change
 from . import states
 from . import tariff_state
 from . import unique_ids
+from .account_api import OCTOPUS_GO
 from .account_api import AccountApi
 from .const import MOCK_APP_CONFIG
 
@@ -656,3 +657,25 @@ async def test_import_price_keeps_known_prices_when_a_later_reply_is_empty(
     await hass.async_block_till_done()
 
     assert tariff_state(hass, "import_price").state == "14.027"
+
+
+async def test_import_price_drops_known_prices_when_the_tariff_changes(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """Prices of the previous tariff are not shown for the new one."""
+    today = date(2026, 12, 23)
+    account_api.prices = {today.isoformat(): _half_hour_prices(today, 14.001)}
+    freezer.move_to(datetime.combine(today, time(12, 10), dt_util.DEFAULT_TIME_ZONE))
+    await set_up_with_app_login(hass)
+
+    account_api.current_provider = OCTOPUS_GO
+    account_api.price_error = MyenergiException(500)
+    freezer.tick(timedelta(minutes=61))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert tariff_state(hass, "energy_tariff").state == "Intelligent Octopus Go"
+    assert tariff_state(hass, "import_price").state == "unknown"
