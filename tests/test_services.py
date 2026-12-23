@@ -11,6 +11,9 @@ so each test sets up an entry and calls the action as a user does, and checks
 what was written and what the tariff sensors show afterwards.
 """
 
+from unittest.mock import PropertyMock
+from unittest.mock import patch
+
 import pytest
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from homeassistant.config_entries import ConfigEntry
@@ -116,6 +119,76 @@ async def test_action_sends_command(
             blocking=True,
         ),
     )
+
+
+@pytest.mark.usefixtures("init_integration")
+@pytest.mark.parametrize(
+    ("select", "action", "data", "message"),
+    [
+        pytest.param(
+            "10000001-operating_mode",
+            "myenergi_boost",
+            {"amount": 5},
+            "This device does not support this action",
+            id="zappi-boost-on-eddi",
+        ),
+        pytest.param(
+            "10000021-charge_mode",
+            "myenergi_eddi_boost",
+            {"target": "Heater 1", "time": 10},
+            "This device does not support this action",
+            id="eddi-boost-on-zappi",
+        ),
+        pytest.param(
+            "10000001-operating_mode",
+            "myenergi_eddi_boost",
+            {"target": "Heater 3", "time": 10},
+            "Unknown boost target Heater 3. Use Heater 1, Heater 2, Relay 1 or Relay 2",
+            id="unknown-eddi-target",
+        ),
+    ],
+)
+async def test_action_that_cannot_run(
+    hass: HomeAssistant, select: str, action: str, data: dict, message: str
+) -> None:
+    """An action that cannot work says why and sends nothing."""
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-{select}")
+
+    with (
+        patch("pymyenergi.connection.Connection.get") as sent,
+        pytest.raises(ServiceValidationError) as raised,
+    ):
+        await hass.services.async_call(
+            DOMAIN, action, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
+        )
+
+    assert str(raised.value) == message
+    sent.assert_not_called()
+
+
+@pytest.mark.usefixtures("init_integration")
+@pytest.mark.parametrize("mode", ["Fast", "Stopped"])
+async def test_boost_outside_eco_says_why(hass: HomeAssistant, mode: str) -> None:
+    """A boost the Zappi ignores in Fast or Stopped mode is reported, not silent."""
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-10000021-charge_mode")
+
+    with (
+        patch(
+            "pymyenergi.zappi.Zappi.charge_mode",
+            new_callable=PropertyMock,
+            return_value=mode,
+        ),
+        patch("pymyenergi.connection.Connection.get") as sent,
+        pytest.raises(ServiceValidationError, match="Eco or Eco\\+"),
+    ):
+        await hass.services.async_call(
+            DOMAIN,
+            "myenergi_boost",
+            {ATTR_ENTITY_ID: entity_id, "amount": 5},
+            blocking=True,
+        )
+
+    sent.assert_not_called()
 
 
 @pytest.mark.usefixtures("init_integration")

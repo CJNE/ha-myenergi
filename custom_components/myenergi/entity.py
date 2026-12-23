@@ -5,8 +5,10 @@ from collections.abc import Awaitable
 from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from pymyenergi.eddi import BOOST_TARGETS
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 
@@ -15,10 +17,23 @@ from .const import DOMAIN
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 
-async def send_command(command: Awaitable[Any]) -> Any:
-    """Send a command to the myenergi cloud; raise a readable error if it fails."""
+def cannot_run(key: str, **placeholders: str) -> ServiceValidationError:
+    """Return the error for an action that cannot work as asked."""
+    return ServiceValidationError(
+        translation_domain=DOMAIN,
+        translation_key=key,
+        translation_placeholders=placeholders,
+    )
+
+
+async def send_command(command: Awaitable[Any], ignored: str | None = None) -> Any:
+    """Send a command to the myenergi cloud; raise a readable error if it fails.
+
+    pymyenergi returns False when it did not send a command; `ignored` is the
+    error to show then.
+    """
     try:
-        return await command
+        result = await command
     except TimeoutException as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="command_timeout"
@@ -29,6 +44,9 @@ async def send_command(command: Awaitable[Any]) -> Any:
             translation_key="command_failed",
             translation_placeholders={"reason": err.message or type(err).__name__},
         ) from err
+    if result is False and ignored:
+        raise cannot_run(ignored)
+    return result
 
 
 class MyenergiEntity(CoordinatorEntity):
@@ -83,40 +101,53 @@ class MyenergiEntity(CoordinatorEntity):
         }
         return {**attrs, **self.meta["attrs"]}
 
+    def _device_command(self, name: str):
+        """Return the device's command; the action may target another kind of device."""
+        command = getattr(self.device, name, None)
+        if command is None:
+            raise cannot_run("not_supported")
+        return command
+
     async def start_boost(self, amount: float) -> None:
+        """Start boost."""
         _LOGGER.debug("Start boost called, amount %s", amount)
-        """Start boost"""
-        await send_command(self.device.start_boost(amount))
+        start = self._device_command("start_boost")
+        await send_command(start(amount), ignored="boost_needs_eco")
         self.async_write_ha_state()
 
     async def start_eddi_boost(self, target: str, time: float) -> None:
+        """Start eddi boost."""
         _LOGGER.debug("Start eddi boost called, time %s target %s", time, target)
-        """Start eddi boost"""
-        await send_command(self.device.manual_boost(target, time))
+        boost = self._device_command("manual_boost")
+        if target.lower().replace(" ", "") not in BOOST_TARGETS:
+            raise cannot_run("unknown_boost_target", target=target)
+        await send_command(boost(target, time))
         self.async_write_ha_state()
 
     async def start_smart_boost(self, amount: float, when: str) -> None:
+        """Start smart boost."""
         _LOGGER.debug("Start smart boost called, amount %s when %s", amount, when)
-        """Start boost"""
+        start = self._device_command("start_smart_boost")
         when = when.replace(":", "")[:4]
-        await send_command(self.device.start_smart_boost(amount, when))
+        await send_command(start(amount, when))
         self.async_write_ha_state()
 
     async def stop_boost(self) -> None:
+        """Stop boost."""
         _LOGGER.debug("Stop boost called")
-        """Stop boost"""
-        await send_command(self.device.stop_boost())
+        await send_command(self._device_command("stop_boost")())
         self.async_write_ha_state()
 
     async def unlock(self) -> None:
+        """Unlock."""
         _LOGGER.debug("unlock called")
-        """Unlock"""
-        await send_command(self.device.unlock())
+        await send_command(self._device_command("unlock")())
 
     async def libbi_set_charge_target(self, chargetarget: float) -> None:
+        """Set libbi charge target."""
         _LOGGER.debug("Setting libbi charge target to %s Wh", chargetarget)
-        """Set libbi charge target"""
-        await send_command(self.device.set_charge_target(chargetarget))
+        set_target = self._device_command("set_charge_target")
+        await send_command(set_target(chargetarget), ignored="needs_app_login")
         self.async_write_ha_state()
 
 

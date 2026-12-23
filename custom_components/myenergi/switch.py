@@ -73,7 +73,8 @@ class MyenergiSwitch(MyenergiEntity, SwitchEntity):
         """Turn the entity on."""
         _LOGGER.debug("libbi charging from grid is now ON")
         await send_command(
-            operator.methodcaller(self.meta["update_func"], True)(self.device)
+            operator.methodcaller(self.meta["update_func"], True)(self.device),
+            ignored="needs_app_login",
         )
         self.async_schedule_update_ha_state()
 
@@ -81,6 +82,7 @@ class MyenergiSwitch(MyenergiEntity, SwitchEntity):
         """Turn the entity off."""
         _LOGGER.debug("libbi charging from grid is now OFF")
         await send_command(
-            operator.methodcaller(self.meta["update_func"], False)(self.device)
+            operator.methodcaller(self.meta["update_func"], False)(self.device),
+            ignored="needs_app_login",
         )
         self.async_schedule_update_ha_state()

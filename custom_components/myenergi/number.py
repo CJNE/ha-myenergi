@@ -227,7 +227,9 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
         """Set a new charge target percentage (converted to Wh of usable capacity)."""
         if self._usable_wh:
             target_wh = round(value / 100 * self._usable_wh)
-            await send_command(self.device.set_charge_target(target_wh))
+            await send_command(
+                self.device.set_charge_target(target_wh), ignored="needs_app_login"
+            )
             self.async_schedule_update_ha_state()
 
     @property
