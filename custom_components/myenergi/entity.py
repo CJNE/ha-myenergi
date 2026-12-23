@@ -91,7 +91,7 @@ class MyenergiEntity(CoordinatorEntity):
 
     @property
     def entity_category(self):
-        return self.meta.get("category", None)
+        return self.meta.get("category") or super().entity_category
 
     @property
     def extra_state_attributes(self):
@@ -154,14 +154,10 @@ class MyenergiEntity(CoordinatorEntity):
 class MyenergiHub(CoordinatorEntity):
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator, config_entry, meta):
+    def __init__(self, coordinator, config_entry):
         super().__init__(coordinator)
         self.config_entry = config_entry
         self.coordinator = coordinator
-        self.meta = meta
-        if meta is not None:
-            if self.meta.get("category", None) is not None:
-                self.meta["category"] = EntityCategory(self.meta["category"])
 
     @property
     def device_info(self):
@@ -175,11 +171,4 @@ class MyenergiHub(CoordinatorEntity):
     @property
     def extra_state_attributes(self):
         """Return the state attributes."""
-        attrs = {
-            "integration": DOMAIN,
-        }
-        return {**attrs, **self.meta["attrs"]}
-
-    @property
-    def entity_category(self):
-        return self.meta.get("category", None)
+        return {"integration": DOMAIN}
