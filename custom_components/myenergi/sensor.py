@@ -262,6 +262,22 @@ COMMON_SENSORS = (
     _clamp(2),
 )
 
+
+def _zappi_status(zappi) -> str | None:
+    """Return the Zappi's status, without "Boosting" where nothing boosts.
+
+    The Zappi also sends "Boosting" with the car unplugged, and while it charges
+    in Fast mode.
+    """
+    status = zappi.status
+    if status == "Boosting":
+        if zappi.plug_status == "EV Disconnected":
+            return "Paused"
+        if zappi.charge_mode == "Fast" and zappi.plug_status == "Charging":
+            return "Charging"
+    return status
+
+
 ZAPPI_EDDI_SENSORS = (
     _energy(
         "energy_total", "Energy used today", entity_category=EntityCategory.DIAGNOSTIC
@@ -273,7 +289,9 @@ ZAPPI_EDDI_SENSORS = (
 
 ZAPPI_SENSORS = (
     MyenergiSensorDescription(key="num_phases", name="Number of phases"),
-    MyenergiSensorDescription(key="status", name="Status", icon="mdi:ev-station"),
+    MyenergiSensorDescription(
+        key="status", name="Status", icon="mdi:ev-station", value_fn=_zappi_status
+    ),
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
     ),
