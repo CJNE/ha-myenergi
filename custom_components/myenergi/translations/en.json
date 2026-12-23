@@ -23,6 +23,18 @@
           "password": "In myaccount: Products > Advanced (key icon) > Generate new API key. It is shown once, and a new key cancels the old one. Not your app password."
         }
       },
+      "reauth_app": {
+        "title": "Re-authenticate myenergi app login",
+        "description": "The myenergi app login no longer works. Enter the current app password. Clear both fields to remove the app login. Your devices keep working meanwhile.",
+        "data": {
+          "app_email": "myenergi app email",
+          "app_password": "myenergi app password"
+        },
+        "data_description": {
+          "app_email": "The email you use for the myenergi app and myaccount.",
+          "app_password": "Your app and myaccount login password. Not the API key or the ecosystem password."
+        }
+      },
       "reconfigure": {
         "title": "What do you want to change?",
         "menu_options": {

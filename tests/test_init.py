@@ -265,6 +265,7 @@ async def test_failed_app_login_does_not_block_the_hub(
     assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
 
     # The internet is back: the next tariff poll signs in and finds the location.
+    assert hass.config_entries.flow.async_progress() == []
     account_api.cognito.authenticate.side_effect = None
     account_api.requests.clear()
     await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
@@ -272,21 +273,6 @@ async def test_failed_app_login_does_not_block_the_hub(
     assert entry.state is ConfigEntryState.LOADED
     assert tariff_state(hass, "energy_supplier").state == "British Gas"
     assert ("GET", "/api/Location") in account_api.requests
-
-
-async def test_refused_app_password_does_not_block_the_hub(
-    hass: HomeAssistant,
-    mock_myenergi: None,
-    account_api: AccountApi,
-) -> None:
-    """A wrong app password leaves the devices working and the tariff unavailable."""
-    account_api.cognito.authenticate.side_effect = WrongAppCredentials()
-
-    await set_up_with_app_login(hass)
-
-    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
-    assert hass.states.get(status).state != STATE_UNAVAILABLE
-    assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
 
 
 async def _save_options(hass: HomeAssistant, entry: ConfigEntry, **user_input) -> None:

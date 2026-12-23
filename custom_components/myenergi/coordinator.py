@@ -5,6 +5,7 @@ from datetime import datetime
 from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
+from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.core import callback
@@ -18,6 +19,7 @@ from pymyenergi.exceptions import WrongCredentials
 
 from .const import CONF_SCAN_INTERVAL
 from .const import DOMAIN
+from .const import REAUTH_APP_LOGIN
 from .tariff import pick_hub
 from .tariff import round_trip_matches
 from .tariff import safe_hub
@@ -103,10 +105,24 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             if isinstance(exception, WrongCredentials) and not isinstance(
                 exception, WrongAppCredentials
             ):
+                self._async_abort_app_reauth()
                 raise ConfigEntryAuthFailed(
                     f"myenergi refused the API key: {reason}"
                 ) from exception
             raise UpdateFailed(f"myenergi update failed: {reason}") from exception
+
+    @callback
+    def _async_abort_app_reauth(self) -> None:
+        """Make room for the API key question.
+
+        Home Assistant asks for one login at a time, and the devices need the
+        API key. The app password is asked for again at a later tariff poll.
+        """
+        for flow in self.config_entry.async_get_active_flows(
+            self.hass, {SOURCE_REAUTH}
+        ):
+            if flow.get("step_id") == "reauth_app":
+                self.hass.config_entries.flow.async_abort(flow["flow_id"])
 
     @callback
     def async_refresh_after_command(self) -> None:
@@ -203,6 +219,12 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             }
         except UpdateFailed:
             raise
+        except WrongCredentials as exception:
+            # Not ConfigEntryAuthFailed: that would ask for the API key
+            self.config_entry.async_start_reauth(
+                self.hass, data={REAUTH_APP_LOGIN: True}
+            )
+            raise UpdateFailed("myenergi refused the app login") from exception
         except Exception as exception:
             _LOGGER.debug("myenergi tariff refresh failed: %s", exception)
             raise UpdateFailed(
