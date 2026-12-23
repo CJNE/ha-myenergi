@@ -5,4 +5,4 @@
 pytest-homeassistant[bluetooth]==2026.12.2
 # The old test package brought pytest-cov along; the official one does not.
 pytest-cov==7.1.0
-pymyenergi==0.3.1
+pymyenergi==0.3.2
