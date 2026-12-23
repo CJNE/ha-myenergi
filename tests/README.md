@@ -25,12 +25,12 @@ all goes in `unit/`.
 
 | File | Tests | What it proves |
 | --- | --- | --- |
-| `test_init.py` | `__init__.py` | Device snapshot, setup, unload and reload; entities only for devices that exist; setup failures are retried, a refused API key asks for a new one; saving options reloads with the new interval; a new app login is used after reconfigure; old entries get a unique id; a replaced hub keeps its entities |
+| `test_init.py` | `__init__.py` | Device snapshot, setup, unload and reload; entities only for devices that exist; setup failures are retried, a refused API key asks for a new one; saving options reloads with the new interval; a new app login is used after reconfigure; old entries get a unique id and at least a 10 second update interval; a replaced hub keeps its entities |
 | `test_coordinator.py` | the coordinators in `coordinator.py` | During an outage or an unexpected reply entities go unavailable, it is logged once, and they recover; a device missing from one poll causes no errors; the account tariff waits for the account API and recovers |
 | `test_config_flow.py` | `config_flow.py` | Setup steps (hub login, app login), options, reauth, reconfigure (API key, app login), errors and retry. Re-login for a refused app password is in `test_coordinator.py` |
 | `test_entity.py` | `entity.py` | Friendly names and entity_ids, also from older versions |
 | `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), boost amounts, missing values, Last update |
-| `test_energy_dashboard.py` | `sensor.py` | Sensors in Home Assistant's Energy dashboard: grid, devices and Libbi battery pass its validation, "today" counters over midnight, Import price cost and statistics (needs the recorder) |
+| `test_energy_dashboard.py` | `sensor.py` | Sensors in Home Assistant's Energy dashboard: grid, solar, power sensors, devices and Libbi battery pass its validation, "today" counters over midnight, Import price cost and statistics (needs the recorder) |
 | `test_binary_sensor.py` | `binary_sensor.py` | Entity snapshot, Zappi manual boost |
 | `test_select.py` | `select.py` | Entity snapshot, values (value tables), commands, failed commands |
 | `test_number.py` | `number.py` | Entity snapshot, commands, failed commands, Libbi charge target as percent of usable capacity |
@@ -41,6 +41,7 @@ all goes in `unit/`.
 | `http/test_http.py` | with real pymyenergi | Real replies and status codes, from setup to commands |
 | `unit/test_tariff.py`, `unit/test_tariff_api.py` | `tariff.py` | Tariff helpers and HTTP layer, without Home Assistant |
 | `unit/test_claude_hooks.py` | `.claude/hooks/` | Repository tooling |
+| `unit/test_pymyenergi_pin.py` | `manifest.json`, `requirements_test.txt`, `tests.yaml` | All three pin the same pymyenergi version |
 
 The `test_*.py` files in `tests/` mock pymyenergi (see `conftest.py`).
 `http/` runs the real pymyenergi and fakes HTTP one level lower. The pymyenergi
