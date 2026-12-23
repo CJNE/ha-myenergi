@@ -34,8 +34,8 @@ from .const import CONF_SCAN_INTERVAL
 from .const import CONF_USERNAME
 from .const import DOCS_URL
 from .const import DOMAIN
-from .const import PRICE_UNIT_PENCE
-from .const import PRICE_UNIT_POUNDS
+from .const import PRICE_UNIT_MAIN
+from .const import PRICE_UNIT_SMALL
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 _LOGGER: logging.Logger = logging.getLogger(__package__)
@@ -384,7 +384,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
         scan_interval = self.config_entry.options.get(
             CONF_SCAN_INTERVAL, SCAN_INTERVAL.total_seconds()
         )
-        price_unit = self.config_entry.options.get(CONF_PRICE_UNIT, PRICE_UNIT_PENCE)
+        price_unit = self.config_entry.options.get(CONF_PRICE_UNIT, PRICE_UNIT_SMALL)
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
@@ -396,7 +396,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
                     ),
                     vol.Required(CONF_PRICE_UNIT, default=price_unit): SelectSelector(
                         SelectSelectorConfig(
-                            options=[PRICE_UNIT_PENCE, PRICE_UNIT_POUNDS],
+                            options=[PRICE_UNIT_SMALL, PRICE_UNIT_MAIN],
                             translation_key="price_unit",
                         )
                     ),

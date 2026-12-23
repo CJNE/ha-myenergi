@@ -8,10 +8,12 @@ too high.
 
 from datetime import timedelta
 from functools import partial
+from inspect import signature
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.energy import async_get_manager
+from homeassistant.components.energy.data import GridSourceType
 from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.statistics import get_metadata
 from homeassistant.components.recorder.tasks import StatisticsTask
@@ -38,11 +40,37 @@ def auto_enable_custom_integrations(
     """Start the recorder before `hass`, which it requires (replaces conftest)."""
 
 
+def _grid_source(price_id: str) -> dict:
+    """A grid connection in the Energy preferences of this Home Assistant."""
+    flow = {
+        "stat_energy_from": ENERGY,
+        "stat_cost": None,
+        "entity_energy_price": price_id,
+        "number_energy_price": None,
+    }
+    # Older releases list the import and export meters of the grid separately.
+    if "flow_from" in GridSourceType.__annotations__:
+        return {
+            "type": "grid",
+            "flow_from": [flow],
+            "flow_to": [],
+            "cost_adjustment_day": 0,
+        }
+    return {
+        "type": "grid",
+        **flow,
+        "stat_energy_to": None,
+        "stat_compensation": None,
+        "entity_energy_price_export": None,
+        "number_energy_price_export": None,
+    }
+
+
 @pytest.mark.parametrize(
     ("options", "cost"),
     [
         pytest.param({}, 36.0 * 10, id="pence-is-100-times-too-high"),
-        pytest.param({"price_unit": "pounds"}, 0.36 * 10, id="pounds"),
+        pytest.param({"price_unit": "main"}, 0.36 * 10, id="pounds-per-kwh"),
     ],
 )
 async def test_energy_dashboard_cost(
@@ -67,21 +95,7 @@ async def test_energy_dashboard_cost(
     hass.states.async_set(ENERGY, "100", attributes)
     assert await async_setup_component(hass, "energy", {})
     await (await async_get_manager(hass)).async_update(
-        {
-            "energy_sources": [
-                {
-                    "type": "grid",
-                    "stat_energy_from": ENERGY,
-                    "stat_energy_to": None,
-                    "stat_cost": None,
-                    "entity_energy_price": price_id,
-                    "number_energy_price": None,
-                    "stat_compensation": None,
-                    "entity_energy_price_export": None,
-                    "number_energy_price_export": None,
-                }
-            ]
-        }
+        {"energy_sources": [_grid_source(price_id)]}
     )
     await hass.async_block_till_done()
     hass.states.async_set(ENERGY, "110", attributes)
@@ -132,9 +146,13 @@ async def test_switching_price_unit_leaves_a_units_changed_repair(
 
     async def repair_issue():
         # What the Repairs page asks the recorder to do.
+        parameters = signature(update_statistics_issues).parameters
+
         def check() -> None:
             with session_scope(hass=hass, read_only=True) as session:
-                update_statistics_issues(hass, session, {})
+                # Newer releases also take the units set on each entity.
+                extra = [{}] if "custom_units_for_entities" in parameters else []
+                update_statistics_issues(hass, session, *extra)
 
         await get_instance(hass).async_add_executor_job(check)
         await hass.async_block_till_done()
@@ -143,7 +161,7 @@ async def test_switching_price_unit_leaves_a_units_changed_repair(
     assert await stored_unit() == "p/kWh"
     assert await repair_issue() is None
 
-    hass.config_entries.async_update_entry(entry, options={"price_unit": "pounds"})
+    hass.config_entries.async_update_entry(entry, options={"price_unit": "main"})
     await hass.async_block_till_done()
     await _compile_statistics(hass, freezer)
 

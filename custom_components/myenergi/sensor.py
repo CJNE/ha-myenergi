@@ -27,10 +27,11 @@ from pymyenergi import ZAPPI
 
 from .const import CONF_PRICE_UNIT
 from .const import DOMAIN
-from .const import PRICE_UNIT_POUNDS
+from .const import PRICE_UNIT_MAIN
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
 from .tariff import band_at
+from .tariff import country_currency
 from .tariff import describe_schedules
 from .tariff import minutes_to_text
 from .tariff import tariff_kind
@@ -860,17 +861,24 @@ class ImportPriceSensor(MyenergiTariffSensor):
     for the location.
     """
 
-    _attr_icon = "mdi:currency-gbp"
+    _attr_icon = "mdi:cash"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
-    def _in_pounds(self) -> bool:
-        return self.config_entry.options.get(CONF_PRICE_UNIT) == PRICE_UNIT_POUNDS
+    def _in_main_unit(self) -> bool:
+        return self.config_entry.options.get(CONF_PRICE_UNIT) == PRICE_UNIT_MAIN
 
     @property
     def native_unit_of_measurement(self):
-        """Pence by default. The Energy dashboard needs pounds (GBP/kWh)."""
-        return "GBP/kWh" if self._in_pounds else "p/kWh"
+        """Pence or cents per kWh, or the currency of the tariff's country."""
+        data = self.coordinator.data or {}
+        country = self._provider.get("country") or data.get("hub", {}).get(
+            "countryCode"
+        )
+        currency = country_currency(country) or self.hass.config.currency
+        if self._in_main_unit:
+            return f"{currency}/kWh"
+        return "p/kWh" if currency == "GBP" else "ct/kWh"
 
     @property
     def unique_id(self):
@@ -892,7 +900,7 @@ class ImportPriceSensor(MyenergiTariffSensor):
         if band is None:
             return None
         price = band.get("price")
-        if price is not None and self._in_pounds:
+        if price is not None and self._in_main_unit:
             return price / 100
         return price
 

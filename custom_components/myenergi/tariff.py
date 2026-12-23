@@ -253,6 +253,26 @@ def safe_hub(hub: dict) -> dict:
     }
 
 
+EURO_COUNTRIES = "AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK".split()
+COUNTRY_CURRENCIES = {
+    **dict.fromkeys(EURO_COUNTRIES, "EUR"),
+    "AU": "AUD",
+    "CH": "CHF",
+    "CZ": "CZK",
+    "DK": "DKK",
+    "GB": "GBP",
+    "NO": "NOK",
+    "NZ": "NZD",
+    "PL": "PLN",
+    "SE": "SEK",
+}
+
+
+def country_currency(country) -> str | None:
+    """The currency of a two-letter country code, or None if not known."""
+    return COUNTRY_CURRENCIES.get(str(country).upper())
+
+
 def parse_minutes(value) -> int:
     """'HH:MM' (or a number of minutes) -> minutes from midnight.
 

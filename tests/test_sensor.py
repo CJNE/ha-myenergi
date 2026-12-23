@@ -453,26 +453,33 @@ ALL_DAYS_AT_36_PENCE = [
 
 
 @pytest.mark.parametrize(
-    ("options", "state", "unit"),
+    ("country", "options", "state", "unit"),
     [
-        pytest.param({}, "36", "p/kWh", id="default-is-pence"),
-        pytest.param({"price_unit": "pence"}, "36", "p/kWh", id="pence"),
-        pytest.param({"price_unit": "pounds"}, "0.36", "GBP/kWh", id="pounds"),
+        pytest.param("GB", {}, "36", "p/kWh", id="uk-default"),
+        pytest.param("GB", {"price_unit": "main"}, "0.36", "GBP/kWh", id="uk-main"),
+        pytest.param("NL", {}, "36", "ct/kWh", id="netherlands-default"),
+        pytest.param("NL", {"price_unit": "main"}, "0.36", "EUR/kWh", id="nl-main"),
+        pytest.param("CH", {"price_unit": "main"}, "0.36", "CHF/kWh", id="swiss-main"),
+        pytest.param("XX", {"price_unit": "main"}, "0.36", "SEK/kWh", id="unknown"),
     ],
 )
 async def test_import_price_unit(
     hass: HomeAssistant,
     mock_myenergi: None,
     account_api: AccountApi,
+    country: str,
     options: dict,
     state: str,
     unit: str,
 ) -> None:
-    """Import Price shows pence by default and pounds when the option says so.
+    """Import Price uses the currency of the country the tariff reports.
 
-    The Energy dashboard needs a currency per kWh: it would price every kWh at
-    100 times the real cost if it was given pence.
+    The default is the small unit the myenergi app shows (pence or cents). The
+    "main" option gives the currency per kWh the Energy dashboard needs. A
+    country we don't know uses Home Assistant's currency.
     """
+    hass.config.currency = "SEK"
+    account_api.current_provider = {**account_api.current_provider, "country": country}
     account_api.schedules = ALL_DAYS_AT_36_PENCE
     entry = create_mock_myenergi_config_entry(
         hass, data=MOCK_APP_CONFIG, options=options
