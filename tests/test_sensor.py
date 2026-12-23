@@ -50,6 +50,7 @@ from . import unique_ids
 ZAPPI = 10000021
 ZAPPI_2 = 10000321
 EDDI = 10000001
+ZAPPI_SERIAL = "77889900ab-10000021"
 
 
 HUB = "77889900ab-hub-test_username"
@@ -84,6 +85,21 @@ async def test_grid_power_import_and_export(
     assert state("power_grid") == str(grd)
     assert state("power_import") == imported
     assert state("power_export") == exported
+
+
+async def test_number_of_phases_is_a_normal_sensor_without_device_class(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """Number of phases has no entity category and no device class.
+
+    The category was once passed as the device class.
+    """
+    await set_up(hass, mock_config_entry, load_diagnostics("eddi2_harvi2_zappi2"))
+
+    entity_id = get_entity_id(hass, "sensor", f"{ZAPPI_SERIAL}-num_phases")
+    entry = er.async_get(hass).async_get(entity_id)
+    assert entry.entity_category is None
+    assert entry.original_device_class is None
 
 
 async def _set_up_with_zappi_clamp_1(
