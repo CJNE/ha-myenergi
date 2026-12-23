@@ -9,6 +9,9 @@ from pymyenergi import ZAPPI
 from .const import DOMAIN
 from .entity import MyenergiEntity
 
+# The coordinator does the reading; nothing to limit.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup binary sensor platform."""
