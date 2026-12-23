@@ -197,7 +197,20 @@ Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's se
 
 Solar needs a generation CT clamp. The battery sensors have not been tested with a real Libbi.
 
-Power sensors are optional and add the live view. For the grid, set **Type of power measurement** to **Two sensors** and select `Power import` and `Power export`. For solar, select `Power generation`.
+### Power sensors (live view)
+
+Power sensors are optional. They show what is happening now and need Home Assistant 2025.12 or newer. On the same **Energy** settings page, edit the entry you added above and pick the sensor:
+
+| Entry to edit | Field | Sensor (W) |
+| --- | --- | --- |
+| Grid connection | **Type of power measurement**: **Standard**, then **Power sensor** | Hub: `Power grid` |
+| Solar panels | **Solar production power** | Hub: `Power generation` |
+| Home battery | **Type of power measurement**: **Standard**, then **Battery power** | Hub: `Power battery` |
+| Individual device | **Device power consumption** | Zappi or Eddi: `power ct internal load` |
+
+Then select **Save**. `Power grid` is positive when importing, which is what **Standard** expects. If you prefer **Two sensors**, use `Power import` and `Power export` instead.
+
+`Power battery` only exists if your system reports a battery CT, and has not been tested with a real Libbi. If charging shows as discharging, change the type to **Inverted**.
 
 To let the dashboard calculate costs from `Import price`, first set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff).
 
