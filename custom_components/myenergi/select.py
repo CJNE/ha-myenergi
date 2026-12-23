@@ -6,7 +6,6 @@ from pymyenergi.libbi import LIBBI_MODES
 from pymyenergi.zappi import CHARGE_MODES
 
 from .entity import MyenergiEntity
-from .entity import send_command
 
 LIBBI_MODE_NAMES = {"STOP": "Stopped", "BALANCE": "Normal", "DRAIN": "Export"}
 
@@ -61,7 +60,7 @@ class EddiOperatingModeSelect(MyenergiEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
-        await send_command(self.device.set_operating_mode(option))
+        await self.send_command(self.device.set_operating_mode(option))
         self.async_schedule_update_ha_state()
 
     @property
@@ -87,7 +86,7 @@ class ZappiPhaseSettingSelect(MyenergiEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
-        await send_command(self.device.set_phase_setting(option))
+        await self.send_command(self.device.set_phase_setting(option))
         self.async_schedule_update_ha_state()
 
 
@@ -111,7 +110,7 @@ class ZappiChargeModeSelect(MyenergiEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
-        await send_command(self.device.set_charge_mode(option))
+        await self.send_command(self.device.set_charge_mode(option))
         self.async_schedule_update_ha_state()
 
 
@@ -140,7 +139,7 @@ class LibbiOperatingModeSelect(MyenergiEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
-        await send_command(self.device.set_operating_mode(option))
+        await self.send_command(self.device.set_operating_mode(option))
         self.async_schedule_update_ha_state()
 
     @property

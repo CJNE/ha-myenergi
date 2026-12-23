@@ -400,7 +400,8 @@ async def test_today_counter_survives_the_midnight_reset(
             "pymyenergi.zappi.Zappi.fetch_history_data",
             return_value={"device_total": kwh},
         ):
-            await next_poll(hass, freezer)
+            # A new history value is read five minutes after the last one
+            await next_poll(hass, freezer, timedelta(minutes=5))
         assert hass.states.get(used).state == str(kwh)
         await _compile_statistics(hass, freezer)
 
