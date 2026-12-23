@@ -182,6 +182,25 @@ To change the API key, or to add, change or remove the app login later, see [Cha
 | Enter both the app email and the app password, or leave both empty | Fill in both fields, or clear both to continue without the app login |
 | Could not connect to myenergi / Connection timed out | Try again later |
 
+## Energy dashboard
+
+Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's sensors are on the device named after your myenergi site.
+
+| Energy dashboard field | Sensor (kWh) |
+| --- | --- |
+| Electricity grid: energy imported from grid | Hub: `Grid import today` |
+| Electricity grid: energy exported to grid | Hub: `Grid export today` |
+| Solar panels | Hub: `Generated today` |
+| Home battery storage: energy charged into the battery | Libbi: `Battery charge today` |
+| Home battery storage: energy discharged from the battery | Libbi: `Battery discharge today` |
+| Individual devices | Zappi or Eddi: `Energy used today` |
+
+Solar needs a generation CT clamp. The battery sensors have not been tested with a real Libbi.
+
+Power sensors are optional and add the live view. For the grid, set **Type of power measurement** to **Two sensors** and select `Power import` and `Power export`. For solar, select `Power generation`.
+
+To let the dashboard calculate costs from `Import price`, first set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff).
+
 ## Account electricity tariff
 
 Entering your myenergi **app email and password** (the optional fields in the

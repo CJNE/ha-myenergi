@@ -267,6 +267,50 @@ async def test_grid_and_device_sensors_are_accepted(
     assert await _validation_issues(hass, [grid], devices) == []
 
 
+async def test_solar_and_two_power_sensors_are_accepted(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+) -> None:
+    """The solar source and the "Two sensors" grid power setup the README lists.
+
+    Releases without the "Two sensors" setting only check the solar source.
+    """
+    freezer.move_to("2026-12-23 10:00:30+00:00")
+    entry = create_mock_myenergi_config_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await _compile_statistics(hass, freezer)
+
+    hub = "77889900ab-hub-test_username"
+    sources = [
+        {
+            "type": "solar",
+            "stat_energy_from": _sensor(hass, f"{hub}-energy_generated"),
+            "config_entry_solar_forecast": None,
+        }
+    ]
+    if "power_config" in GridSourceType.__annotations__:
+        grid = _grid_meters(
+            _sensor(hass, f"{hub}-energy_imported"),
+            _sensor(hass, f"{hub}-energy_exported"),
+            _sensor(hass, f"{hub}-power_grid"),
+        )
+        del grid["stat_rate"]
+        grid["power_config"] = {
+            "stat_rate_from": _sensor(hass, f"{hub}-power_import"),
+            "stat_rate_to": _sensor(hass, f"{hub}-power_export"),
+        }
+        sources.append(grid)
+
+    # Home Assistant makes its own net power sensor from the two, and that one
+    # needs statistics too before it passes.
+    await _validation_issues(hass, sources, [])
+    await _compile_statistics(hass, freezer)
+
+    assert await _validation_issues(hass, sources, []) == []
+
+
 async def test_validation_reports_a_sensor_that_is_not_energy(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
