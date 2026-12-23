@@ -380,9 +380,11 @@ This integration is incompatible with Octopus. If Octopus controls your devices,
 
 ### Update interval
 
-The integration reads your devices every 60 seconds. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour.
+The integration reads your devices every 60 seconds, and the "today" energy totals every 5 minutes. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour.
 
 ### Actions
+
+After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds.
 
 Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charge Mode**.
 

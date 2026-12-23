@@ -7,7 +7,6 @@ from homeassistant.components.switch import SwitchEntity
 from pymyenergi import LIBBI
 
 from .entity import MyenergiEntity
-from .entity import send_command
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -71,7 +70,7 @@ class MyenergiSwitch(MyenergiEntity, SwitchEntity):
     async def async_turn_on(self, **kwargs):
         """Turn the entity on."""
         _LOGGER.debug("libbi charging from grid is now ON")
-        await send_command(
+        await self.send_command(
             operator.methodcaller(self.meta["update_func"], True)(self.device),
             ignored="needs_app_login",
         )
@@ -80,7 +79,7 @@ class MyenergiSwitch(MyenergiEntity, SwitchEntity):
     async def async_turn_off(self, **kwargs):
         """Turn the entity off."""
         _LOGGER.debug("libbi charging from grid is now OFF")
-        await send_command(
+        await self.send_command(
             operator.methodcaller(self.meta["update_func"], False)(self.device),
             ignored="needs_app_login",
         )
