@@ -281,6 +281,9 @@ ZAPPI_SENSORS = (
     MyenergiSensorDescription(key="num_phases", name="Number of phases"),
     MyenergiSensorDescription(key="status", name="Status", icon="mdi:ev-station"),
     MyenergiSensorDescription(
+        key="app_status", name="Detailed status", icon="mdi:ev-station"
+    ),
+    MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
     ),
     _energy("charge_added", "Charge added session"),

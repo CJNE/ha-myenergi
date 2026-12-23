@@ -713,3 +713,23 @@ async def test_import_price_drops_known_prices_when_the_tariff_changes(
 
     assert tariff_state(hass, "energy_tariff").state == "Intelligent Octopus Go"
     assert tariff_state(hass, "import_price").state == "unknown"
+
+
+@pytest.mark.parametrize(
+    ("zsh", "state"),
+    [
+        (4, "Waiting for surplus"),
+        (10, "EV is full"),
+        (52, "Phase switching in progress"),
+        (999, STATE_UNKNOWN),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_detailed_status(
+    hass: HomeAssistant, set_device_field, zsh: int, state: str
+) -> None:
+    """The Detailed status sensor shows the myenergi app's text for `zsh`."""
+    await set_device_field(ZAPPI, "zsh", zsh)
+
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-app_status")
+    assert hass.states.get(entity_id).state == state

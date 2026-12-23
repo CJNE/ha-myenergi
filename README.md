@@ -43,6 +43,7 @@ It will create HA devices depending on what you have installed:
   - Energy diverted today sensor (kWh)
   - Power sensors for internal and external CT clamps (W)
   - Plug status sensor (EV Connected, Waiting for EV, Charging, EV Disconnected)
+  - Detailed status sensor: the status text of the myenergi app, such as Waiting for surplus or EV is full
   - Charger status sensor (Paused, Charging, Boosting, Completed)
   - Problem binary sensor (diagnostic): on while the Zappi reports a fault, such as a tripped RCD, a wrong cable or a lost grid CT
   - Last error sensor (diagnostic): the last fault, with the time it appeared, kept until you press the Clear last error button. A fault that starts and ends between two polls is missed
