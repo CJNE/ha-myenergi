@@ -12,6 +12,8 @@ or `current_provider` before the entry is set up, or `save_reply`, `rejected_wri
 and `read_error` at any time.
 """
 
+import json
+from pathlib import Path
 from unittest.mock import MagicMock
 from urllib.parse import parse_qs
 from urllib.parse import urlsplit
@@ -21,11 +23,10 @@ from pymyenergi.exceptions import WrongCredentials
 
 HUB_ID = "hub-1"
 LOCATION_ID = 11
-LOCATION = {
-    "address": {"id": LOCATION_ID, "postCode": "AB1 2CD"},
-    "energySetup": {"id": "es-1"},
-    "isGuestLocation": False,
-}
+# A GET /api/Location reply read from an account, with the personal values replaced
+LOCATION = json.loads(
+    (Path(__file__).parent / "fixtures" / "location.json").read_text()
+)["content"][0]
 OCTOPUS_GO = {
     "energyProvider": "Octopus",
     "tariffName": "Intelligent Octopus Go",

@@ -7,6 +7,7 @@ without needing a Home Assistant instance.
 
 import pytest
 
+from custom_components.myenergi.tariff import HOME_SETTINGS
 from custom_components.myenergi.tariff import MyenergiTariffApi
 from custom_components.myenergi.tariff import TariffApiError
 
@@ -118,7 +119,7 @@ async def test_set_tariff_refuses_a_location_with_no_address_id():
 async def test_set_tariff_puts_address_and_energy_setup():
     api, conn = api_for()
     location = {
-        "energySetup": {"id": "es-1"},
+        "energySetup": {"id": "es-1", **dict.fromkeys(HOME_SETTINGS, False)},
         "address": {"id": 1, "postCode": "AB1 2CD"},
     }
     row = {
