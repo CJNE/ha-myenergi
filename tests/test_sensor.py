@@ -636,3 +636,23 @@ async def test_import_price_keeps_known_prices_when_a_later_read_fails(
     await hass.async_block_till_done()
 
     assert tariff_state(hass, "import_price").state == "14.027"
+
+
+async def test_import_price_keeps_known_prices_when_a_later_reply_is_empty(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """An empty reply for a day does not remove prices already read."""
+    today = date(2026, 12, 23)
+    account_api.prices = {today.isoformat(): _half_hour_prices(today, 14.001)}
+    freezer.move_to(datetime.combine(today, time(12, 10), dt_util.DEFAULT_TIME_ZONE))
+    await set_up_with_app_login(hass)
+
+    account_api.prices = {}
+    freezer.tick(timedelta(minutes=61))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert tariff_state(hass, "import_price").state == "14.027"

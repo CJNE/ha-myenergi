@@ -152,15 +152,16 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
 
         Tomorrow is included so the price is there right after midnight. It is
         published in the early afternoon, so it can still be missing. Each day
-        is read on its own, and a failed read keeps what was read before.
+        is read on its own; a failed or empty read keeps what was read before.
         """
         today = dt_util.now().date()
         prices = {}
         for day in (today, today + timedelta(days=1)):
             try:
-                prices[day] = await self.api.price_intervals(hub_id, day)
+                found = await self.api.price_intervals(hub_id, day)
             except Exception as exception:
                 _LOGGER.debug("myenergi prices for %s failed: %s", day, exception)
-                prices[day] = self._prices.get(day, [])
+                found = []
+            prices[day] = found or self._prices.get(day, [])
         self._prices = prices
         return [interval for day in prices.values() for interval in day]
