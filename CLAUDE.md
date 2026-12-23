@@ -10,6 +10,17 @@ Eddi, Harvi and Libbi. It is installed through the Home Assistant Marketplace
 [`pymyenergi`](https://github.com/CJNE/pymyenergi) library and exposes sensors,
 selects, numbers, switches, binary sensors and services.
 
+The maintainer relies on AI to write and test changes and does not review code
+line by line. That makes the rules below the safety net. Follow them every time.
+
+## Priorities, in order
+
+1. **Don't break existing installs.** Users' entities, automations and
+   dashboards must keep working after an update.
+2. **Simple, readable code.** Prefer the obvious solution. No clever
+   abstractions, no speculative features, no unrelated refactors.
+3. **Tests prove every change.** A change without a test is not done.
+
 ## Layout
 
 ```
