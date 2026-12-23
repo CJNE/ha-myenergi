@@ -90,6 +90,10 @@ def create_energy_meta(name, prop_name, category=None):
     }
 
 
+# The coordinator does the reading; nothing to limit.
+PARALLEL_UPDATES = 0
+
+
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup sensor platform."""
     coordinator = hass.data[DOMAIN][entry.entry_id]

@@ -12,6 +12,9 @@ from .entity import send_command
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
+# Send one command at a time to the myenergi cloud.
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup switch platform."""

@@ -45,6 +45,9 @@ LIBBI_CHARGE_TARGET_SCHEMA = {
     )
 }
 
+# Send one command at a time to the myenergi cloud.
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup select platform."""

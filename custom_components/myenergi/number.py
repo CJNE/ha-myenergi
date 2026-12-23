@@ -15,6 +15,9 @@ ENTITY_CATEGORY_CONFIG = EntityCategory.CONFIG
 # Libbi; the factor is assumed to be the same.
 LIBBI_USABLE_CAPACITY_FACTOR = 92 / 102
 
+# Send one command at a time to the myenergi cloud.
+PARALLEL_UPDATES = 1
+
 
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup number platform."""

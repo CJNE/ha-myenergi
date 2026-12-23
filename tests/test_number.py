@@ -4,6 +4,7 @@ Rows run once per device of that kind, so a command that reaches the wrong
 device fails. To cover a new number, add a row.
 """
 
+import asyncio
 from unittest.mock import PropertyMock
 from unittest.mock import patch
 
@@ -199,3 +200,36 @@ async def test_libbi_sets_charge_target_in_usable_capacity(
             blocking=True,
         ),
     )
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_commands_are_sent_one_at_a_time(hass: HomeAssistant) -> None:
+    """One action on two Zappis waits for the first command before the second."""
+    entity_ids = [
+        get_entity_id(hass, "number", f"{ENTRY}-{serial}-minimum_green_level")
+        for serial in ZAPPIS
+    ]
+    running: list[int] = []
+    most_at_once = 0
+
+    async def slow_command(device, level) -> None:
+        nonlocal most_at_once
+        running.append(device.serial_number)
+        most_at_once = max(most_at_once, len(running))
+        await asyncio.sleep(0)
+        running.remove(device.serial_number)
+
+    with patch(
+        "pymyenergi.zappi.Zappi.set_minimum_green_level",
+        autospec=True,
+        side_effect=slow_command,
+    ) as command:
+        await hass.services.async_call(
+            NUMBER_DOMAIN,
+            SERVICE_SET_VALUE,
+            {ATTR_ENTITY_ID: entity_ids, "value": 50},
+            blocking=True,
+        )
+
+    assert command.call_count == 2
+    assert most_at_once == 1
