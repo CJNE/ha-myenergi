@@ -5,6 +5,7 @@ from datetime import datetime
 from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
+from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.core import callback
@@ -104,10 +105,24 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             if isinstance(exception, WrongCredentials) and not isinstance(
                 exception, WrongAppCredentials
             ):
+                self._async_abort_app_reauth()
                 raise ConfigEntryAuthFailed(
                     f"myenergi refused the API key: {reason}"
                 ) from exception
             raise UpdateFailed(f"myenergi update failed: {reason}") from exception
+
+    @callback
+    def _async_abort_app_reauth(self) -> None:
+        """Make room for the API key question.
+
+        Home Assistant asks for one login at a time, and the devices need the
+        API key. The app password is asked for again at a later tariff poll.
+        """
+        for flow in self.config_entry.async_get_active_flows(
+            self.hass, {SOURCE_REAUTH}
+        ):
+            if flow.get("step_id") == "reauth_app":
+                self.hass.config_entries.flow.async_abort(flow["flow_id"])
 
     @callback
     def async_refresh_after_command(self) -> None:
