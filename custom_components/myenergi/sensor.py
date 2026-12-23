@@ -245,8 +245,8 @@ HUB_SENSORS = (
     _energy("energy_imported", "Grid import today"),
     _energy("energy_exported", "Grid export today"),
     _energy("energy_green", "Green Energy today"),
-    _energy("energy_generated", "Solar generation today"),
-    _grid_power("power_generation", "Generation power"),
+    _energy("energy_generated", "Solar generation energy today"),
+    _grid_power("power_generation", "Solar generation power"),
     _grid_power(
         "power_charging",
         "Charging power",
@@ -366,7 +366,7 @@ LIBBI_SENSORS = (
     _energy("grid_export", "Grid export today"),
     _energy("battery_charge", "Battery charge today"),
     _energy("battery_discharge", "Battery discharge today"),
-    _energy("generated", "Solar generation today"),
+    _energy("generated", "Solar generation energy today"),
     # A setting, not a measurement or a counter: no state class
     MyenergiSensorDescription(
         key="charge_target",

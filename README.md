@@ -80,7 +80,7 @@ It will create HA devices depending on what you have installed:
     - power ct dcpv (W)
     - power ct internal load (W)
     - SoC (State of Charge) (%)
-    - Solar generation today (kWh)
+    - Solar generation energy today (kWh)
     - Status
     - Voltage (V)
   - With the myenergi app login
@@ -190,14 +190,14 @@ Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's se
 | --- | --- |
 | Electricity grid: energy imported from grid | Hub: `Grid import today` |
 | Electricity grid: energy exported to grid | Hub: `Grid export today` |
-| Solar panels | Hub: `Solar generation today` |
+| Solar panels | Hub: `Solar generation energy today` |
 | Home battery storage: energy charged into the battery | Libbi: `Battery charge today` |
 | Home battery storage: energy discharged from the battery | Libbi: `Battery discharge today` |
 | Individual devices | Zappi or Eddi: `Energy used today` |
 
 Solar needs a generation CT clamp. The battery sensors have not been tested with a real Libbi.
 
-Power sensors are optional and add the live view. For the grid, set **Type of power measurement** to **Two sensors** and select `Grid import power` and `Grid export power`. For solar, select `Generation power`.
+Power sensors are optional and add the live view. For the grid, set **Type of power measurement** to **Two sensors** and select `Grid import power` and `Grid export power`. For solar, select `Solar generation power`.
 
 To let the dashboard calculate costs from `Import price`, first set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff).
 
