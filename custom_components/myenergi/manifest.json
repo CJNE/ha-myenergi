@@ -4,7 +4,7 @@
   "categories": [
     "energy.ev_charging",
     "energy.solar_batteries",
-    "energy.meters_monitoring"
+    "climate.water_heaters"
   ],
   "codeowners": [
     "@cjne",
