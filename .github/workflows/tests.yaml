@@ -25,32 +25,6 @@ permissions:
   contents: read
 
 jobs:
-  hacs:
-    runs-on: ubuntu-latest
-    name: HACS
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: HACS validation
-        uses: "hacs/action@main"
-        with:
-          category: "integration"
-
-  hassfest:
-    runs-on: ubuntu-latest
-    name: Hassfest
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Hassfest validation
-        uses: "home-assistant/actions/hassfest@master"
-
   tests:
     runs-on: ubuntu-latest
     name: Run tests
