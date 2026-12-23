@@ -288,6 +288,30 @@ If an additional device is added, it can take a few hours before it shows up.
 
 This integration is incompatible with Octopus. If Octopus controls your devices, this integration will no longer function correctly.
 
+### Update interval
+
+The integration reads your devices every 60 seconds. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour.
+
+### Actions
+
+Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charge Mode**.
+
+| Action | Device | Fields |
+| --- | --- | --- |
+| `myenergi.myenergi_boost` | Zappi, in Eco or Eco+ mode | `amount`: kWh |
+| `myenergi.myenergi_smart_boost` | Zappi | `amount`: kWh, `when`: time the charge must be done |
+| `myenergi.myenergi_stop_boost` | Zappi | none |
+| `myenergi.myenergi_unlock` | Zappi | none |
+| `myenergi.myenergi_eddi_boost` | Eddi | `target`: `Heater 1`, `Heater 2`, `Relay 1` or `Relay 2`, `time`: minutes |
+| `myenergi.myenergi_libbi_charge_target` | Libbi, needs the myenergi app login | `chargetarget`: Wh |
+
+### Removing the integration
+
+1. Go to Settings > Devices & services and open **myenergi**.
+2. Open the three-dot menu of the entry and choose **Delete**.
+3. If you no longer use the API key elsewhere, you can generate a new one at [myaccount.myenergi.com](https://myaccount.myenergi.com), which cancels the old one.
+4. To remove the files too, delete **Myenergi** in HACS and restart Home Assistant.
+
 <!---->
 
 ## Contributions are welcome!
