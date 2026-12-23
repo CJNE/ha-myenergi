@@ -9,6 +9,7 @@ from botocore.exceptions import ClientError
 from botocore.exceptions import EndpointConnectionError
 from homeassistant import config_entries
 from homeassistant import data_entry_flow
+from homeassistant.data_entry_flow import InvalidData
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
@@ -296,6 +297,44 @@ async def test_options_flow(hass):
     assert entry.options == {CONF_SCAN_INTERVAL: 22, "price_unit": "main"}
 
 
+async def test_options_flow_refuses_interval_under_the_minimum(hass):
+    """An update interval under 10 seconds cannot be saved."""
+    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], user_input={CONF_SCAN_INTERVAL: 9}
+        )
+
+    assert entry.options == {}
+
+
+@pytest.mark.parametrize(
+    ("data_interval", "options", "expected"),
+    [
+        pytest.param(120, {}, 120, id="data"),
+        pytest.param(120, {CONF_SCAN_INTERVAL: 30}, 30, id="options-win"),
+        pytest.param(None, {}, 60, id="default"),
+    ],
+)
+async def test_options_form_shows_the_interval_in_use(
+    hass, data_interval, options, expected
+):
+    """The form is filled in with the interval the integration polls with."""
+    data = dict(MOCK_CONFIG)
+    if data_interval:
+        data[CONF_SCAN_INTERVAL] = data_interval
+    entry = MockConfigEntry(domain=DOMAIN, data=data, options=options, entry_id="test")
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+
+    defaults = result["data_schema"]({})
+    assert defaults[CONF_SCAN_INTERVAL] == expected
+
+
 async def test_options_flow_keeps_app_login(hass):
     """Saving the options leaves the stored logins alone."""
     entry = MockConfigEntry(
@@ -337,6 +376,11 @@ KEY_FLOWS = [
 ]
 
 
+def _current_entry(data):
+    """An entry at the current version, as it is after setup."""
+    return MockConfigEntry(domain=DOMAIN, data=data, entry_id="test", minor_version=2)
+
+
 async def _start_key_flow(hass, entry, source):
     """Start a flow that asks for a new API key for an entry."""
     # Home Assistant gives a reauth flow the entry's data; a reconfigure flow
@@ -358,7 +402,7 @@ async def _start_key_flow(hass, entry, source):
 @pytest.mark.parametrize(("source", "step", "reason"), KEY_FLOWS)
 async def test_new_key_flow_updates_api_key(hass, mock_myenergi, source, step, reason):
     """A new API key that works replaces the old one, and the hub serial stays."""
-    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry = _current_entry(MOCK_CONFIG)
     entry.add_to_hass(hass)
 
     result = await _start_key_flow(hass, entry, source)
@@ -393,7 +437,7 @@ async def test_new_key_flow_errors_keep_the_form_open(
     hass, source, step, reason, exception, error
 ):
     """A key that fails shows the error and leaves the stored key alone."""
-    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry = _current_entry(MOCK_CONFIG)
     entry.add_to_hass(hass)
     result = await _start_key_flow(hass, entry, source)
 
@@ -421,7 +465,7 @@ async def test_new_key_flow_ignores_a_stale_app_login(
         CONF_APP_EMAIL: "app@example.com",
         CONF_APP_PASSWORD: "stale_app_password",
     }
-    entry = MockConfigEntry(domain=DOMAIN, data=data, entry_id="test")
+    entry = _current_entry(data)
     entry.add_to_hass(hass)
     result = await _start_key_flow(hass, entry, source)
 
@@ -443,7 +487,7 @@ async def test_new_key_flow_ignores_a_stale_app_login(
 
 async def _start_app_reconfigure(hass, data):
     """Open Reconfigure > myenergi app login for an entry with this data."""
-    entry = MockConfigEntry(domain=DOMAIN, data=data, entry_id="test")
+    entry = _current_entry(data)
     entry.add_to_hass(hass)
     result = await hass.config_entries.flow.async_init(
         DOMAIN,

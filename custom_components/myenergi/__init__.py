@@ -18,10 +18,12 @@ from pymyenergi.connection import Connection
 from .const import CONF_APP_EMAIL
 from .const import CONF_APP_PASSWORD
 from .const import CONF_PASSWORD
+from .const import CONF_SCAN_INTERVAL
 from .const import CONF_USERNAME
 from .const import DOMAIN
 from .const import PLATFORMS
 from .const import STARTUP_MESSAGE
+from .coordinator import MIN_SCAN_INTERVAL
 from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
 from .coordinator import MyenergiTariffDataUpdateCoordinator
@@ -53,6 +55,17 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             unique_id = serial
         hass.config_entries.async_update_entry(
             entry, unique_id=unique_id, minor_version=2
+        )
+    if entry.version == 1 and entry.minor_version < 3:
+        # The update interval used to go down to 1 second
+        data, options = dict(entry.data), dict(entry.options)
+        for settings in (data, options):
+            if CONF_SCAN_INTERVAL in settings:
+                settings[CONF_SCAN_INTERVAL] = max(
+                    settings[CONF_SCAN_INTERVAL], MIN_SCAN_INTERVAL.total_seconds()
+                )
+        hass.config_entries.async_update_entry(
+            entry, data=data, options=options, minor_version=3
         )
     return True
 
