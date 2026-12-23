@@ -1,5 +1,6 @@
 """Global fixtures for myenergi integration."""
 
+import asyncio
 from collections.abc import Awaitable
 from collections.abc import Callable
 from collections.abc import Iterator
@@ -105,7 +106,9 @@ def account_api() -> Iterator[AccountApi]:
     """
     api = AccountApi()
 
-    async def send(_connection, method, url, json=None, oauth=False):
+    async def send(connection, method, url, json=None, oauth=False):
+        # As the real app request does: sign in or renew the token first
+        await asyncio.to_thread(connection.checkAndUpdateToken)
         return await api.send(method, url, json, oauth)
 
     with (

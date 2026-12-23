@@ -13,13 +13,13 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.core import ServiceCall
 from homeassistant.core_config import Config
-from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.httpx_client import get_async_client
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
+from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import WrongCredentials
 
 from .const import CONF_APP_EMAIL
@@ -99,44 +99,39 @@ async def async_setup_entry(hass: HomeAssistant, entry: MyenergiConfigEntry):
     app_email = entry.data.get(CONF_APP_EMAIL)
     app_password = entry.data.get(CONF_APP_PASSWORD)
 
-    async_client = get_async_client(hass)
-
-    # The app login and location lookup need the internet. When they fail (for
-    # example Home Assistant starts before the internet is back), let Home
-    # Assistant retry the setup later instead of giving up (#812).
-    try:
-        conn = await hass.async_add_executor_job(
-            Connection, username, password, app_password, app_email, 20, async_client
-        )
-        if app_email and app_password:
-            await conn.discoverLocations()
-    except Exception as exception:
-        raise ConfigEntryNotReady(
-            f"myenergi app login failed: {type(exception).__name__}"
-        ) from exception
-
+    # With a lazy app login, creating the connection does not go online, so a
+    # failing app login cannot stop the devices.
+    conn = Connection(
+        username,
+        password,
+        app_password,
+        app_email,
+        20,
+        get_async_client(hass),
+        lazy_app_login=True,
+    )
     client = MyenergiClient(conn)
-
     coordinator = MyenergiDataUpdateCoordinator(hass, client=client, entry=entry)
-    await coordinator.async_config_entry_first_refresh()
-
-    entry.runtime_data = coordinator
 
     # The account tariff lives behind the app (Cognito) login, not the hub
     # serial and API key, so these entities are optional.
     tariff_api = MyenergiTariffApi(conn)
     if tariff_api.available:
-        tariff_coordinator = MyenergiTariffDataUpdateCoordinator(
+        coordinator.tariff = MyenergiTariffDataUpdateCoordinator(
             hass, tariff_api, conn, client.serial_number, entry
         )
         # Deliberately not a first_refresh: failing to read the tariff must not
-        # stop the devices from being set up.
-        await tariff_coordinator.async_refresh()
-        coordinator.tariff = tariff_coordinator
+        # stop the devices from being set up. It comes before the devices, as it
+        # looks up the location a guest account needs for every app request.
+        await coordinator.tariff.async_refresh()
     else:
         _LOGGER.debug(
             "myenergi app credentials are not set, skipping account tariff entities"
         )
+
+    await coordinator.async_config_entry_first_refresh()
+
+    entry.runtime_data = coordinator
 
     await _async_setup_tariff_services(hass)
 
@@ -187,27 +182,25 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
         """Run a call with a fresh token, retrying once if it is rejected.
 
         pymyenergi does not refresh or retry on a 401 by itself. The first
-        token refresh is inside the try as well, because a wrong app password
+        sign in is inside the try as well, because a wrong app password
         is rejected there rather than by the call itself (#811).
         """
         try:
-            await hass.async_add_executor_job(
-                coordinator.api.connection.checkAndUpdateToken
-            )
-            return await action()
-        except WrongCredentials:
-            _LOGGER.debug("myenergi rejected the tariff call, refreshing the token")
             try:
-                await hass.async_add_executor_job(
-                    coordinator.api.connection.checkAndUpdateToken
-                )
+                await coordinator.async_sign_in()
                 return await action()
-            except WrongCredentials as err:
-                raise HomeAssistantError(
-                    "myenergi rejected the app credentials while changing the "
-                    "tariff. Check the app login under Reconfigure in the myenergi "
-                    "integration."
-                ) from err
+            except WrongCredentials:
+                _LOGGER.debug("myenergi rejected the tariff call, refreshing the token")
+                await coordinator.async_sign_in()
+                return await action()
+        except WrongCredentials as err:
+            raise HomeAssistantError(
+                "myenergi rejected the app credentials while changing the "
+                "tariff. Check the app login under Reconfigure in the myenergi "
+                "integration."
+            ) from err
+        except MyenergiException as err:
+            raise HomeAssistantError(f"Could not reach myenergi: {err}") from err
 
     async def location_for_hub(coordinator):
         """The location that owns this hub, needed for its address and setup id."""

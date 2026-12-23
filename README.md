@@ -182,6 +182,8 @@ To change the API key, or to add, change or remove the app login later, see [Cha
 | Enter both the app email and the app password, or leave both empty | Fill in both fields, or clear both to continue without the app login |
 | Could not connect to myenergi / Connection timed out | Try again later |
 
+If the app login stops working later, your devices keep working. Only the tariff and the Libbi app settings are unavailable until it works again.
+
 ## Energy dashboard
 
 Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's sensors are on the device named after your myenergi site.
