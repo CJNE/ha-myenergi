@@ -360,7 +360,7 @@ async def test_saving_options_while_cloud_is_down(
         await _save_options(hass, init_integration, **{CONF_SCAN_INTERVAL: 120})
 
     assert init_integration.state is ConfigEntryState.SETUP_RETRY
-    assert init_integration.options == {CONF_SCAN_INTERVAL: 120}
+    assert init_integration.options == {CONF_SCAN_INTERVAL: 120, "price_unit": "pence"}
 
     # The cloud works again. Reloading runs the same setup that a retry does.
     assert await hass.config_entries.async_reload(init_integration.entry_id)

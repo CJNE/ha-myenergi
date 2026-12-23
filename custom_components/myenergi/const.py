@@ -28,6 +28,9 @@ CONF_USERNAME = "username"
 CONF_PASSWORD = "password"
 CONF_APP_EMAIL = "app_email"
 CONF_APP_PASSWORD = "app_password"
+CONF_PRICE_UNIT = "price_unit"
+PRICE_UNIT_PENCE = "pence"
+PRICE_UNIT_POUNDS = "pounds"
 
 # Defaults
 DEFAULT_NAME = DOMAIN

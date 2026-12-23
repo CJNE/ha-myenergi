@@ -25,7 +25,9 @@ from pymyenergi import HARVI
 from pymyenergi import LIBBI
 from pymyenergi import ZAPPI
 
+from .const import CONF_PRICE_UNIT
 from .const import DOMAIN
+from .const import PRICE_UNIT_POUNDS
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
 from .tariff import band_at
@@ -859,8 +861,16 @@ class ImportPriceSensor(MyenergiTariffSensor):
     """
 
     _attr_icon = "mdi:currency-gbp"
-    _attr_native_unit_of_measurement = "p/kWh"
     _attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def _in_pounds(self) -> bool:
+        return self.config_entry.options.get(CONF_PRICE_UNIT) == PRICE_UNIT_POUNDS
+
+    @property
+    def native_unit_of_measurement(self):
+        """Pence by default. The Energy dashboard needs pounds (GBP/kWh)."""
+        return "GBP/kWh" if self._in_pounds else "p/kWh"
 
     @property
     def unique_id(self):
@@ -881,7 +891,10 @@ class ImportPriceSensor(MyenergiTariffSensor):
         band = self._current_band()
         if band is None:
             return None
-        return band.get("price")
+        price = band.get("price")
+        if price is not None and self._in_pounds:
+            return price / 100
+        return price
 
     @property
     def extra_state_attributes(self):

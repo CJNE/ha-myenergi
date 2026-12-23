@@ -36,6 +36,7 @@ from homeassistant.helpers import entity_registry as er
 from syrupy.assertion import SnapshotAssertion
 
 from . import REMOVED
+from . import create_mock_myenergi_config_entry
 from . import find_device
 from . import get_entity_id
 from . import load_diagnostics
@@ -45,7 +46,10 @@ from . import set_up
 from . import snapshot_entities
 from . import state_after_change
 from . import states
+from . import tariff_state
 from . import unique_ids
+from .account_api import AccountApi
+from .const import MOCK_APP_CONFIG
 
 ZAPPI = 10000021
 ZAPPI_2 = 10000321
@@ -437,3 +441,45 @@ async def test_libbi_charge_target_has_no_state_class(hass: HomeAssistant) -> No
     state = hass.states.get(entity_id)
     assert state.state == "12.88"
     assert "state_class" not in state.attributes
+
+
+ALL_DAYS_AT_36_PENCE = [
+    {
+        "days": [1, 2, 3, 4, 5, 6, 7],
+        "energySetupId": "es-1",
+        "tariffs": [{"fromMinutes": 0, "toMinutes": 1440, "price": 36}],
+    }
+]
+
+
+@pytest.mark.parametrize(
+    ("options", "state", "unit"),
+    [
+        pytest.param({}, "36", "p/kWh", id="default-is-pence"),
+        pytest.param({"price_unit": "pence"}, "36", "p/kWh", id="pence"),
+        pytest.param({"price_unit": "pounds"}, "0.36", "GBP/kWh", id="pounds"),
+    ],
+)
+async def test_import_price_unit(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+    options: dict,
+    state: str,
+    unit: str,
+) -> None:
+    """Import Price shows pence by default and pounds when the option says so.
+
+    The Energy dashboard needs a currency per kWh: it would price every kWh at
+    100 times the real cost if it was given pence.
+    """
+    account_api.schedules = ALL_DAYS_AT_36_PENCE
+    entry = create_mock_myenergi_config_entry(
+        hass, data=MOCK_APP_CONFIG, options=options
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    price = tariff_state(hass, "import_price")
+    assert price.state == state
+    assert price.attributes["unit_of_measurement"] == unit

@@ -14,6 +14,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.selector import NumberSelector
 from homeassistant.helpers.selector import NumberSelectorConfig
+from homeassistant.helpers.selector import SelectSelector
+from homeassistant.helpers.selector import SelectSelectorConfig
 from homeassistant.helpers.selector import TextSelector
 from homeassistant.helpers.selector import TextSelectorConfig
 from homeassistant.helpers.selector import TextSelectorType
@@ -27,10 +29,13 @@ from . import SCAN_INTERVAL
 from .const import CONF_APP_EMAIL
 from .const import CONF_APP_PASSWORD
 from .const import CONF_PASSWORD
+from .const import CONF_PRICE_UNIT
 from .const import CONF_SCAN_INTERVAL
 from .const import CONF_USERNAME
 from .const import DOCS_URL
 from .const import DOMAIN
+from .const import PRICE_UNIT_PENCE
+from .const import PRICE_UNIT_POUNDS
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 _LOGGER: logging.Logger = logging.getLogger(__package__)
@@ -379,6 +384,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
         scan_interval = self.config_entry.options.get(
             CONF_SCAN_INTERVAL, SCAN_INTERVAL.total_seconds()
         )
+        price_unit = self.config_entry.options.get(CONF_PRICE_UNIT, PRICE_UNIT_PENCE)
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
@@ -387,6 +393,12 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
                         CONF_SCAN_INTERVAL, default=scan_interval
                     ): NumberSelector(
                         NumberSelectorConfig(min=1, max=300, step=1),
+                    ),
+                    vol.Required(CONF_PRICE_UNIT, default=price_unit): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[PRICE_UNIT_PENCE, PRICE_UNIT_POUNDS],
+                            translation_key="price_unit",
+                        )
                     ),
                 }
             ),
