@@ -202,8 +202,8 @@ Sets the supplier and tariff. Use the names myenergi itself uses; an unknown
 name reports the valid choices. Your home settings, such as solar panels and
 heat pump, are sent back as they are stored.
 
-This action has not yet been tried against a real myenergi account. Check the
-result in the myenergi app.
+Against a real myenergi account this action has only been tried with the tariff
+that was already set. Check the result in the myenergi app when you change it.
 
 ```yaml
 action: myenergi.set_energy_tariff

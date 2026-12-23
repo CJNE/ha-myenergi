@@ -122,8 +122,8 @@ set_energy_tariff:
   name: Set energy tariff
   description: >-
     Set the electricity supplier and tariff on your myenergi account. Use the
-    names myenergi itself uses; an unknown name reports the valid choices. Not yet
-    tried against a real account, so check the result in the myenergi app.
+    names myenergi itself uses; an unknown name reports the valid choices. Check
+    the result in the myenergi app.
   fields:
     supplier:
       name: Supplier
