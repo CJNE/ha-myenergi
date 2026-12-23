@@ -3254,6 +3254,72 @@
     'state': '229.4',
   })
 # ---
+# name: test_entities[sensor.test_zappi_1_active_boost-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'None',
+        'Manual',
+        'Smart',
+        'Timer',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000021)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.test_zappi_1_active_boost',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Active boost',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': 'mdi:rocket-launch',
+    'original_name': 'Active boost',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000021-active_boost',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor.test_zappi_1_active_boost-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Active boost',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:rocket-launch',
+      'integration': 'myenergi',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'None',
+        'Manual',
+        'Smart',
+        'Timer',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_zappi_1_active_boost',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'Timer',
+  })
+# ---
 # name: test_entities[sensor.test_zappi_1_boost_amount-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -4606,6 +4672,72 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': 'Boosting',
+  })
+# ---
+# name: test_entities[sensor.test_zappi_2_active_boost-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'None',
+        'Manual',
+        'Smart',
+        'Timer',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.test_zappi_2_active_boost',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Active boost',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': 'mdi:rocket-launch',
+    'original_name': 'Active boost',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000321-active_boost',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor.test_zappi_2_active_boost-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Active boost',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:rocket-launch',
+      'integration': 'myenergi',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'None',
+        'Manual',
+        'Smart',
+        'Timer',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_zappi_2_active_boost',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'None',
   })
 # ---
 # name: test_entities[sensor.test_zappi_2_boost_amount-entry]

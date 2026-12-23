@@ -284,6 +284,13 @@ ZAPPI_SENSORS = (
         key="app_status", name="Detailed status", icon="mdi:ev-station"
     ),
     MyenergiSensorDescription(
+        key="active_boost",
+        name="Active boost",
+        icon="mdi:rocket-launch",
+        device_class=SensorDeviceClass.ENUM,
+        options=["None", "Manual", "Smart", "Timer"],
+    ),
+    MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
     ),
     _energy("charge_added", "Charge added session"),

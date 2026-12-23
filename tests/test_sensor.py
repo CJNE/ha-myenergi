@@ -733,3 +733,18 @@ async def test_zappi_detailed_status(
 
     entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-app_status")
     assert hass.states.get(entity_id).state == state
+
+
+@pytest.mark.parametrize(
+    ("flag", "state"), [("bsm", "Manual"), ("bss", "Smart"), ("bst", "Timer")]
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_active_boost(
+    hass: HomeAssistant, set_device_field, flag: str, state: str
+) -> None:
+    """The Active boost sensor names the boost whose flag is set."""
+    for field in ("bsm", "bss", "bst"):
+        await set_device_field(ZAPPI, field, int(field == flag))
+
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-active_boost")
+    assert hass.states.get(entity_id).state == state
