@@ -71,15 +71,15 @@ It will create HA devices depending on what you have installed:
     - Battery discharge today (kWh)
     - Battery size (kW)
     - Frequency (Hz)
-    - Grid CT2
+    - CT2 grid power (W)
     - Grid export today (kWh)
     - Grid import today (kWh)
-    - Internal Load CT1
+    - CT1 internal load power (W)
     - Inverter size
     - Operating Mode
-    - power ct dcpv (W)
-    - power ct internal load (W)
-    - SoC (State of Charge) (%)
+    - DCPV power (W)
+    - Internal load power (W)
+    - State of charge (%)
     - Solar generation energy today (kWh)
     - Status
     - Voltage (V)
@@ -197,7 +197,20 @@ Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's se
 
 Solar needs a generation CT clamp. The battery sensors have not been tested with a real Libbi.
 
-Power sensors are optional and add the live view. For the grid, set **Type of power measurement** to **Two sensors** and select `Grid import power` and `Grid export power`. For solar, select `Solar generation power`.
+### Power sensors (live view)
+
+Power sensors are optional. They show what is happening now and need Home Assistant 2025.12 or newer. The names below are from the latest release; older ones lay out these dialogs differently. On the same **Energy** settings page, edit the entry you added above and pick the sensor:
+
+| Entry to edit | Field | Sensor (W) |
+| --- | --- | --- |
+| Grid connection | **Type of power measurement**: **Standard**, then **Power sensor** | Hub: `Grid power` |
+| Solar panels | **Solar production power** | Hub: `Solar generation power` |
+| Home battery | **Type of power measurement**: **Standard**, then **Battery power** | Hub: `Battery power` |
+| Individual device | **Device power consumption** | Zappi or Eddi: `Internal load power` |
+
+Then select **Save**. `Grid power` is positive when importing, which is what **Standard** expects. If you prefer **Two sensors**, use `Grid import power` and `Grid export power` instead.
+
+`Battery power` only exists if your system reports a battery CT, and has not been tested with a real Libbi. If charging shows as discharging, change the type to **Inverted**.
 
 To let the dashboard calculate costs from `Import price`, first set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff).
 
