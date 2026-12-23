@@ -22,10 +22,11 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.setup import async_setup_component
 
-from custom_components.myenergi import SERVICE_SET_ENERGY_TARIFF
-from custom_components.myenergi import SERVICE_SET_TARIFF_PRICES
 from custom_components.myenergi.const import DOMAIN
+from custom_components.myenergi.services import SERVICE_SET_ENERGY_TARIFF
+from custom_components.myenergi.services import SERVICE_SET_TARIFF_PRICES
 
 from . import COMMAND_ERRORS
 from . import MOCK_APP_CONFIG
@@ -285,17 +286,32 @@ async def test_tariff_sensors_show_the_account_tariff(
     assert tariff_state(hass, "energy_tariff").state == "Standard Variable"
 
 
-async def test_tariff_actions_exist_while_an_entry_is_loaded(
-    hass: HomeAssistant, tariff_entry: ConfigEntry
-) -> None:
-    """Both actions are registered while the entry is loaded, and gone after."""
-    assert hass.services.has_service(DOMAIN, SERVICE_SET_TARIFF_PRICES)
-    assert hass.services.has_service(DOMAIN, SERVICE_SET_ENERGY_TARIFF)
+async def test_actions_are_registered_without_an_entry(hass: HomeAssistant) -> None:
+    """Automations can be checked even while no entry is loaded."""
+    assert await async_setup_component(hass, DOMAIN, {})
 
+    assert set(hass.services.async_services_for_domain(DOMAIN)) == {
+        "myenergi_boost",
+        "myenergi_smart_boost",
+        "myenergi_stop_boost",
+        "myenergi_unlock",
+        "myenergi_eddi_boost",
+        "myenergi_libbi_charge_target",
+        SERVICE_SET_TARIFF_PRICES,
+        SERVICE_SET_ENERGY_TARIFF,
+    }
+
+
+async def test_tariff_action_after_unload_says_why(
+    hass: HomeAssistant, tariff_entry: ConfigEntry, account_api: AccountApi
+) -> None:
+    """The action stays after unload and explains that there is no tariff."""
     await hass.config_entries.async_unload(tariff_entry.entry_id)
 
-    assert not hass.services.has_service(DOMAIN, SERVICE_SET_TARIFF_PRICES)
-    assert not hass.services.has_service(DOMAIN, SERVICE_SET_ENERGY_TARIFF)
+    with pytest.raises(ServiceValidationError, match="No myenergi account tariff"):
+        await set_prices(hass, EVERY_DAY)
+
+    assert account_api.writes == []
 
 
 async def test_tariff_actions_stay_while_another_entry_is_loaded(

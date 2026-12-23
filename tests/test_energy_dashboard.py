@@ -170,7 +170,10 @@ async def test_switching_price_unit_leaves_a_units_changed_repair(
     assert await stored_unit() == "p/kWh"
     assert await repair_issue() is None
 
-    hass.config_entries.async_update_entry(entry, options={"price_unit": "main"})
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input={"price_unit": "main", "scan_interval": 60}
+    )
     await hass.async_block_till_done()
     await _compile_statistics(hass, freezer)
 
