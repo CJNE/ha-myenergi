@@ -459,6 +459,21 @@ def libbi_charge_target():
         yield
 
 
+@pytest.mark.usefixtures("libbi_charge_target")
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_libbi_entities(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: None,
+) -> None:
+    """Every sensor entity of the Libbi site has the expected details and state."""
+    await snapshot_entities(
+        hass, entity_registry, snapshot, mock_config_entry, Platform.SENSOR
+    )
+
+
 @pytest.mark.usefixtures("libbi_charge_target", "init_integration")
 @pytest.mark.parametrize("site", ["libbi1"])
 async def test_libbi_charge_target_has_no_state_class(hass: HomeAssistant) -> None:
