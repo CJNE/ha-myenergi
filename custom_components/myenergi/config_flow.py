@@ -385,8 +385,12 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
             )
 
         min_interval = MIN_SCAN_INTERVAL.total_seconds()
+        # Very old entries have the interval in data, as the coordinator reads it
         scan_interval = self.config_entry.options.get(
-            CONF_SCAN_INTERVAL, SCAN_INTERVAL.total_seconds()
+            CONF_SCAN_INTERVAL,
+            self.config_entry.data.get(
+                CONF_SCAN_INTERVAL, SCAN_INTERVAL.total_seconds()
+            ),
         )
         price_unit = self.config_entry.options.get(CONF_PRICE_UNIT, PRICE_UNIT_CENTS)
         return self.async_show_form(

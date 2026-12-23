@@ -311,6 +311,30 @@ async def test_options_flow_refuses_interval_under_the_minimum(hass):
     assert entry.options == {}
 
 
+@pytest.mark.parametrize(
+    ("data_interval", "options", "expected"),
+    [
+        pytest.param(120, {}, 120, id="data"),
+        pytest.param(120, {CONF_SCAN_INTERVAL: 30}, 30, id="options-win"),
+        pytest.param(None, {}, 60, id="default"),
+    ],
+)
+async def test_options_form_shows_the_interval_in_use(
+    hass, data_interval, options, expected
+):
+    """The form is filled in with the interval the integration polls with."""
+    data = dict(MOCK_CONFIG)
+    if data_interval:
+        data[CONF_SCAN_INTERVAL] = data_interval
+    entry = MockConfigEntry(domain=DOMAIN, data=data, options=options, entry_id="test")
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+
+    defaults = result["data_schema"]({})
+    assert defaults[CONF_SCAN_INTERVAL] == expected
+
+
 async def test_options_flow_keeps_app_login(hass):
     """Saving the options leaves the stored logins alone."""
     entry = MockConfigEntry(
