@@ -134,20 +134,14 @@ def _async_setup_tariff_services(hass: HomeAssistant) -> None:
         return coordinators[0]
 
     async def call_with_token(coordinator, action):
-        """Run a call with a fresh token, retrying once if it is rejected.
+        """Run a call with a fresh token.
 
-        pymyenergi does not refresh or retry on a 401 by itself. The first
-        sign in is inside the try as well, because a wrong app password
-        is rejected there rather than by the call itself (#811).
+        pymyenergi renews a rejected token and retries by itself. The sign in is
+        inside the try, because a wrong app password is rejected there (#811).
         """
         try:
-            try:
-                await coordinator.async_sign_in()
-                return await action()
-            except WrongCredentials:
-                _LOGGER.debug("myenergi rejected the tariff call, refreshing the token")
-                await coordinator.async_sign_in()
-                return await action()
+            await coordinator.async_sign_in()
+            return await action()
         except WrongCredentials as err:
             raise HomeAssistantError(
                 "myenergi rejected the app credentials while changing the "

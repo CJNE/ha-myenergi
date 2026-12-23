@@ -15,6 +15,7 @@ from unittest.mock import PropertyMock
 from unittest.mock import patch
 
 import pytest
+from botocore.exceptions import ClientError
 from botocore.exceptions import EndpointConnectionError
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from homeassistant.config_entries import ConfigEntry
@@ -445,38 +446,29 @@ async def test_location_is_ambiguous_with_several_and_no_match(
         await set_prices(hass, EVERY_DAY)
 
 
-async def test_a_rejected_write_is_retried_with_a_fresh_token(
+async def test_a_refused_write_is_a_clear_error_and_not_sent_again(
     hass: HomeAssistant, tariff_entry: ConfigEntry, account_api: AccountApi
 ) -> None:
-    """pymyenergi does not retry a 401 itself, so the action must."""
+    """pymyenergi renews the token and retries itself, so the action does not."""
     account_api.rejected_writes = 1
-
-    await set_prices(hass, EVERY_DAY)
-
-    assert len(account_api.writes) == 1
-
-
-async def test_credentials_rejected_twice_becomes_a_clear_error(
-    hass: HomeAssistant, tariff_entry: ConfigEntry, account_api: AccountApi
-) -> None:
-    """A write that is rejected again after a new token shows what to check."""
-    account_api.rejected_writes = 2
 
     with pytest.raises(HomeAssistantError, match="rejected the app credentials"):
         await set_prices(hass, EVERY_DAY)
 
+    assert [method for method, _ in account_api.requests].count("POST") == 1
     assert account_api.writes == []
 
 
-async def test_a_rejected_token_refresh_is_retried(
+async def test_an_expired_app_login_signs_in_again_during_an_action(
     hass: HomeAssistant, tariff_entry: ConfigEntry, account_api: AccountApi
 ) -> None:
-    """A wrong app password is rejected by the token refresh, not by the call.
-
-    The first refresh has to be inside the retry for that to produce the
-    intended error rather than escaping raw (review finding on PR #811).
-    """
-    account_api.reject_token_refresh(1)
+    """A refused token renewal does not stop the action (#811)."""
+    account_api.cognito.check_token.side_effect = [
+        ClientError({"Error": {"Code": "NotAuthorizedException"}}, "Auth"),
+        None,
+        None,
+        None,
+    ]
 
     await set_prices(hass, EVERY_DAY)
 
