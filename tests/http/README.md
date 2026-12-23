@@ -12,7 +12,7 @@ others start from; a scenario swaps one reply of it.
 | --- | --- | --- |
 | `read/` | The integration sets up and polls from the captured replies | `director.txt`, `keys.txt`, `status.txt`, `history.txt`, made by `capture_read.sh` |
 | `write/` | A charge mode command the cloud accepts changes the mode | `command.txt`, made by `capture_write.sh` |
-| `rejected_write/` | A command the cloud refuses is shown as accepted (known bug) | `command.txt`, made by `capture_rejected_write.sh` |
+| `rejected_write/` | A command the cloud refuses shows an error and keeps the old mode | `command.txt`, made by `capture_rejected_write.sh` |
 | `no_devices/` | An account without devices loads with the hub's entities only | `status.json` (made by hand from the captured status) |
 | `failed_write/` | A command that fails on the server shows an error and keeps the old mode | none (the test sets a 503) |
 | `unexpected_reply/` | A reply that is not a device status is an outage, not a crash | `error_object.json`, `maintenance.html` (written by hand) |
