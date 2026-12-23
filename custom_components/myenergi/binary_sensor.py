@@ -210,7 +210,8 @@ class ZappiProblemBinarySensor(MyenergiBinarySensor):
 
     @property
     def is_on(self) -> bool | None:
-        """Return whether there is a fault, or None when the Zappi does not say."""
-        if self.device.zsh is None:
+        """Return whether there is a fault, or None for a missing or unknown code."""
+        # app_status names every known zsh code
+        if self.device.app_status is None:
             return None
         return self.device.fault is not None

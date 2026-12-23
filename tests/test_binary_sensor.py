@@ -78,6 +78,7 @@ async def test_zappi_plugged_in_and_charging(
         pytest.param(34, STATE_ON, id="wrong-hardware"),
         pytest.param(57, STATE_ON, id="master-lost"),
         pytest.param(58, STATE_ON, id="grid-ct-lost"),
+        pytest.param(999, STATE_UNKNOWN, id="unknown-code"),
         pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
     ],
 )
