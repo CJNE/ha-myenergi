@@ -34,6 +34,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.const import STATE_UNKNOWN
+from homeassistant.const import EntityCategory
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -101,6 +102,24 @@ async def test_grid_power_import_and_export(
     assert state("power_grid") == str(grd)
     assert state("power_import") == imported
     assert state("power_export") == exported
+
+
+@pytest.mark.parametrize(
+    "unique_id",
+    [
+        f"{HUB}-firmware_version",
+        f"{HUB}-serial_number",
+        f"{ZAPPI_SERIAL}-firmware_version",
+        f"{ZAPPI_SERIAL}-serial_number",
+    ],
+)
+async def test_firmware_and_serial_number_are_diagnostic(
+    hass: HomeAssistant, init_integration: ConfigEntry, unique_id: str
+) -> None:
+    """Firmware and serial number of hubs and devices are diagnostic entities."""
+    entity_id = get_entity_id(hass, "sensor", unique_id)
+    entry = er.async_get(hass).async_get(entity_id)
+    assert entry.entity_category is EntityCategory.DIAGNOSTIC
 
 
 async def test_number_of_phases_is_a_normal_sensor_without_device_class(

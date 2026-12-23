@@ -3,6 +3,7 @@
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_OFF
 from homeassistant.const import STATE_ON
+from homeassistant.const import EntityCategory
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -36,3 +37,14 @@ async def test_zappi_manual_boost(
 
     await set_device_field(ZAPPI, "bsm", 1)
     assert hass.states.get(entity_id).state == STATE_ON
+
+
+async def test_update_available_is_diagnostic(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """ "Update available" is a diagnostic entity."""
+    entity_id = get_entity_id(
+        hass, "binary_sensor", f"77889900ab-{ZAPPI}-update_available"
+    )
+    entry = er.async_get(hass).async_get(entity_id)
+    assert entry.entity_category is EntityCategory.DIAGNOSTIC
