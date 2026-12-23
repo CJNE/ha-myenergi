@@ -1,0 +1,348 @@
+"""Test the sensors in the Home Assistant Energy dashboard.
+
+Grid, device and battery sensors are checked with the validation Home
+Assistant runs on the Energy settings.
+
+The dashboard's cost sensor multiplies the energy used by the price sensor's
+state. It reads only the energy part of the price unit (the `kWh` in
+`p/kWh`) and ignores the currency, so a price in pence gives a cost 100 times
+too high.
+"""
+
+from datetime import timedelta
+from functools import partial
+from inspect import signature
+from unittest.mock import patch
+
+import pytest
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.components.energy import async_get_manager
+from homeassistant.components.energy.data import GridSourceType
+from homeassistant.components.energy.validate import async_validate
+from homeassistant.components.recorder import get_instance
+from homeassistant.components.recorder.statistics import get_last_short_term_statistics
+from homeassistant.components.recorder.statistics import get_metadata
+from homeassistant.components.recorder.tasks import StatisticsTask
+from homeassistant.components.recorder.util import session_scope
+from homeassistant.components.sensor.recorder import update_statistics_issues
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+
+from . import create_mock_myenergi_config_entry
+from . import get_entity_id
+from . import next_poll
+from .account_api import AccountApi
+from .const import MOCK_APP_CONFIG
+from .test_sensor import ALL_DAYS_AT_36_PENCE
+
+ENERGY = "sensor.grid_import_total"
+
+
+@pytest.fixture(name="auto_enable_custom_integrations", autouse=True)
+def auto_enable_custom_integrations(
+    recorder_mock, hass: HomeAssistant, enable_custom_integrations
+) -> None:
+    """Start the recorder before `hass`, which it requires (replaces conftest)."""
+
+
+def _grid_source(price_id: str) -> dict:
+    """A grid connection in the Energy preferences of this Home Assistant."""
+    flow = {
+        "stat_energy_from": ENERGY,
+        "stat_cost": None,
+        "entity_energy_price": price_id,
+        "number_energy_price": None,
+    }
+    # Older releases list the import and export meters of the grid separately.
+    if "flow_from" in GridSourceType.__annotations__:
+        return {
+            "type": "grid",
+            "flow_from": [flow],
+            "flow_to": [],
+            "cost_adjustment_day": 0,
+        }
+    return {
+        "type": "grid",
+        **flow,
+        "stat_energy_to": None,
+        "stat_compensation": None,
+        "entity_energy_price_export": None,
+        "number_energy_price_export": None,
+    }
+
+
+@pytest.mark.parametrize(
+    ("options", "cost"),
+    [
+        pytest.param({}, 36.0 * 10, id="pence-is-100-times-too-high"),
+        pytest.param({"price_unit": "main"}, 0.36 * 10, id="pounds-per-kwh"),
+    ],
+)
+async def test_energy_dashboard_cost(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+    options: dict,
+    cost: float,
+) -> None:
+    """10 kWh at 36p costs 3.60 pounds, and only the pounds unit shows that."""
+    hass.config.currency = "GBP"
+    account_api.schedules = ALL_DAYS_AT_36_PENCE
+    entry = create_mock_myenergi_config_entry(
+        hass, data=MOCK_APP_CONFIG, options=options
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    price_id = get_entity_id(
+        hass, "sensor", f"{entry.entry_id}-{MOCK_APP_CONFIG['username']}-import_price"
+    )
+
+    attributes = {"unit_of_measurement": "kWh", "state_class": "total_increasing"}
+    hass.states.async_set(ENERGY, "100", attributes)
+    assert await async_setup_component(hass, "energy", {})
+    await (await async_get_manager(hass)).async_update(
+        {"energy_sources": [_grid_source(price_id)]}
+    )
+    await hass.async_block_till_done()
+    hass.states.async_set(ENERGY, "110", attributes)
+    await hass.async_block_till_done()
+
+    cost_state = hass.states.get(hass.data["energy"]["cost_sensors"][ENERGY])
+    assert float(cost_state.state) == pytest.approx(cost)
+
+
+async def _compile_statistics(hass: HomeAssistant, freezer) -> None:
+    """Compile the statistics of the current 5 minutes, then move on 5 minutes."""
+    now = dt_util.utcnow()
+    start = now.replace(minute=now.minute - now.minute % 5, second=0, microsecond=0)
+    await hass.async_add_executor_job(get_instance(hass).block_till_done)
+    get_instance(hass).queue_task(StatisticsTask(start, False))
+    await hass.async_add_executor_job(get_instance(hass).block_till_done)
+    freezer.tick(timedelta(minutes=5))
+    await hass.async_block_till_done()
+
+
+async def test_switching_price_unit_leaves_a_units_changed_repair(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    recorder_mock,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """Old p/kWh statistics are kept, and the Repairs page flags the unit change.
+
+    Home Assistant cannot convert pence to pounds, so it stops compiling new
+    statistics for the sensor until the user deletes or keeps the old ones.
+    """
+    hass.config.currency = "GBP"
+    freezer.move_to("2026-12-23 10:00:30+00:00")
+    account_api.schedules = ALL_DAYS_AT_36_PENCE
+    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    price_id = get_entity_id(
+        hass, "sensor", f"{entry.entry_id}-{MOCK_APP_CONFIG['username']}-import_price"
+    )
+    await _compile_statistics(hass, freezer)
+
+    async def stored_unit() -> str:
+        metadata = await get_instance(hass).async_add_executor_job(
+            partial(get_metadata, hass, statistic_ids={price_id})
+        )
+        return metadata[price_id][1]["unit_of_measurement"]
+
+    async def repair_issue():
+        # What the Repairs page asks the recorder to do.
+        parameters = signature(update_statistics_issues).parameters
+
+        def check() -> None:
+            with session_scope(hass=hass, read_only=True) as session:
+                # Newer releases also take the units set on each entity.
+                extra = [{}] if "custom_units_for_entities" in parameters else []
+                update_statistics_issues(hass, session, *extra)
+
+        await get_instance(hass).async_add_executor_job(check)
+        await hass.async_block_till_done()
+        return ir.async_get(hass).async_get_issue("sensor", f"units_changed_{price_id}")
+
+    assert await stored_unit() == "p/kWh"
+    assert await repair_issue() is None
+
+    hass.config_entries.async_update_entry(entry, options={"price_unit": "main"})
+    await hass.async_block_till_done()
+    await _compile_statistics(hass, freezer)
+
+    assert hass.states.get(price_id).attributes["unit_of_measurement"] == "GBP/kWh"
+    assert await stored_unit() == "p/kWh"
+    issue = await repair_issue()
+    assert issue is not None
+    assert issue.translation_placeholders["metadata_unit"] == "p/kWh"
+    assert issue.translation_placeholders["state_unit"] == "GBP/kWh"
+
+
+async def _validation_issues(
+    hass: HomeAssistant, sources: list, devices: list[str]
+) -> list:
+    """Save these Energy preferences and return what Home Assistant finds wrong."""
+    assert await async_setup_component(hass, "energy", {})
+    await (await async_get_manager(hass)).async_update(
+        {
+            "energy_sources": sources,
+            "device_consumption": [
+                {"stat_consumption": entity_id, "name": None} for entity_id in devices
+            ],
+        }
+    )
+    await hass.async_block_till_done()
+    result = (await async_validate(hass)).as_dict()
+    return [
+        issue
+        for group in ("energy_sources", "device_consumption")
+        for found in result[group]
+        for issue in found
+    ]
+
+
+def _sensor(hass: HomeAssistant, unique_id: str) -> str:
+    return get_entity_id(hass, "sensor", unique_id)
+
+
+def _grid_meters(grid_import: str, grid_export: str, power: str) -> dict:
+    """A grid connection with both meters, in either preference format."""
+    # Older releases list the meters separately and have no power sensor here.
+    if "flow_from" in GridSourceType.__annotations__:
+        price = {"entity_energy_price": None, "number_energy_price": None}
+        return {
+            "type": "grid",
+            "flow_from": [
+                {"stat_energy_from": grid_import, "stat_cost": None, **price}
+            ],
+            "flow_to": [
+                {"stat_energy_to": grid_export, "stat_compensation": None, **price}
+            ],
+            "cost_adjustment_day": 0,
+        }
+    return {
+        "type": "grid",
+        "stat_energy_from": grid_import,
+        "stat_energy_to": grid_export,
+        "stat_rate": power,
+        "stat_cost": None,
+        "entity_energy_price": None,
+        "number_energy_price": None,
+        "stat_compensation": None,
+        "entity_energy_price_export": None,
+        "number_energy_price_export": None,
+    }
+
+
+async def test_grid_and_device_sensors_are_accepted(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+) -> None:
+    """The grid sensors and each Zappi and Eddi energy sensor pass validation.
+
+    Home Assistant checks their device class, unit, state class, that the value
+    is not negative and that they have statistics.
+    """
+    freezer.move_to("2026-12-23 10:00:30+00:00")
+    entry = create_mock_myenergi_config_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await _compile_statistics(hass, freezer)
+
+    grid = _grid_meters(
+        _sensor(hass, "77889900ab-hub-test_username-energy_imported"),
+        _sensor(hass, "77889900ab-hub-test_username-energy_exported"),
+        _sensor(hass, "77889900ab-hub-test_username-power_grid"),
+    )
+    devices = [
+        _sensor(hass, f"77889900ab-{serial}-energy_total")
+        for serial in (10000001, 10000002, 10000021, 10000321)
+    ]
+
+    assert await _validation_issues(hass, [grid], devices) == []
+
+
+async def test_validation_reports_a_sensor_that_is_not_energy(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+) -> None:
+    """The check above can fail: a status sensor is not accepted as a device."""
+    entry = create_mock_myenergi_config_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    status = _sensor(hass, "77889900ab-10000021-status")
+
+    assert await _validation_issues(hass, [], [status]) != []
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_libbi_battery_sensors_are_accepted(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+) -> None:
+    """The Libbi charge and discharge sensors pass as a home battery.
+
+    Not confirmed with a real Libbi: the history values are made up, so this
+    only shows that Home Assistant accepts the sensors.
+    """
+    freezer.move_to("2026-12-23 10:00:30+00:00")
+    with patch(
+        "pymyenergi.libbi.Libbi.fetch_history_data",
+        return_value={"battery_charge": 3.0, "battery_discharge": 2.0},
+    ):
+        entry = create_mock_myenergi_config_entry(hass)
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    await _compile_statistics(hass, freezer)
+
+    charge = _sensor(hass, "77889900ab-10000041-battery_charge")
+    discharge = _sensor(hass, "77889900ab-10000041-battery_discharge")
+    assert hass.states.get(charge).state == "3.0"
+    assert hass.states.get(discharge).state == "2.0"
+    battery = {
+        "type": "battery",
+        "stat_energy_from": discharge,
+        "stat_energy_to": charge,
+    }
+
+    assert await _validation_issues(hass, [battery], []) == []
+
+
+async def test_today_counter_survives_the_midnight_reset(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+) -> None:
+    """A "today" sensor that starts again at zero only adds what was used.
+
+    The sensor goes 2, 10, 12, then starts a new day at 1, then 3. The statistics
+    the dashboard shows add up 8 + 2 + 1 + 2 kWh: nothing negative or counted
+    twice.
+    """
+    freezer.move_to("2026-12-23 23:50:30+00:00")
+    entry = create_mock_myenergi_config_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    used = _sensor(hass, "77889900ab-10000021-energy_total")
+
+    for kwh in (10, 12, 1, 3):
+        with patch(
+            "pymyenergi.zappi.Zappi.fetch_history_data",
+            return_value={"device_total": kwh},
+        ):
+            await next_poll(hass, freezer)
+        assert hass.states.get(used).state == str(kwh)
+        await _compile_statistics(hass, freezer)
+
+    last = await get_instance(hass).async_add_executor_job(
+        get_last_short_term_statistics, hass, 1, used, True, {"sum"}
+    )
+    assert last[used][0]["sum"] == pytest.approx(13)

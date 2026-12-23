@@ -7,7 +7,11 @@
 [![pre-commit][pre-commit-shield]][pre-commit]
 [![Ruff][ruff-shield]][ruff]
 
-[![hacs][hacsbadge]][hacs]
+<!-- ha-marketplace:exclude-start -->
+
+[![Home Assistant Marketplace][marketplacebadge]](#installation)
+
+<!-- ha-marketplace:exclude-end -->
 
 [![Community Forum][forum-shield]](https://community.home-assistant.io/t/myenergi-zappi-eddi-harvi/908261)
 
@@ -107,13 +111,32 @@ This Home Assistant integration talks to the myenergi API using the [pymyenergi 
 
 ![example][logo]
 
-## HACS Installation
+<!-- ha-marketplace:exclude-start -->
+
+## Installation
+
+### Marketplace (Home Assistant 2026.11 or newer)
+
+The Marketplace is built into Home Assistant and replaces HACS.
+
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=CJNE&repository=ha-myenergi&category=integration)
+
+1. Go to **Settings** > **Marketplace** and search for **myenergi**, or use the button above.
+2. Select **Install**.
+3. Add the integration under **Settings** > **Devices & services**.
+
+If you installed myenergi through HACS before, Home Assistant moves it to the Marketplace when you upgrade to 2026.11. You do not need to install it again.
+
+### HACS (Home Assistant 2026.10 or older)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=CJNE&repository=ha-myenergi&category=integration)
 
 1. Search for myenergi in [HACS](https://hacs.xyz/).
 2. Install.
 3. Restart Home Assistant.
+4. Add the integration under **Settings** > **Devices & services**.
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
@@ -172,10 +195,31 @@ Three extra sensors appear on the hub device:
 | ----------------- | ------------------------------------------------------------------ |
 | `Energy supplier` | The supplier set on the account, e.g. `Octopus Energy`             |
 | `Energy tariff`   | The tariff set on the account, with the schedule in its attributes |
-| `Import price`    | The import price in effect now, in p/kWh                           |
+| `Import price`    | The import price in effect now, per kWh (see below)                |
 
-`Import price` reads the account's half-hourly schedule as local wall-clock
-time, because the schedule itself carries no timezone.
+`Import price` reads the account's half-hourly schedule. Without a saved
+schedule, as with a dynamic tariff, it shows the half-hour price myenergi
+publishes for your tariff. Tomorrow's prices are published in the early
+afternoon; until then only today's are used. Both are read as local wall-clock time, because they
+carry no timezone.
+
+The price is shown as myenergi gives it. Taxes and supplier costs may not be
+included, so compare it with your supplier before using it for costs.
+
+By default the price is in pence or cents per kWh, as in the myenergi app
+(`p/kWh` if Home Assistant uses GBP, otherwise `ct/kWh`). The Energy dashboard
+only reads the `kWh` part of the unit, so it prices every kWh at 100 times the
+real cost. To fix that, open the integration's options (**Configure**) and set
+**Import price unit** to pounds, euros or your currency. The sensor then reports
+for example `GBP/kWh` or `EUR/kWh`.
+
+The integration assumes your tariff is in the currency set in Home Assistant. It
+does not convert currencies.
+
+Switching the unit does not convert the history. Home Assistant keeps the old
+statistics of `Import price` in the old unit and shows a repair under **Settings >
+System > Repairs** saying the unit changed. Delete the old statistics there, or keep
+them.
 
 ### Changing the tariff
 
@@ -184,7 +228,11 @@ Two actions write back to the account.
 #### `myenergi.set_energy_tariff`
 
 Sets the supplier and tariff. Use the names myenergi itself uses; an unknown
-name reports the valid choices.
+name reports the valid choices. Your home settings, such as solar panels and
+heat pump, are sent back as they are stored.
+
+Against a real myenergi account this action has only been tried with the tariff
+that was already set. Check the result in the myenergi app when you change it.
 
 ```yaml
 action: myenergi.set_energy_tariff
@@ -269,14 +317,22 @@ Perform all of the following steps before submitting an issue:
 
 7. Check the (closed) issues and [Community Forum](https://community.home-assistant.io/t/myenergi-zappi-eddi-harvi/908261)
 
-### Updating to the latest (beta) version
+### Installing a beta version
 
-go to:
+In the Marketplace (Home Assistant 2026.11 or newer):
 
-- `HACS` > `Myenergi`.
-- from the 3-dot menu, select `Redownload`.
-- Select `Need a different version`.
-- Choose the latest (beta) version.
+1. Go to **Settings** > **Marketplace** and open **myenergi**.
+2. From the three-dot menu, select **Include pre-releases**. New betas then show up under **Settings** > **Updates**.
+
+To pick one version instead, select **Install another version** from the same menu.
+
+In HACS (Home Assistant 2026.10 or older):
+
+1. Open **myenergi** in HACS.
+2. From the three-dot menu, select **Redownload**, then **Need a different version**.
+3. Choose the beta version.
+
+Restart Home Assistant after the update.
 
 ### Changing a login
 
@@ -310,7 +366,7 @@ Zappi, Eddi and Libbi actions target one of the device's select entities, for ex
 1. Go to Settings > Devices & services and open **myenergi**.
 2. Open the three-dot menu of the entry and choose **Delete**.
 3. If you no longer use the API key elsewhere, you can generate a new one at [myaccount.myenergi.com](https://myaccount.myenergi.com), which cancels the old one.
-4. To remove the files too, delete **Myenergi** in HACS and restart Home Assistant.
+4. To remove the files too, remove **myenergi** in the Marketplace (or HACS on older versions) and restart Home Assistant.
 
 <!---->
 
@@ -333,8 +389,7 @@ Code template was mainly taken from [@Ludeeus](https://github.com/ludeeus)'s [in
 [buymecoffeebadge]: https://img.shields.io/badge/buy%20me%20a%20coffee-donate-yellow.svg?style=for-the-badge
 [commits-shield]: https://img.shields.io/github/commit-activity/y/cjne/ha-myenergi.svg?style=for-the-badge
 [commits]: https://github.com/cjne/ha-myenergi/commits/main
-[hacs]: https://hacs.xyz
-[hacsbadge]: https://img.shields.io/badge/HACS-Default-41BDF5.svg?style=for-the-badge
+[marketplacebadge]: https://img.shields.io/badge/Marketplace-Default-41BDF5.svg?style=for-the-badge
 [discord]: https://discord.gg/Qa5fW2R
 [discord-shield]: https://img.shields.io/discord/330944238910963714.svg?style=for-the-badge
 [logo]: logo@2x.png

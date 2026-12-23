@@ -12,19 +12,21 @@ or `current_provider` before the entry is set up, or `save_reply`, `rejected_wri
 and `read_error` at any time.
 """
 
+import json
+from pathlib import Path
 from unittest.mock import MagicMock
 from urllib.parse import parse_qs
 from urllib.parse import urlsplit
 
+from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import WrongCredentials
 
 HUB_ID = "hub-1"
 LOCATION_ID = 11
-LOCATION = {
-    "address": {"id": LOCATION_ID, "postCode": "AB1 2CD"},
-    "energySetup": {"id": "es-1"},
-    "isGuestLocation": False,
-}
+# A GET /api/Location reply read from an account, with the personal values replaced
+LOCATION = json.loads(
+    (Path(__file__).parent / "fixtures" / "location.json").read_text()
+)["content"][0]
 OCTOPUS_GO = {
     "energyProvider": "Octopus",
     "tariffName": "Intelligent Octopus Go",
@@ -60,6 +62,12 @@ class AccountApi:
         self.providers = [OCTOPUS_GO, STANDARD]
         self.current_provider = STANDARD
         self.schedules: list[dict] = []
+        # Half-hour prices per day ("2026-12-23"), as for a dynamic tariff
+        self.prices: dict[str, list[dict]] = {}
+        # Raised by the half-hour price read only, when set
+        self.price_error: Exception | None = None
+        # Limits price_error to the read of this day
+        self.price_error_day: str | None = None
         # The reply to a PUT or POST. {"status": 1} is what myenergi sends when it saves.
         self.save_reply: dict = {"status": 1}
         # How many of the next PUT or POST requests get a 401.
@@ -101,9 +109,13 @@ class AccountApi:
         """Answer a request the way the account API does."""
         assert oauth, "only the account API is reached with the app login"
         parts = urlsplit(url)
-        query = parse_qs(parts.query)
+        query = parse_qs(parts.query, keep_blank_values=True)
         path = parts.path
         self.requests.append((method, path))
+
+        # The real API answers 400 to an empty invitationId
+        if query.get("invitationId") == [""]:
+            raise MyenergiException(400)
 
         if method in ("PUT", "POST"):
             if self.rejected_writes:
@@ -127,4 +139,10 @@ class AccountApi:
             return {"content": self.current_provider}
         if path.endswith("/GetDualTariffEnergyPrices"):
             return {"content": self.schedules}
+        if path.endswith("/GetBestPriceIntervalsGraph"):
+            day = query["dateOfTariff"][0]
+            if self.price_error and self.price_error_day in (None, day):
+                raise self.price_error
+            prices = self.prices.get(query["dateOfTariff"][0], [])
+            return {"content": {"energyPrices": prices, "currency": "cent"}}
         raise AssertionError(f"The fake account API has no reply for {method} {url}")

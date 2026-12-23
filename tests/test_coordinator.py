@@ -249,6 +249,18 @@ async def test_account_tariff_unavailable_at_setup(
     assert tariff_state(hass, "energy_supplier").state == "British Gas"
 
 
+async def test_account_tariff_is_read_for_an_own_location(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """An owner has no invitation id, and sending an empty one fails the read."""
+    await set_up_with_app_login(hass)
+
+    assert tariff_state(hass, "energy_supplier").state == "British Gas"
+    assert tariff_state(hass, "energy_tariff").state == "Standard Variable"
+
+
 async def test_account_tariff_outage_while_polling_is_logged_once(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,

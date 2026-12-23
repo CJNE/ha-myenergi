@@ -38,6 +38,18 @@ from .account_api import LOCATION
 from .account_api import OCTOPUS_GO
 from .account_api import AccountApi
 
+HOME_SETTINGS = (
+    "airSourceHeatPump",
+    "groundSourceHeatPump",
+    "electricStorageHeating",
+    "solarPanels",
+    "windTurbine",
+    "hydroelectric",
+    "otherElectricHeating",
+    "otherGeneration",
+    "tariffExpirationDate",
+)
+
 ENTRY = "77889900ab"
 EDDIS = [10000001, 10000002]
 ZAPPIS = [10000021, 10000321]
@@ -473,10 +485,50 @@ async def test_set_energy_tariff_sends_the_matching_provider_row(
     [(method, path, body)] = account_api.writes
     assert (method, path) == ("PUT", "/api/Location")
     assert body["address"] == LOCATION["address"]
+    assert body["energySetup"]["energyTariff"] == "Intelligent Octopus Go"
     assert body["energySetup"]["id"] == "es-1"
     assert body["energySetup"]["energyProviderId"] == OCTOPUS_GO["guid"]
     assert tariff_state(hass, "energy_supplier").state == "Octopus"
     assert tariff_state(hass, "energy_tariff").state == "Intelligent Octopus Go"
+
+
+async def test_set_energy_tariff_keeps_the_home_settings(
+    hass: HomeAssistant, tariff_entry: ConfigEntry, account_api: AccountApi
+) -> None:
+    """Changing the tariff sends solar, heat pump and such back as they were."""
+    stored = LOCATION["energySetup"]
+
+    await set_tariff(hass, "Octopus", "Intelligent Octopus Go")
+
+    [(_, _, body)] = account_api.writes
+    assert body["energySetup"] == {
+        "id": "es-1",
+        "energyProvider": "Octopus",
+        "energyTariff": "Intelligent Octopus Go",
+        "energyProviderId": OCTOPUS_GO["guid"],
+        "isEconomy": True,
+        **{key: stored[key] for key in HOME_SETTINGS},
+    }
+    assert body["energySetup"]["solarPanels"] is True
+    assert body["energySetup"]["groundSourceHeatPump"] is True
+
+
+@pytest.mark.parametrize("missing", HOME_SETTINGS)
+async def test_set_energy_tariff_refuses_to_guess_a_home_setting(
+    hass: HomeAssistant,
+    tariff_entry: ConfigEntry,
+    account_api: AccountApi,
+    missing: str,
+) -> None:
+    """A setting missing from the reply stops the save instead of being reset."""
+    energy_setup = dict(LOCATION["energySetup"])
+    del energy_setup[missing]
+    account_api.locations = [{**LOCATION, "energySetup": energy_setup}]
+
+    with pytest.raises(HomeAssistantError, match=missing):
+        await set_tariff(hass, "Octopus", "Intelligent Octopus Go")
+
+    assert account_api.writes == []
 
 
 async def test_set_energy_tariff_defaults_the_country_to_gb(

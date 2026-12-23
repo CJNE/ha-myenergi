@@ -167,6 +167,18 @@ def _cognito_error(code):
         ),
         pytest.param(
             "pymyenergi.connection.Cognito",
+            _cognito_error("PasswordResetRequiredException"),
+            "app_auth",
+            id="password-reset",
+        ),
+        pytest.param(
+            "pymyenergi.connection.Cognito",
+            _cognito_error("UserNotConfirmedException"),
+            "app_auth",
+            id="unconfirmed",
+        ),
+        pytest.param(
+            "pymyenergi.connection.Cognito",
             _cognito_error("InternalErrorException"),
             "cannot_connect",
             id="cognito-broken",
@@ -269,19 +281,19 @@ async def test_options_flow(hass):
     assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["step_id"] == "user"
     # Logins are changed under Reconfigure, not here
-    assert list(result["data_schema"].schema) == [CONF_SCAN_INTERVAL]
+    assert list(result["data_schema"].schema) == [CONF_SCAN_INTERVAL, "price_unit"]
 
     # Enter some fake data into the form
     result = await hass.config_entries.options.async_configure(
         result["flow_id"],
-        user_input={CONF_SCAN_INTERVAL: 22},
+        user_input={CONF_SCAN_INTERVAL: 22, "price_unit": "main"},
     )
 
     # Verify that the flow finishes
     assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
 
     # Verify that the options were updated
-    assert entry.options == {CONF_SCAN_INTERVAL: 22}
+    assert entry.options == {CONF_SCAN_INTERVAL: 22, "price_unit": "main"}
 
 
 async def test_options_flow_keeps_app_login(hass):

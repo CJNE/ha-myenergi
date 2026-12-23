@@ -29,12 +29,15 @@ from pymyenergi import HARVI
 from pymyenergi import LIBBI
 from pymyenergi import ZAPPI
 
+from .const import CONF_PRICE_UNIT
 from .const import DOMAIN
+from .const import PRICE_UNIT_MAIN
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
 from .tariff import band_at
 from .tariff import describe_schedules
 from .tariff import minutes_to_text
+from .tariff import price_at
 from .tariff import tariff_kind
 
 # The coordinator does the reading; nothing to limit.
@@ -176,10 +179,16 @@ def _grid_power(key: str, name: str, value_fn=None, exists_fn=lambda _: True):
 
 HUB_SENSORS = (
     MyenergiSensorDescription(
-        key="firmware_version", name="Hub firmware", icon="mdi:numeric"
+        key="firmware_version",
+        name="Hub firmware",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:numeric",
     ),
     MyenergiSensorDescription(
-        key="serial_number", name="Hub serial number", icon="mdi:numeric"
+        key="serial_number",
+        name="Hub serial number",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:numeric",
     ),
     _grid_power("power_grid", "Power grid"),
     _grid_power(
@@ -238,10 +247,16 @@ COMMON_SENSORS = (
         value_fn=_timestamp,
     ),
     MyenergiSensorDescription(
-        key="firmware_version", name="Firmware", icon="mdi:numeric"
+        key="firmware_version",
+        name="Firmware",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:numeric",
     ),
     MyenergiSensorDescription(
-        key="serial_number", name="Serial number", icon="mdi:numeric"
+        key="serial_number",
+        name="Serial number",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:numeric",
     ),
     _clamp(1),
     _clamp(2),
@@ -484,16 +499,31 @@ class EnergyTariffSensor(MyenergiTariffSensor):
 
 
 class ImportPriceSensor(MyenergiTariffSensor):
-    """The import price in effect now, read from the account price schedule.
+    """The import price in effect now.
 
-    The schedule carries no timezone, so it is read as local wall-clock time
-    for the location.
+    Read from the saved price schedule, or from myenergi's half-hour prices when
+    there is none (a dynamic tariff). Neither carries a timezone, so both are
+    read as local wall-clock time for the location.
     """
 
     _attr_translation_key = "import_price"
-    _attr_icon = "mdi:currency-gbp"
-    _attr_native_unit_of_measurement = "p/kWh"
+    _attr_icon = "mdi:cash"
     _attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def _in_main_unit(self) -> bool:
+        return self.config_entry.options.get(CONF_PRICE_UNIT) == PRICE_UNIT_MAIN
+
+    @property
+    def native_unit_of_measurement(self):
+        """Pence or cents per kWh, or the currency itself.
+
+        The tariff is taken to be in the currency set in Home Assistant.
+        """
+        currency = self.hass.config.currency
+        if self._in_main_unit:
+            return f"{currency}/kWh"
+        return "p/kWh" if currency == "GBP" else "ct/kWh"
 
     @property
     def unique_id(self):
@@ -501,7 +531,15 @@ class ImportPriceSensor(MyenergiTariffSensor):
         return f"{self.config_entry.entry_id}-{self._hub_serial}-import_price"
 
     def _current_band(self):
-        return band_at(self._schedules, dt_util.now())
+        now = dt_util.now()
+        if self._schedules:
+            return band_at(self._schedules, now)
+        current = price_at((self.coordinator.data or {}).get("prices") or [], now)
+        if current is None:
+            return None
+        start, price = current
+        minute = start.hour * 60 + start.minute
+        return {"fromMinutes": minute, "toMinutes": minute + 30, "price": price}
 
     @property
     def native_value(self):
@@ -509,7 +547,10 @@ class ImportPriceSensor(MyenergiTariffSensor):
         band = self._current_band()
         if band is None:
             return None
-        return band.get("price")
+        price = band.get("price")
+        if price is not None and self._in_main_unit:
+            return price / 100
+        return price
 
     @property
     def extra_state_attributes(self):
@@ -536,6 +577,10 @@ class ImportPriceSensor(MyenergiTariffSensor):
     @callback
     def _handle_slot_boundary(self, _now):
         self.async_write_ha_state()
+        # No price for this half hour and no schedule: ask again now, for
+        # example after midnight when tomorrow's prices were not out yet
+        if not self._schedules and self._current_band() is None:
+            self.hass.async_create_task(self.coordinator.async_request_refresh())
 
 
 class MyenergiHubSensor(MyenergiHub, SensorEntity):

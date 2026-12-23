@@ -9,6 +9,7 @@ import datetime
 
 import pytest
 
+from custom_components.myenergi.tariff import HOME_SETTINGS
 from custom_components.myenergi.tariff import band_at
 from custom_components.myenergi.tariff import bands_to_slots
 from custom_components.myenergi.tariff import build_schedules
@@ -424,13 +425,21 @@ def test_describe_choices_lists_tariffs_then_falls_back_to_suppliers():
 
 def test_energy_setup_body_uses_real_booleans():
     """The provider row carries text, but PUT /Location wants booleans."""
-    body = energy_setup_body(PROVIDERS[0], "setup-id")
+    stored = {"id": "setup-id", **dict.fromkeys(HOME_SETTINGS, False)}
+    body = energy_setup_body(PROVIDERS[0], stored)
     assert body["isEconomy"] is True
-    assert body["isFlexible"] is False
     assert body["energyTariff"] == "Dual Rate (eg economy 7)"
     assert body["energyProviderId"] == "guid-dual"
     assert body["id"] == "setup-id"
-    assert energy_setup_body(PROVIDERS[1], "setup-id")["isFlexible"] is True
+    assert energy_setup_body(PROVIDERS[1], stored)["isEconomy"] is False
+
+
+def test_energy_setup_body_keeps_a_stored_maximum_output():
+    """maxPowerOutput is only sent when the account has one, as the website does."""
+    stored = {"id": "setup-id", **dict.fromkeys(HOME_SETTINGS, False)}
+    assert "maxPowerOutput" not in energy_setup_body(PROVIDERS[0], stored)
+    stored["maxPowerOutput"] = 4
+    assert energy_setup_body(PROVIDERS[0], stored)["maxPowerOutput"] == 4
 
 
 @pytest.mark.parametrize(
