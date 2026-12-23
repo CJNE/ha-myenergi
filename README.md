@@ -380,7 +380,7 @@ This integration is incompatible with Octopus. If Octopus controls your devices,
 
 ### Update interval
 
-The integration reads your devices every 60 seconds. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour.
+The integration reads your devices every 60 seconds, and the "today" energy totals every 5 minutes. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour.
 
 ### Actions
 

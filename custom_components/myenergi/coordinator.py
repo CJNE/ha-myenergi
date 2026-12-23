@@ -1,6 +1,7 @@
 """Data update coordinators for myenergi."""
 
 import logging
+from datetime import datetime
 from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
@@ -32,6 +33,8 @@ SCAN_INTERVAL = timedelta(seconds=60)
 MIN_SCAN_INTERVAL = timedelta(seconds=10)
 # Tariffs change rarely, so this is polled far more slowly than the devices.
 TARIFF_SCAN_INTERVAL = timedelta(minutes=60)
+# Today's energy totals change slowly and are a full day of data per device
+HISTORY_INTERVAL = timedelta(minutes=5)
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -48,6 +51,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         entry.async_on_unload(self._async_cancel_command_refreshes)
         # Set during setup when the entry has an app login
         self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
+        self._history_read_at: datetime | None = None
 
         scan_interval = timedelta(
             seconds=entry.options.get(
@@ -64,17 +68,27 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=scan_interval,
         )
 
+    def _history_is_due(self, now: datetime, start_of_day: datetime) -> bool:
+        """Whether today's energy history needs to be read on this poll."""
+        if self._history_read_at is None or self._history_read_at < start_of_day:
+            return True
+        # Read on every poll just before midnight, so little of the day is lost
+        if now >= start_of_day + timedelta(days=1) - HISTORY_INTERVAL:
+            return True
+        return now - self._history_read_at >= HISTORY_INTERVAL
+
     async def _async_update_data(self):
         """Update data via library."""
         today = dt_util.now()
         today = today.replace(hour=0, minute=0, second=0, microsecond=0)
         utc_today = dt_util.as_utc(today)
-        _LOGGER.debug(
-            f"Refresh history local start of day in UTC {utc_today} {utc_today.tzinfo}"
-        )
+        now = dt_util.utcnow()
         try:
             await self.client.refresh()
-            await self.client.refresh_history(utc_today, 24, "hour")
+            if self._history_is_due(now, utc_today):
+                _LOGGER.debug("Refresh history, start of day in UTC %s", utc_today)
+                await self.client.refresh_history(utc_today, 24, "hour")
+                self._history_read_at = now
         except Exception as exception:
             # Name the cause (timeout, HTTP error, auth failure) in the HA log.
             # pymyenergi raises its exceptions without a message, so fall back
