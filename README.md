@@ -172,10 +172,25 @@ Three extra sensors appear on the hub device:
 | ----------------- | ------------------------------------------------------------------ |
 | `Energy supplier` | The supplier set on the account, e.g. `Octopus Energy`             |
 | `Energy tariff`   | The tariff set on the account, with the schedule in its attributes |
-| `Import price`    | The import price in effect now, in p/kWh                           |
+| `Import price`    | The import price in effect now, per kWh (see below)                |
 
 `Import price` reads the account's half-hourly schedule as local wall-clock
 time, because the schedule itself carries no timezone.
+
+By default the price is in pence or cents per kWh, as in the myenergi app
+(`p/kWh` if Home Assistant uses GBP, otherwise `ct/kWh`). The Energy dashboard
+only reads the `kWh` part of the unit, so it prices every kWh at 100 times the
+real cost. To fix that, open the integration's options (**Configure**) and set
+**Import price unit** to pounds, euros or your currency. The sensor then reports
+for example `GBP/kWh` or `EUR/kWh`.
+
+The integration assumes your tariff is in the currency set in Home Assistant. It
+does not convert currencies.
+
+Switching the unit does not convert the history. Home Assistant keeps the old
+statistics of `Import price` in the old unit and shows a repair under **Settings >
+System > Repairs** saying the unit changed. Delete the old statistics there, or keep
+them.
 
 ### Changing the tariff
 
