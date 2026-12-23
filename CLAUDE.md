@@ -181,7 +181,7 @@ unrequested changes, narrating comments and code you can't explain.
 ## GitHub workflow
 
 - **CJNE/ha-myenergi** is the real project: users install from it through the
-  Marketplace or HACS, and the maintainer merges there. AI tools work on it directly.
+  Marketplace and the maintainer merges there. AI tools work on it directly.
 - Start every branch from the latest `main`
   (`git fetch origin main && git checkout -b <branch> origin/main`), push the
   branch to CJNE/ha-myenergi and open the PR there. Open it as a draft, and
