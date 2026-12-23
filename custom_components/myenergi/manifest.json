@@ -2,9 +2,8 @@
   "domain": "myenergi",
   "name": "myenergi",
   "categories": [
-    "energy.ev_charging",
-    "energy.solar_batteries",
-    "climate.water_heaters"
+    "climate.water_heaters",
+    "energy"
   ],
   "codeowners": [
     "@cjne",
@@ -17,6 +16,7 @@
   ],
   "dependencies": [],
   "documentation": "https://github.com/cjne/ha-myenergi#configuration",
+  "integration_type": "device",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/cjne/ha-myenergi/issues",
   "requirements": [
