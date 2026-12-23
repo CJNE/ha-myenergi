@@ -721,7 +721,7 @@ async def test_import_price_drops_known_prices_when_the_tariff_changes(
         (4, "Waiting for surplus"),
         (10, "EV is full"),
         (52, "Phase switching in progress"),
-        (999, STATE_UNKNOWN),
+        (999, "Unknown: 999"),
     ],
 )
 @pytest.mark.usefixtures("init_integration")
@@ -733,3 +733,14 @@ async def test_zappi_detailed_status(
 
     entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-app_status")
     assert hass.states.get(entity_id).state == state
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_detailed_status_without_zsh(
+    hass: HomeAssistant, set_device_field
+) -> None:
+    """Without `zsh` the Detailed status sensor is unknown."""
+    await set_device_field(ZAPPI, "zsh", REMOVED)
+
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-app_status")
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN

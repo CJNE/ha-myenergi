@@ -268,6 +268,14 @@ COMMON_SENSORS = (
     _clamp(2),
 )
 
+def _detailed_status(zappi) -> str | None:
+    """Return the app's status text, or the raw `zsh` when it has no text."""
+    status = zappi.app_status
+    if status is None and zappi.zsh is not None:
+        return f"Unknown: {zappi.zsh}"
+    return status
+
+
 ZAPPI_EDDI_SENSORS = (
     _energy(
         "energy_total", "Energy used today", entity_category=EntityCategory.DIAGNOSTIC
@@ -281,7 +289,10 @@ ZAPPI_SENSORS = (
     MyenergiSensorDescription(key="num_phases", name="Number of phases"),
     MyenergiSensorDescription(key="status", name="Status", icon="mdi:ev-station"),
     MyenergiSensorDescription(
-        key="app_status", name="Detailed status", icon="mdi:ev-station"
+        key="app_status",
+        name="Detailed status",
+        icon="mdi:ev-station",
+        value_fn=_detailed_status,
     ),
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
