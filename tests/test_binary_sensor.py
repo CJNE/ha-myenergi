@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from syrupy.assertion import SnapshotAssertion
 
+from . import REMOVED
 from . import get_entity_id
 from . import snapshot_entities
 
@@ -66,6 +67,30 @@ async def test_zappi_plugged_in_and_charging(
     for key, expected in (("plugged_in", plugged_in), ("is_charging", charging)):
         entity_id = get_entity_id(hass, "binary_sensor", f"77889900ab-{ZAPPI}-{key}")
         assert hass.states.get(entity_id).state == expected
+
+
+@pytest.mark.parametrize(
+    ("zsh", "expected"),
+    [
+        pytest.param(12, STATE_OFF, id="charging"),
+        pytest.param(21, STATE_ON, id="wrong-cable"),
+        pytest.param(34, STATE_ON, id="wrong-hardware"),
+        pytest.param(57, STATE_ON, id="master-lost"),
+        pytest.param(58, STATE_ON, id="grid-ct-lost"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
+    ],
+)
+async def test_zappi_problem(
+    hass: HomeAssistant,
+    init_integration: ConfigEntry,
+    set_device_field,
+    zsh,
+    expected: str,
+) -> None:
+    """The "Problem" binary sensor is on while the Zappi reports a fault."""
+    await set_device_field(ZAPPI, "zsh", zsh)
+    entity_id = get_entity_id(hass, "binary_sensor", f"77889900ab-{ZAPPI}-problem")
+    assert hass.states.get(entity_id).state == expected
 
 
 async def test_update_available_is_diagnostic(

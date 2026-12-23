@@ -31,7 +31,8 @@ all goes in `unit/`.
 | `test_entity.py` | `entity.py` | Friendly names and entity_ids, also from older versions |
 | `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), boost amounts, missing values, Last update |
 | `test_energy_dashboard.py` | `sensor.py` | Sensors in Home Assistant's Energy dashboard: grid, solar, power sensors, devices and Libbi battery pass its validation, "today" counters over midnight, Import price cost and statistics (needs the recorder) |
-| `test_binary_sensor.py` | `binary_sensor.py` | Entity snapshot, Zappi manual boost |
+| `test_binary_sensor.py` | `binary_sensor.py` | Entity snapshot, Zappi manual boost, plugged in, charging and problem |
+| `test_button.py` | `button.py` | Entity snapshot, clearing the Zappi "Last error" sensor, and how that sensor keeps an error |
 | `test_select.py` | `select.py` | Entity snapshot, values (value tables), commands, failed commands |
 | `test_number.py` | `number.py` | Entity snapshot, commands, failed commands, Libbi charge target as percent of usable capacity |
 | `test_switch.py` | `switch.py` | Entity snapshot, turning charge from grid on and off, a failed command |

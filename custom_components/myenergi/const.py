@@ -19,7 +19,8 @@ BINARY_SENSOR = "binary_sensor"
 SELECT = "select"
 NUMBER = "number"
 SWITCH = "switch"
-PLATFORMS = [SENSOR, BINARY_SENSOR, SELECT, NUMBER, SWITCH]
+BUTTON = "button"
+PLATFORMS = [SENSOR, BINARY_SENSOR, SELECT, NUMBER, SWITCH, BUTTON]
 
 
 # Configuration and options

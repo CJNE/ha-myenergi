@@ -1,0 +1,102 @@
+"""Test myenergi buttons, with the Zappi "Last error" sensor that one clears."""
+
+import pytest
+from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN
+from homeassistant.components.button import SERVICE_PRESS
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from syrupy.assertion import SnapshotAssertion
+
+from . import get_entity_id
+from . import snapshot_entities
+
+ZAPPI = 10000021
+OTHER_ZAPPI = 10000321
+RCD_TRIPPED = 29
+LOCK_FAULT = 23
+DISCONNECTED = 1
+
+
+def last_error(hass: HomeAssistant, serial: int = ZAPPI) -> str:
+    """Return the state of a Zappi's "Last error" sensor."""
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{serial}-last_error")
+    return hass.states.get(entity_id).state
+
+
+async def press_clear(hass: HomeAssistant) -> None:
+    """Press "Clear last error"."""
+    entity_id = get_entity_id(hass, "button", f"77889900ab-{ZAPPI}-clear_last_error")
+    await hass.services.async_call(
+        BUTTON_DOMAIN, SERVICE_PRESS, {ATTR_ENTITY_ID: entity_id}, blocking=True
+    )
+
+
+async def test_entities(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: None,
+) -> None:
+    """Every button of the recorded site has the expected details and state."""
+    await snapshot_entities(
+        hass, entity_registry, snapshot, mock_config_entry, Platform.BUTTON
+    )
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_last_error_stays_after_the_fault(
+    hass: HomeAssistant, set_device_field
+) -> None:
+    """The last error stays readable when the Zappi has recovered."""
+    assert last_error(hass) == "No error"
+
+    await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
+    assert last_error(hass) == "RCD tripped"
+    assert last_error(hass, OTHER_ZAPPI) == "No error"
+
+    await set_device_field(ZAPPI, "zsh", DISCONNECTED)
+    assert last_error(hass) == "RCD tripped"
+
+    await set_device_field(ZAPPI, "zsh", LOCK_FAULT)
+    assert last_error(hass) == "Lock fault"
+
+
+async def test_last_error_survives_a_restart(
+    hass: HomeAssistant, init_integration: ConfigEntry, set_device_field
+) -> None:
+    """The last error is still there after the integration starts again."""
+    await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
+    await set_device_field(ZAPPI, "zsh", DISCONNECTED)
+
+    await hass.config_entries.async_reload(init_integration.entry_id)
+    await hass.async_block_till_done()
+
+    assert last_error(hass) == "RCD tripped"
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_clear_last_error(hass: HomeAssistant, set_device_field) -> None:
+    """The button clears the error of its own Zappi only."""
+    for serial in (ZAPPI, OTHER_ZAPPI):
+        await set_device_field(serial, "zsh", RCD_TRIPPED)
+        await set_device_field(serial, "zsh", DISCONNECTED)
+
+    await press_clear(hass)
+
+    assert last_error(hass) == "No error"
+    assert last_error(hass, OTHER_ZAPPI) == "RCD tripped"
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_clear_during_a_fault(hass: HomeAssistant, set_device_field) -> None:
+    """A fault that is still there comes back on the next poll."""
+    await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
+    await press_clear(hass)
+    assert last_error(hass) == "No error"
+
+    await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
+    assert last_error(hass) == "RCD tripped"

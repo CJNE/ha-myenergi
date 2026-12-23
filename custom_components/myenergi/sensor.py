@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Any
 
 import homeassistant.util.dt as dt_util
+from homeassistant.components.sensor import RestoreSensor
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.components.sensor import SensorEntityDescription
@@ -20,6 +21,7 @@ from homeassistant.const import UnitOfFrequency
 from homeassistant.const import UnitOfPower
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from pymyenergi import CT_BATTERY
@@ -34,6 +36,7 @@ from .const import DOMAIN
 from .const import PRICE_UNIT_MAIN
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
+from .entity import clear_last_error_signal
 from .tariff import band_at
 from .tariff import describe_schedules
 from .tariff import minutes_to_text
@@ -42,6 +45,9 @@ from .tariff import tariff_kind
 
 # The coordinator does the reading; nothing to limit.
 PARALLEL_UPDATES = 0
+
+# State of the "Last error" sensor when there is nothing to show
+NO_ERROR = "No error"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -393,6 +399,11 @@ async def async_setup_entry(hass, entry, async_add_devices):
         for device in all_devices
         for description in _device_sensors(device)
     ]
+    sensors += [
+        ZappiLastErrorSensor(coordinator, device, entry)
+        for device in all_devices
+        if device.kind == ZAPPI
+    ]
     # Account tariff sensors, present only when the app login is configured.
     tariff_coordinator = getattr(coordinator, "tariff", None)
     if tariff_coordinator is not None:
@@ -631,3 +642,53 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
             self.entity_description.key
         )
         return value_fn(self.device)
+
+
+class ZappiLastErrorSensor(MyenergiEntity, RestoreSensor):
+    """The last fault of a Zappi, kept until the user clears it."""
+
+    _attr_name = "Last error"
+    _attr_icon = "mdi:alert-circle-outline"
+    _attr_native_value = NO_ERROR
+
+    def __init__(self, coordinator, device, config_entry):
+        super().__init__(
+            coordinator,
+            device,
+            config_entry,
+            {"attrs": {}, "category": EntityCategory.DIAGNOSTIC},
+        )
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}-{device.serial_number}-last_error"
+        )
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the last error, and listen to the clear button."""
+        await super().async_added_to_hass()
+        if (last := await self.async_get_last_sensor_data()) and last.native_value:
+            self._attr_native_value = last.native_value
+        self._keep_current_fault()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                clear_last_error_signal(self.config_entry, self.device),
+                self._clear,
+            )
+        )
+
+    def _keep_current_fault(self) -> None:
+        """Remember the fault the Zappi reports now, if any."""
+        if self.device.fault:
+            self._attr_native_value = self.device.fault
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Handle a new poll."""
+        self._keep_current_fault()
+        super()._handle_coordinator_update()
+
+    @callback
+    def _clear(self) -> None:
+        """Forget the last error; a fault that is still there returns next poll."""
+        self._attr_native_value = NO_ERROR
+        self.async_write_ha_state()

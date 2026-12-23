@@ -4018,6 +4018,58 @@
     'state': '0',
   })
 # ---
+# name: test_entities[sensor.test_zappi_1_last_error-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000021)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_zappi_1_last_error',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Last error',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:alert-circle-outline',
+    'original_name': 'Last error',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000021-last_error',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor.test_zappi_1_last_error-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Last error',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:alert-circle-outline',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_zappi_1_last_error',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'No error',
+  })
+# ---
 # name: test_entities[sensor.test_zappi_1_last_update-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -5027,6 +5079,58 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '0',
+  })
+# ---
+# name: test_entities[sensor.test_zappi_2_last_error-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_zappi_2_last_error',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Last error',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:alert-circle-outline',
+    'original_name': 'Last error',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000321-last_error',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor.test_zappi_2_last_error-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Last error',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:alert-circle-outline',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_zappi_2_last_error',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'No error',
   })
 # ---
 # name: test_entities[sensor.test_zappi_2_last_update-entry]
