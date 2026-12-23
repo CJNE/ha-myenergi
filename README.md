@@ -43,7 +43,7 @@ It will create HA devices depending on what you have installed:
   - Energy diverted today sensor (kWh)
   - Power sensors for internal and external CT clamps (W)
   - Plug status sensor (EV Connected, Waiting for EV, Charging, EV Disconnected)
-  - Charger status sensor (Paused, Charging, Boosting, Completed). It shows Paused instead of Boosting while the car is unplugged, and Charging instead of Boosting while it charges in Fast mode
+  - Charger status sensor (Paused, Charging, Boosting, Completed). It does not show Boosting while the car is unplugged or the charge mode is Fast: it shows Charging, Completed or Paused then
   - Minimum green level number input (%); how much power must be sourced from green sources (local generation) to do diversion charging
   - Service to start boost (provide boost amount in kWh as parameter)
   - Service to start smart boost (provide boost amount in kWh and desired finished time as parameters)

@@ -266,15 +266,18 @@ COMMON_SENSORS = (
 def _zappi_status(zappi) -> str | None:
     """Return the Zappi's status, without "Boosting" where nothing boosts.
 
-    The Zappi also sends "Boosting" with the car unplugged, and while it charges
-    in Fast mode.
+    The Zappi also sends "Boosting" with the car unplugged and in Fast mode,
+    where there is nothing to boost.
     """
     status = zappi.status
     if status == "Boosting":
         if zappi.plug_status == "EV Disconnected":
             return "Paused"
-        if zappi.charge_mode == "Fast" and zappi.plug_status == "Charging":
-            return "Charging"
+        if zappi.charge_mode == "Fast":
+            if zappi.plug_status == "Charging":
+                return "Charging"
+            # zsh 10: the car is full
+            return "Completed" if zappi.zsh == 10 else "Paused"
     return status
 
 
