@@ -300,7 +300,7 @@ ZAPPI_SENSORS = (
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
     ),
-    _energy("charge_added", "Session energy"),
+    _energy("charge_added", "Charge added session"),
     MyenergiSensorDescription(
         key="plug_status", name="Plug status", icon="mdi:ev-plug-type2"
     ),
