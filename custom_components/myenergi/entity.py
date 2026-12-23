@@ -2,7 +2,6 @@
 
 import logging
 from collections.abc import Awaitable
-from collections.abc import Callable
 from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
@@ -80,18 +79,14 @@ class MyenergiEntity(CoordinatorEntity):
         return {**attrs, **self.meta["attrs"]}
 
     async def send_command(
-        self,
-        command: Awaitable[Any],
-        ignored: str | None = None,
-        confirmed: Callable[[], bool] | None = None,
+        self, command: Awaitable[Any], ignored: str | None = None
     ) -> None:
         """Send a command to the myenergi cloud, then poll to show the result.
 
         A failed command raises a readable error.
 
         pymyenergi returns False when it did not send a command; `ignored` is the
-        error to show then. `confirmed` tells whether polled data shows the change;
-        leave it out when nothing in the data does.
+        error to show then.
         """
         try:
             result = await command
@@ -107,10 +102,7 @@ class MyenergiEntity(CoordinatorEntity):
             ) from err
         if result is False and ignored:
             raise cannot_run(ignored)
-        if confirmed:
-            self.coordinator.async_refresh_after_command(self.unique_id, confirmed)
-        else:
-            self.coordinator.async_refresh_after_command(object(), lambda: False)
+        self.coordinator.async_refresh_after_command()
 
     def _device_command(self, name: str):
         """Return the device's command; the action may target another kind of device."""
