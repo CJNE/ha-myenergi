@@ -86,7 +86,7 @@ async def test_switch_needs_app_login(
 async def test_tariff_sensor_names(
     hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
 ) -> None:
-    """Tariff sensors are named like the other hub sensors: site name, then what."""
+    """Tariff sensors are named after the account device: site name, account, what."""
     await set_up_with_app_login(hass)
 
     names = {
@@ -95,9 +95,9 @@ async def test_tariff_sensor_names(
     }
 
     assert names == {
-        "energy_supplier": "Test Site Energy supplier",
-        "energy_tariff": "Test Site Energy tariff",
-        "import_price": "Test Site Import price",
+        "energy_supplier": "Test Site account Energy supplier",
+        "energy_tariff": "Test Site account Energy tariff",
+        "import_price": "Test Site account Import price",
     }
 
 

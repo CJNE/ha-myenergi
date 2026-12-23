@@ -16,6 +16,7 @@ from homeassistant.core_config import Config
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.httpx_client import get_async_client
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
@@ -314,6 +315,14 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
         async_set_energy_tariff,
         schema=SET_ENERGY_TARIFF_SCHEMA,
     )
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: MyenergiConfigEntry, device: DeviceEntry
+) -> bool:
+    """Let the user delete the account device once the app login is removed."""
+    account = (DOMAIN, f"{entry.entry_id}-account")
+    return account in device.identifiers and not entry.data.get(CONF_APP_EMAIL)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: MyenergiConfigEntry) -> bool:

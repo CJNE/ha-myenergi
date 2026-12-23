@@ -36,6 +36,7 @@ from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.myenergi import async_remove_config_entry_device
 from custom_components.myenergi import async_setup_entry
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
@@ -133,6 +134,65 @@ async def test_devices(
     assert devices
     for device in devices:
         assert device == snapshot(name=device.name)
+
+
+async def test_tariff_sensors_move_to_the_account_device(
+    hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
+) -> None:
+    """A tariff sensor from an older version moves and keeps its entity id."""
+    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
+    serial = MOCK_APP_CONFIG[CONF_USERNAME]
+    devices = dr.async_get(hass)
+    hub = devices.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, serial)}
+    )
+    old = er.async_get(hass).async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{entry.entry_id}-{serial}-energy_supplier",
+        config_entry=entry,
+        device_id=hub.id,
+        suggested_object_id="my_old_supplier",
+    )
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.my_old_supplier").state == "British Gas"
+    account = devices.async_get(er.async_get(hass).async_get(old.entity_id).device_id)
+    assert account.identifiers == {(DOMAIN, f"{entry.entry_id}-account")}
+    assert account.name.endswith(" account")
+    assert account.entry_type is dr.DeviceEntryType.SERVICE
+
+
+async def test_account_device_can_be_deleted_once_the_app_login_is_removed(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """Only the leftover account device can be deleted, not a device in use."""
+    entry = await set_up_with_app_login(hass)
+    devices = dr.async_get(hass)
+    found = {
+        identifier: device
+        for device in dr.async_entries_for_config_entry(devices, entry.entry_id)
+        for _, identifier in device.identifiers
+    }
+    account = found[f"{entry.entry_id}-account"]
+    hub = found[MOCK_APP_CONFIG[CONF_USERNAME]]
+
+    # Home Assistant asks this before it deletes a device. Its websocket command
+    # is not used here, as it leaves a thread behind on older Home Assistant.
+    assert not await async_remove_config_entry_device(hass, entry, account)
+
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_APP_EMAIL: "", CONF_APP_PASSWORD: ""}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert not await async_remove_config_entry_device(hass, entry, hub)
+    assert await async_remove_config_entry_device(hass, entry, account)
 
 
 async def test_setup_entry_exception(
