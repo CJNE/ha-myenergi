@@ -21,9 +21,9 @@ from .tariff import pick_hub
 from .tariff import round_trip_matches
 from .tariff import safe_hub
 
-SCAN_INTERVAL = timedelta(seconds=60)
 # The cloud takes a moment to report the result of a command
 REFRESH_AFTER_COMMAND = (timedelta(seconds=5), timedelta(seconds=15))
+SCAN_INTERVAL = timedelta(seconds=60)
 # Tariffs change rarely, so this is polled far more slowly than the devices.
 TARIFF_SCAN_INTERVAL = timedelta(minutes=60)
 
@@ -38,10 +38,10 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
     def __init__(self, hass: HomeAssistant, client: MyenergiClient, entry) -> None:
         """Initialize."""
         self.client = client
-        # Set during setup when the entry has an app login
-        self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
         self._cancel_command_refreshes: list = []
         entry.async_on_unload(self._async_cancel_command_refreshes)
+        # Set during setup when the entry has an app login
+        self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
 
         scan_interval = timedelta(
             seconds=entry.options.get(
@@ -57,24 +57,6 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             name=DOMAIN,
             update_interval=scan_interval,
         )
-
-    @callback
-    def async_refresh_after_command(self) -> None:
-        """Poll a few seconds from now, to show what a command did."""
-        self._async_cancel_command_refreshes()
-        self._cancel_command_refreshes = [
-            async_call_later(self.hass, delay, self._async_refresh_after_delay)
-            for delay in REFRESH_AFTER_COMMAND
-        ]
-
-    @callback
-    def _async_cancel_command_refreshes(self) -> None:
-        for cancel in self._cancel_command_refreshes:
-            cancel()
-        self._cancel_command_refreshes = []
-
-    async def _async_refresh_after_delay(self, now) -> None:
-        await self.async_refresh()
 
     async def _async_update_data(self):
         """Update data via library."""
@@ -108,6 +90,24 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
                     f"myenergi refused the API key: {reason}"
                 ) from exception
             raise UpdateFailed(f"myenergi update failed: {reason}") from exception
+
+    @callback
+    def async_refresh_after_command(self) -> None:
+        """Poll a few seconds from now, to show what a command did."""
+        self._async_cancel_command_refreshes()
+        self._cancel_command_refreshes = [
+            async_call_later(self.hass, delay, self._async_refresh_after_delay)
+            for delay in REFRESH_AFTER_COMMAND
+        ]
+
+    @callback
+    def _async_cancel_command_refreshes(self) -> None:
+        for cancel in self._cancel_command_refreshes:
+            cancel()
+        self._cancel_command_refreshes = []
+
+    async def _async_refresh_after_delay(self, now) -> None:
+        await self.async_refresh()
 
 
 class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
