@@ -26,8 +26,8 @@ from pymyenergi.exceptions import TimeoutException
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.myenergi import DOMAIN
-from custom_components.myenergi import SCAN_INTERVAL
 from custom_components.myenergi.const import CONF_USERNAME
+from custom_components.myenergi.coordinator import SCAN_INTERVAL
 
 # Home Assistant ships its own test package, pytest-homeassistant, from
 # 2026.11. The CI job for the minimum supported Home Assistant still uses the
