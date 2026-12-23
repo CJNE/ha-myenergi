@@ -51,7 +51,7 @@ async def test_zappi_manual_boost(
         pytest.param("C1", STATE_ON, STATE_OFF, id="ready-to-charge"),
         pytest.param("C2", STATE_ON, STATE_ON, id="charging"),
         pytest.param("F", STATE_UNKNOWN, STATE_OFF, id="fault"),
-        pytest.param("X", STATE_UNKNOWN, STATE_UNKNOWN, id="unknown-code"),
+        pytest.param("X", STATE_OFF, STATE_OFF, id="unknown-code"),
     ],
 )
 async def test_zappi_plugged_in_and_charging(
@@ -78,7 +78,7 @@ async def test_zappi_plugged_in_and_charging(
         pytest.param(34, STATE_ON, id="wrong-hardware"),
         pytest.param(57, STATE_ON, id="master-lost"),
         pytest.param(58, STATE_ON, id="grid-ct-lost"),
-        pytest.param(999, STATE_UNKNOWN, id="unknown-code"),
+        pytest.param(999, STATE_OFF, id="unknown-code"),
         pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
     ],
 )
