@@ -1,8 +1,10 @@
 """Test myenergi binary sensors: the registry entry and state of each one."""
 
+import pytest
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_OFF
 from homeassistant.const import STATE_ON
+from homeassistant.const import STATE_UNKNOWN
 from homeassistant.const import EntityCategory
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -37,6 +39,33 @@ async def test_zappi_manual_boost(
 
     await set_device_field(ZAPPI, "bsm", 1)
     assert hass.states.get(entity_id).state == STATE_ON
+
+
+@pytest.mark.parametrize(
+    ("pst", "plugged_in", "charging"),
+    [
+        pytest.param("A", STATE_OFF, STATE_OFF, id="unplugged"),
+        pytest.param("B1", STATE_ON, STATE_OFF, id="connected"),
+        pytest.param("B2", STATE_ON, STATE_OFF, id="waiting-for-ev"),
+        pytest.param("C1", STATE_ON, STATE_OFF, id="ready-to-charge"),
+        pytest.param("C2", STATE_ON, STATE_ON, id="charging"),
+        pytest.param("F", STATE_UNKNOWN, STATE_OFF, id="fault"),
+    ],
+)
+async def test_zappi_plugged_in_and_charging(
+    hass: HomeAssistant,
+    init_integration: ConfigEntry,
+    set_device_field,
+    pst: str,
+    plugged_in: str,
+    charging: str,
+) -> None:
+    """The "Plugged in" and "Charging" binary sensors follow the plug state."""
+    await set_device_field(ZAPPI, "pst", pst)
+
+    for key, expected in (("plugged_in", plugged_in), ("is_charging", charging)):
+        entity_id = get_entity_id(hass, "binary_sensor", f"77889900ab-{ZAPPI}-{key}")
+        assert hass.states.get(entity_id).state == expected
 
 
 async def test_update_available_is_diagnostic(
