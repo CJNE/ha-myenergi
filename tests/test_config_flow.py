@@ -9,6 +9,7 @@ from botocore.exceptions import ClientError
 from botocore.exceptions import EndpointConnectionError
 from homeassistant import config_entries
 from homeassistant import data_entry_flow
+from homeassistant.data_entry_flow import InvalidData
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
@@ -294,6 +295,20 @@ async def test_options_flow(hass):
 
     # Verify that the options were updated
     assert entry.options == {CONF_SCAN_INTERVAL: 22, "price_unit": "main"}
+
+
+async def test_options_flow_refuses_interval_under_the_minimum(hass):
+    """An update interval under 10 seconds cannot be saved."""
+    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], user_input={CONF_SCAN_INTERVAL: 9}
+        )
+
+    assert entry.options == {}
 
 
 async def test_options_flow_keeps_app_login(hass):

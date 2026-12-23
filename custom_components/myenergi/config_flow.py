@@ -35,6 +35,7 @@ from .const import DOCS_URL
 from .const import DOMAIN
 from .const import PRICE_UNIT_CENTS
 from .const import PRICE_UNIT_MAIN
+from .coordinator import MIN_SCAN_INTERVAL
 from .coordinator import SCAN_INTERVAL
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -69,7 +70,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     """Config flow for myenergi."""
 
     VERSION = 1
-    MINOR_VERSION = 2
+    MINOR_VERSION = 3
 
     def __init__(self):
         """Initialize."""
@@ -383,6 +384,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
                 data={**self.config_entry.options, **user_input}
             )
 
+        min_interval = MIN_SCAN_INTERVAL.total_seconds()
         scan_interval = self.config_entry.options.get(
             CONF_SCAN_INTERVAL, SCAN_INTERVAL.total_seconds()
         )
@@ -394,7 +396,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
                     vol.Required(
                         CONF_SCAN_INTERVAL, default=scan_interval
                     ): NumberSelector(
-                        NumberSelectorConfig(min=1, max=300, step=1),
+                        NumberSelectorConfig(min=min_interval, max=300, step=1),
                     ),
                     vol.Required(CONF_PRICE_UNIT, default=price_unit): SelectSelector(
                         SelectSelectorConfig(
