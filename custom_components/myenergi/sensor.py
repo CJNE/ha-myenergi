@@ -128,7 +128,7 @@ def _temperature(number: int) -> MyenergiSensorDescription:
     """An Eddi temperature probe; the cloud sends -1 when there is none."""
     return MyenergiSensorDescription(
         key=f"temp_{number}",
-        name_fn=lambda device: f"Temp {getattr(device, f'temp_name_{number}')}",
+        name_fn=lambda device: f"{getattr(device, f'temp_name_{number}')} temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         suggested_display_precision=0,
@@ -171,9 +171,11 @@ def _ct_group_power(
 
 def _ct_group_energy(key: str) -> MyenergiSensorDescription:
     """Today's energy of all clamps of one type."""
+    # Grid and battery clamps measure both ways: one direction minus the other
+    net = "net " if "grid" in key or "battery" in key else ""
     return _energy(
         key,
-        f"{_ct_group_label(key)} energy today",
+        f"{_ct_group_label(key)} {net}energy today",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda device: device.history_data.get(key),
     )
@@ -203,13 +205,13 @@ def _grid_power(key: str, name: str, value_fn=None, exists_fn=lambda _: True):
 HUB_SENSORS = (
     MyenergiSensorDescription(
         key="firmware_version",
-        name="Hub firmware",
+        name="Firmware",
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:numeric",
     ),
     MyenergiSensorDescription(
         key="serial_number",
-        name="Hub serial number",
+        name="Serial number",
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:numeric",
     ),
@@ -242,14 +244,14 @@ HUB_SENSORS = (
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:sine-wave",
     ),
-    _energy("energy_imported", "Grid import today"),
-    _energy("energy_exported", "Grid export today"),
-    _energy("energy_green", "Green Energy today"),
+    _energy("energy_imported", "Grid import energy today"),
+    _energy("energy_exported", "Grid export energy today"),
+    _energy("energy_green", "Green energy today"),
     _energy("energy_generated", "Solar generation energy today"),
     _grid_power("power_generation", "Solar generation power"),
     _grid_power(
         "power_charging",
-        "Charging power",
+        "Charging and heating power",
         exists_fn=lambda client: client.get_power_totals().get(CT_LOAD) is not None,
     ),
     _grid_power(
@@ -287,7 +289,9 @@ COMMON_SENSORS = (
 
 ZAPPI_EDDI_SENSORS = (
     _energy(
-        "energy_total", "Energy used today", entity_category=EntityCategory.DIAGNOSTIC
+        "energy_total",
+        "Consumed energy today",
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     _energy(
         "energy_green", "Green energy today", entity_category=EntityCategory.DIAGNOSTIC
@@ -313,9 +317,9 @@ ZAPPI_SENSORS = (
 
 EDDI_SENSORS = (
     MyenergiSensorDescription(key="status", name="Status", icon="mdi:shower"),
-    _energy("consumed_session", "Energy consumed session"),
+    _energy("consumed_session", "Consumed energy session"),
     MyenergiSensorDescription(
-        key="active_heater", name="Active Heater", icon="mdi:fraction-one-half"
+        key="active_heater", name="Active heater", icon="mdi:fraction-one-half"
     ),
     _temperature(1),
     _temperature(2),
@@ -362,15 +366,15 @@ LIBBI_SENSORS = (
         icon="mdi:flash",
     ),
     MyenergiSensorDescription(key="status", name="Status", icon="mdi:home-battery"),
-    _energy("grid_import", "Grid import today"),
-    _energy("grid_export", "Grid export today"),
-    _energy("battery_charge", "Battery charge today"),
-    _energy("battery_discharge", "Battery discharge today"),
+    _energy("grid_import", "Grid import energy today"),
+    _energy("grid_export", "Grid export energy today"),
+    _energy("battery_charge", "Battery charge energy today"),
+    _energy("battery_discharge", "Battery discharge energy today"),
     _energy("generated", "Solar generation energy today"),
     # A setting, not a measurement or a counter: no state class
     MyenergiSensorDescription(
         key="charge_target",
-        name="Charge target",
+        name="Charge target energy",
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
     ),

@@ -7,8 +7,8 @@ duplicates nothing.
 
 If the first update fails, Home Assistant keeps the entry in "retrying",
 creates no entity, and tries again later. When the cloud works again the entry
-loads. The same holds when the app login or the location lookup fails before
-the first update (#812). A refused API key is different: retrying cannot help,
+loads. A failed app login or location lookup does not stop the devices: only the
+tariff waits for it (#812). A refused API key is different: retrying cannot help,
 so Home Assistant asks for a new key instead.
 
 Saving the options or changing a login reloads the integration. The entities
@@ -43,16 +43,21 @@ from custom_components.myenergi.const import CONF_PASSWORD
 from custom_components.myenergi.const import CONF_SCAN_INTERVAL
 from custom_components.myenergi.const import CONF_USERNAME
 from custom_components.myenergi.const import DOMAIN
+from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
 from . import MockConfigEntry
 from . import async_fire_time_changed
 from . import create_mock_myenergi_config_entry
+from . import get_entity_id
 from . import load_diagnostics
 from . import logged_problems
+from . import next_poll
 from . import poll_changed_site
 from . import serials_with_entities
 from . import set_up
+from . import set_up_with_app_login
 from . import states
+from . import tariff_state
 from . import without_devices
 from .account_api import AccountApi
 from .const import MOCK_APP_CONFIG
@@ -232,38 +237,56 @@ async def test_refused_api_key_at_setup_asks_for_a_new_one(
     ("app_login", "location_lookup"),
     [
         pytest.param(
-            {"side_effect": EndpointConnectionError(endpoint_url="cognito")},
-            {},
+            EndpointConnectionError(endpoint_url="cognito"),
+            None,
             id="app-login-no-internet",
         ),
-        pytest.param({}, {"side_effect": TimeoutException()}, id="location-timeout"),
+        pytest.param(None, TimeoutException(), id="location-timeout"),
     ],
 )
-async def test_app_login_fails_then_works(
+async def test_failed_app_login_does_not_block_the_hub(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+    app_login: Exception | None,
+    location_lookup: Exception | None,
+) -> None:
+    """Without the app login the devices work, and the tariff follows later (#812)."""
+    account_api.cognito.authenticate.side_effect = app_login
+    with patch(
+        "pymyenergi.connection.Connection.discoverLocations",
+        side_effect=location_lookup,
+    ):
+        entry = await set_up_with_app_login(hass)
+
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    assert hass.states.get(status).state != STATE_UNAVAILABLE
+    assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
+
+    # The internet is back: the next tariff poll signs in and finds the location.
+    account_api.cognito.authenticate.side_effect = None
+    account_api.requests.clear()
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert tariff_state(hass, "energy_supplier").state == "British Gas"
+    assert ("GET", "/api/Location") in account_api.requests
+
+
+async def test_refused_app_password_does_not_block_the_hub(
     hass: HomeAssistant,
     mock_myenergi: None,
     account_api: AccountApi,
-    app_login: dict,
-    location_lookup: dict,
 ) -> None:
-    """A failed app login or location lookup is retried, and a later try loads (#812)."""
-    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
-    with (
-        patch("pymyenergi.connection.Cognito", **app_login),
-        patch("pymyenergi.connection.Connection.discoverLocations", **location_lookup),
-    ):
-        assert not await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
+    """A wrong app password leaves the devices working and the tariff unavailable."""
+    account_api.cognito.authenticate.side_effect = WrongAppCredentials()
 
-    assert entry.state is ConfigEntryState.SETUP_RETRY
-    assert _entities(hass, entry) == []
+    await set_up_with_app_login(hass)
 
-    # The internet is back. Reloading runs the same setup that a retry does.
-    assert await hass.config_entries.async_reload(entry.entry_id)
-    await hass.async_block_till_done()
-
-    assert entry.state is ConfigEntryState.LOADED
-    assert _entities(hass, entry)
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    assert hass.states.get(status).state != STATE_UNAVAILABLE
+    assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
 
 
 async def _save_options(hass: HomeAssistant, entry: ConfigEntry, **user_input) -> None:

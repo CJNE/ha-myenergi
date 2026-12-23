@@ -68,12 +68,12 @@ It will create HA devices depending on what you have installed:
 
 - Libbi
   - With API Key only
-    - Battery discharge today (kWh)
+    - Battery discharge energy today (kWh)
     - Battery size (kW)
     - Frequency (Hz)
     - CT2 grid power (W)
-    - Grid export today (kWh)
-    - Grid import today (kWh)
+    - Grid export energy today (kWh)
+    - Grid import energy today (kWh)
     - CT1 internal load power (W)
     - Inverter size
     - Operating Mode
@@ -84,8 +84,8 @@ It will create HA devices depending on what you have installed:
     - Status
     - Voltage (V)
   - With the myenergi app login
-    - Battery charge today (kWh)
-    - Charge target (kWh)
+    - Battery charge energy today (kWh)
+    - Charge target energy (kWh)
   - Charge from grid switch; turns charging the battery from the grid on and off
   - Charge Target (%) number; sets the battery charge target as a percentage of battery size (setting it needs app credentials)
   - Service to set charge target (`myenergi.myenergi_libbi_charge_target`): provide `chargetarget` in Wh (not kWh)
@@ -182,18 +182,22 @@ To change the API key, or to add, change or remove the app login later, see [Cha
 | Enter both the app email and the app password, or leave both empty | Fill in both fields, or clear both to continue without the app login |
 | Could not connect to myenergi / Connection timed out | Try again later |
 
+If the app login stops working later, your devices keep working. Only the tariff and the Libbi app settings are unavailable until it works again.
+
 ## Energy dashboard
 
 Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's sensors are on the device named after your myenergi site.
 
 | Energy dashboard field | Sensor (kWh) |
 | --- | --- |
-| Electricity grid: energy imported from grid | Hub: `Grid import today` |
-| Electricity grid: energy exported to grid | Hub: `Grid export today` |
+| Electricity grid: energy imported from grid | Hub: `Grid import energy today` |
+| Electricity grid: energy exported to grid | Hub: `Grid export energy today` |
 | Solar panels | Hub: `Solar generation energy today` |
-| Home battery storage: energy charged into the battery | Libbi: `Battery charge today` |
-| Home battery storage: energy discharged from the battery | Libbi: `Battery discharge today` |
-| Individual devices | Zappi or Eddi: `Energy used today` |
+| Home battery storage: energy charged into the battery | Libbi: `Battery charge energy today` |
+| Home battery storage: energy discharged from the battery | Libbi: `Battery discharge energy today` |
+| Individual devices | Zappi or Eddi: `Consumed energy today` |
+
+Use each kind of energy once. The Libbi has grid and solar counters too, and `Internal load energy today` measures the same use as `Consumed energy today`; adding both counts it twice.
 
 Solar needs a generation CT clamp. The battery sensors have not been tested with a real Libbi.
 
@@ -209,6 +213,8 @@ Power sensors are optional. They show what is happening now and need Home Assist
 | Individual device | **Device power consumption** | Zappi or Eddi: `Internal load power` |
 
 Then select **Save**. `Grid power` is positive when importing, which is what **Standard** expects. If you prefer **Two sensors**, use `Grid import power` and `Grid export power` instead.
+
+The hub's `Home power` leaves out what your Zappi and Eddi use; the dashboard's own Home figure includes it.
 
 `Battery power` only exists if your system reports a battery CT, and has not been tested with a real Libbi. If charging shows as discharging, change the type to **Inverted**.
 
@@ -378,9 +384,11 @@ This integration is incompatible with Octopus. If Octopus controls your devices,
 
 ### Update interval
 
-The integration reads your devices every 60 seconds. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour.
+The integration reads your devices every 60 seconds, and the "today" energy totals every 5 minutes. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour.
 
 ### Actions
+
+After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds.
 
 Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charge Mode**.
 

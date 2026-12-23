@@ -19,6 +19,9 @@ separate thread, so their states are not checked.
 
 import copy
 import logging
+from datetime import UTC
+from datetime import datetime
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
@@ -47,7 +50,6 @@ from . import states
 from . import tariff_state
 from . import without_devices
 from .account_api import AccountApi
-from .const import MOCK_APP_CONFIG
 
 ERROR_REPLY = {"status": -14, "statustext": "Service unavailable"}
 
@@ -176,39 +178,30 @@ async def test_app_token_refresh_fails_while_polling(
     mock_myenergi: None,
     account_api: AccountApi,
 ) -> None:
-    """When the app login token cannot be renewed, the poll fails and recovers.
-
-    With an app login, every poll first renews the token at Amazon Cognito.
-    If that fails (no internet), the device entities go unavailable, the cause
-    is logged once, and they come back when the token can be renewed again.
-    """
-    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    """A token that cannot be renewed stops the tariff, not the devices."""
+    await set_up_with_app_login(hass)
     status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
     before = hass.states.get(status).state
 
     account_api.cognito.check_token.side_effect = EndpointConnectionError(
         endpoint_url="cognito"
     )
-    await next_poll(hass, freezer)
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
-    assert hass.states.get(status).state == STATE_UNAVAILABLE
+    assert hass.states.get(status).state == before
+    assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
     problems = logged_problems(caplog)
     assert len(problems) == 1
     assert (
         problems[0]
         .getMessage()
-        .endswith(
-            'update failed: APP_LOGIN_ERROR: Could not connect to the endpoint URL: "cognito"'
-        )
+        .endswith('APP_LOGIN_ERROR: Could not connect to the endpoint URL: "cognito"')
     )
 
     account_api.cognito.check_token.side_effect = None
-    await next_poll(hass, freezer)
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
-    assert entry.state is ConfigEntryState.LOADED
-    assert hass.states.get(status).state == before
+    assert tariff_state(hass, "energy_supplier").state == "British Gas"
 
 
 @pytest.mark.parametrize(
@@ -383,7 +376,8 @@ async def test_unexpected_history_reply(
     with patch(
         "pymyenergi.zappi.Zappi.fetch_history_data", side_effect=KeyError("U10000021")
     ):
-        await next_poll(hass, freezer)
+        # History is read again five minutes after setup
+        await next_poll(hass, freezer, timedelta(minutes=5))
 
     assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
     problems = logged_problems(caplog)
@@ -415,3 +409,68 @@ async def test_device_missing_from_one_poll(
     await poll_changed_site(hass, freezer, full_site)
     assert serials_with_entities(hass, init_integration) == before
     assert logged_problems(caplog) == []
+
+
+async def _set_up_at(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, time: str
+) -> None:
+    """Set up the integration with the clock at this UTC time."""
+    await hass.config.async_set_time_zone("UTC")
+    freezer.move_to(f"{time}+00:00")
+    entry = create_mock_myenergi_config_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_history_is_read_every_five_minutes(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+) -> None:
+    """Polls in between use the history that was read before."""
+    with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
+        await _set_up_at(hass, freezer, "2026-12-23 12:00:00")
+        for _ in range(4):
+            await next_poll(hass, freezer)
+        assert history.await_count == 1
+
+        await next_poll(hass, freezer)
+
+    assert history.await_count == 2
+
+
+async def test_history_is_read_at_once_on_a_new_day(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+) -> None:
+    """The "today" counters start again with the first poll after midnight."""
+    with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
+        await _set_up_at(hass, freezer, "2026-12-23 23:59:30")
+        await next_poll(hass, freezer)
+
+    assert history.await_count == 2
+    assert history.await_args.args[0] == datetime(2026, 12, 24, tzinfo=UTC)
+
+
+async def test_history_is_read_on_every_poll_before_midnight(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+) -> None:
+    """The last five minutes of a day are not lost from its "today" counters."""
+    with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
+        await _set_up_at(hass, freezer, "2026-12-23 23:55:30")
+        for _ in range(3):
+            await next_poll(hass, freezer)
+
+    assert history.await_count == 4
+
+
+async def test_failed_history_read_is_retried_on_the_next_poll(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+) -> None:
+    """A failed read does not count as read."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh_history",
+        side_effect=[None, TimeoutException(), None],
+    ) as history:
+        await _set_up_at(hass, freezer, "2026-12-23 12:00:00")
+        await next_poll(hass, freezer, timedelta(minutes=5))
+        await next_poll(hass, freezer)
+
+    assert history.await_count == 3

@@ -1,16 +1,23 @@
-"""Test how myenergi entities are named."""
+"""Test how myenergi entities are named, and the polls that follow a command."""
+
+from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.const import ATTR_FRIENDLY_NAME
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from pymyenergi.exceptions import TimeoutException
 
 from custom_components.myenergi import DOMAIN
 
 from . import get_entity_id
+from . import next_poll
 from . import set_up_with_app_login
 from . import tariff_state
 from .account_api import AccountApi
@@ -95,15 +102,25 @@ async def test_tariff_sensor_names(
 
 
 @pytest.mark.parametrize("site", ["libbi1"])
-async def test_libbi_sensor_name_is_written_out(
-    hass: HomeAssistant, init_integration: ConfigEntry
-) -> None:
-    """The Libbi battery level is "State of charge", without an abbreviation."""
+@pytest.mark.parametrize(
+    ("key", "name"),
+    [
+        ("state_of_charge", "State of charge"),
+        ("grid_import", "Grid import energy today"),
+        ("grid_export", "Grid export energy today"),
+        ("battery_charge", "Battery charge energy today"),
+        ("battery_discharge", "Battery discharge energy today"),
+        ("charge_target", "Charge target energy"),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_libbi_sensor_names(hass: HomeAssistant, key: str, name: str) -> None:
+    """Libbi counters say what they count, in which direction and over what period."""
     entry = er.async_get(hass).async_get(
-        get_entity_id(hass, "sensor", "77889900ab-10000041-state_of_charge")
+        get_entity_id(hass, "sensor", f"77889900ab-10000041-{key}")
     )
 
-    assert entry.original_name == "State of charge"
+    assert entry.original_name == name
 
 
 @pytest.mark.parametrize(
@@ -117,11 +134,22 @@ async def test_libbi_sensor_name_is_written_out(
         ("hub-test_username-consumption_home", "Home power"),
         ("hub-test_username-power_generation", "Solar generation power"),
         ("hub-test_username-energy_generated", "Solar generation energy today"),
+        ("hub-test_username-power_charging", "Charging and heating power"),
+        ("hub-test_username-energy_imported", "Grid import energy today"),
+        ("hub-test_username-energy_exported", "Grid export energy today"),
+        ("hub-test_username-energy_green", "Green energy today"),
+        ("hub-test_username-firmware_version", "Firmware"),
+        ("hub-test_username-serial_number", "Serial number"),
         ("10000021-charge_added", "Charge added session"),
+        ("10000021-energy_total", "Consumed energy today"),
+        ("10000021-ct_grid", "Grid net energy today"),
         ("10000021-ct_internal_load", "Internal load energy today"),
         ("10000021-power-ct_internal_load", "Internal load power"),
         ("10000021-ct1.power", "CT1 internal load power"),
         ("10000001-ct2.power", "CT2 power"),
+        ("10000001-consumed_session", "Consumed energy session"),
+        ("10000001-active_heater", "Active heater"),
+        ("10000002-temp_1", "Tank 2 temperature"),
     ],
 )
 @pytest.mark.usefixtures("init_integration")
@@ -132,3 +160,94 @@ async def test_sensor_names(hass: HomeAssistant, key: str, name: str) -> None:
     )
 
     assert entry.original_name == name
+
+
+async def _select_charge_mode(hass: HomeAssistant, option: str) -> None:
+    """Choose a charge mode for Test Zappi 1."""
+    entity_id = get_entity_id(hass, "select", "77889900ab-10000021-charge_mode")
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": entity_id, "option": option},
+        blocking=True,
+    )
+
+
+async def test_polls_again_after_a_command(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
+) -> None:
+    """A command is followed by a poll after 5, 10 and 15 seconds."""
+    with patch("pymyenergi.connection.Connection.get", return_value={}):
+        await _select_charge_mode(hass, "Fast")
+
+    with patch("pymyenergi.client.MyenergiClient.refresh") as refresh:
+        await next_poll(hass, freezer, timedelta(seconds=4))
+        assert refresh.await_count == 1
+
+        await next_poll(hass, freezer, timedelta(seconds=4))
+        assert refresh.await_count == 2
+
+        await next_poll(hass, freezer, timedelta(seconds=4))
+        assert refresh.await_count == 3
+
+        await next_poll(hass, freezer, timedelta(seconds=20))
+        assert refresh.await_count == 3
+
+
+async def test_new_command_replaces_the_pending_polls(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
+) -> None:
+    """Only the polls of the latest command run, counted from that command."""
+    with (
+        patch("pymyenergi.connection.Connection.get", return_value={}),
+        patch("pymyenergi.client.MyenergiClient.refresh") as refresh,
+    ):
+        await _select_charge_mode(hass, "Fast")
+        await next_poll(hass, freezer, timedelta(seconds=2))  # 3 s
+        await _select_charge_mode(hass, "Eco")
+
+        # 5 s: the first poll of the first command was due now
+        await next_poll(hass, freezer, timedelta(seconds=1))
+        assert refresh.await_count == 0
+
+        await next_poll(hass, freezer, timedelta(seconds=2))  # 8 s
+        assert refresh.await_count == 1
+
+        await next_poll(hass, freezer, timedelta(seconds=4))  # 13 s
+        assert refresh.await_count == 2
+
+        await next_poll(hass, freezer, timedelta(seconds=4))  # 18 s
+        assert refresh.await_count == 3
+
+        await next_poll(hass, freezer, timedelta(seconds=20))
+        assert refresh.await_count == 3
+
+
+async def test_no_extra_poll_after_a_failed_command(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
+) -> None:
+    """A command that did not reach the cloud changes nothing to poll for."""
+    with (
+        patch("pymyenergi.connection.Connection.get", side_effect=TimeoutException()),
+        pytest.raises(HomeAssistantError),
+    ):
+        await _select_charge_mode(hass, "Fast")
+
+    with patch("pymyenergi.client.MyenergiClient.refresh") as refresh:
+        await next_poll(hass, freezer, timedelta(seconds=20))
+
+    assert refresh.await_count == 0
+
+
+async def test_unload_cancels_the_polls_after_a_command(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
+) -> None:
+    """An entry that is unloaded right after a command does not poll."""
+    with patch("pymyenergi.connection.Connection.get", return_value={}):
+        await _select_charge_mode(hass, "Fast")
+    assert await hass.config_entries.async_unload(init_integration.entry_id)
+
+    with patch("pymyenergi.client.MyenergiClient.refresh") as refresh:
+        await next_poll(hass, freezer, timedelta(seconds=20))
+
+    assert refresh.await_count == 0
