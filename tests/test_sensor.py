@@ -41,6 +41,8 @@ from homeassistant.util import dt as dt_util
 from pymyenergi.exceptions import MyenergiException
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
+
 from . import REMOVED
 from . import async_fire_time_changed
 from . import create_mock_myenergi_config_entry
@@ -48,6 +50,7 @@ from . import find_device
 from . import get_entity_id
 from . import load_diagnostics
 from . import logged_problems
+from . import next_poll
 from . import poll_changed_site
 from . import set_up
 from . import set_up_with_app_login
@@ -632,9 +635,7 @@ async def test_import_price_keeps_known_prices_when_a_later_read_fails(
     await set_up_with_app_login(hass)
 
     account_api.price_error = MyenergiException(500)
-    freezer.tick(timedelta(minutes=61))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
     assert tariff_state(hass, "import_price").state == "14.027"
 
@@ -652,18 +653,18 @@ async def test_import_price_keeps_known_prices_when_a_later_reply_is_empty(
     await set_up_with_app_login(hass)
 
     account_api.prices = {}
-    freezer.tick(timedelta(minutes=61))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
     assert tariff_state(hass, "import_price").state == "14.027"
 
 
+@pytest.mark.parametrize("error", [None, MyenergiException(500)])
 async def test_import_price_drops_known_prices_when_the_tariff_changes(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     mock_myenergi: None,
     account_api: AccountApi,
+    error: Exception | None,
 ) -> None:
     """Prices of the previous tariff are not shown for the new one."""
     today = date(2026, 12, 23)
@@ -672,10 +673,9 @@ async def test_import_price_drops_known_prices_when_the_tariff_changes(
     await set_up_with_app_login(hass)
 
     account_api.current_provider = OCTOPUS_GO
-    account_api.price_error = MyenergiException(500)
-    freezer.tick(timedelta(minutes=61))
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    account_api.prices = {}
+    account_api.price_error = error
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
     assert tariff_state(hass, "energy_tariff").state == "Intelligent Octopus Go"
     assert tariff_state(hass, "import_price").state == "unknown"
