@@ -16,6 +16,7 @@ from unittest.mock import MagicMock
 from urllib.parse import parse_qs
 from urllib.parse import urlsplit
 
+from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import WrongCredentials
 
 HUB_ID = "hub-1"
@@ -101,9 +102,13 @@ class AccountApi:
         """Answer a request the way the account API does."""
         assert oauth, "only the account API is reached with the app login"
         parts = urlsplit(url)
-        query = parse_qs(parts.query)
+        query = parse_qs(parts.query, keep_blank_values=True)
         path = parts.path
         self.requests.append((method, path))
+
+        # The real API answers 400 to an empty invitationId
+        if query.get("invitationId") == [""]:
+            raise MyenergiException(400)
 
         if method in ("PUT", "POST"):
             if self.rejected_writes:

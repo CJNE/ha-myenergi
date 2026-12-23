@@ -1,7 +1,7 @@
 """Test MyenergiTariffApi, the HTTP layer of the account tariff.
 
 These drive the API object against a stub connection rather than the cloud, so
-they cover the request paths, the invitationId handling and the error cases
+they cover the request paths and the error cases
 without needing a Home Assistant instance.
 """
 
@@ -90,11 +90,11 @@ async def test_current_provider_returns_content_as_is():
     assert "hubId=hub-1" in conn.calls[0][1]
 
 
-async def test_price_schedules_adds_bare_invitation_id_for_an_owner():
-    """An owner sends a valueless invitationId; pymyenergi adds a guest's own."""
+async def test_price_schedules_sends_no_invitation_id():
+    """The API refuses an empty invitationId; pymyenergi adds a guest's own."""
     api, conn = api_for(reply={"content": [{"days": [1]}]})
     assert await api.price_schedules("hub-1") == [{"days": [1]}]
-    assert conn.calls[0][1].endswith("&invitationId")
+    assert conn.calls[0][1].endswith("GetDualTariffEnergyPrices?hubId=hub-1")
 
 
 async def test_price_schedules_omits_invitation_id_for_a_guest():
@@ -132,7 +132,7 @@ async def test_set_tariff_puts_address_and_energy_setup():
     method, path, body, oauth = conn.calls[0]
     assert method == "put"
     assert oauth is True
-    assert path.endswith("/Location?invitationId")
+    assert path.endswith("/Location")
     assert body["address"] == {"id": 1, "postCode": "AB1 2CD"}
     assert body["energySetup"]["id"] == "es-1"
     assert body["energySetup"]["energyProviderId"] == "guid-iog"
@@ -156,7 +156,7 @@ async def test_save_price_schedules_posts_only_the_fields_the_api_wants():
     method, path, body, oauth = conn.calls[0]
     assert method == "post"
     assert oauth is True
-    assert path.endswith("SaveDualTariffEnergyPrices?invitationId")
+    assert path.endswith("SaveDualTariffEnergyPrices")
     assert body[0]["energySetupId"] == "es-1"
     assert body[0]["tariffs"][0] == {"fromMinutes": 0, "toMinutes": 330, "price": 7}
 

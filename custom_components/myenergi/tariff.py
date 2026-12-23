@@ -545,16 +545,6 @@ class MyenergiTariffApi:
         """True when app credentials are configured, so OAuth calls can be made."""
         return bool(self._conn.app_email and self._conn.app_password)
 
-    def _invitation_suffix(self, has_params: bool) -> str:
-        """A bare 'invitationId', as the app sends it for a location you own.
-
-        pymyenergi's Connection appends '&invitationId=<id>' itself when a guest
-        invitation is in play, so only the owner case is added here.
-        """
-        if getattr(self._conn, "invitation_id", None):
-            return ""
-        return ("&" if has_params else "?") + "invitationId"
-
     async def _get(self, path: str, label: str):
         if not self.available:
             raise TariffApiError(
@@ -593,10 +583,8 @@ class MyenergiTariffApi:
 
     async def price_schedules(self, hub_id) -> list:
         """The half-hourly price schedule. Empty when none is set."""
-        path = (
-            f"{API_PREFIX}/EnergySetup/GetDualTariffEnergyPrices"
-            + query(hubId=hub_id)
-            + self._invitation_suffix(True)
+        path = f"{API_PREFIX}/EnergySetup/GetDualTariffEnergyPrices" + query(
+            hubId=hub_id
         )
         reply = await self._get(path, "price schedule")
         return reply.get("content") or []
@@ -616,7 +604,7 @@ class MyenergiTariffApi:
             "address": dict(address),
             "energySetup": energy_setup_body(row, setup_id),
         }
-        path = f"{API_PREFIX}/Location" + self._invitation_suffix(False)
+        path = f"{API_PREFIX}/Location"
         _LOGGER.debug("myenergi tariff PUT %s body %s", path, redact(body))
         return await self._conn.put(path, body, oauth=True)
 
@@ -642,9 +630,6 @@ class MyenergiTariffApi:
             }
             for schedule in schedules
         ]
-        path = (
-            f"{API_PREFIX}/EnergySetup/SaveDualTariffEnergyPrices"
-            + self._invitation_suffix(False)
-        )
+        path = f"{API_PREFIX}/EnergySetup/SaveDualTariffEnergyPrices"
         _LOGGER.debug("myenergi tariff POST %s body %s", path, body)
         return await self._conn.post(path, body, oauth=True)
