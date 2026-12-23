@@ -32,12 +32,13 @@ from .const import STARTUP_MESSAGE
 from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
 from .coordinator import MyenergiTariffDataUpdateCoordinator
-from .tariff import MyenergiTariffApi
 from .tariff import TariffApiError
 from .tariff import build_schedules
 from .tariff import describe_choices
 from .tariff import find_provider_row
+from .tariff import location_update
 from .tariff import missing_days
+from .tariff import redact
 from .tariff import save_succeeded
 
 SERVICE_SET_TARIFF_PRICES = "set_tariff_prices"
@@ -102,10 +103,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: MyenergiConfigEntry):
 
     # The account tariff lives behind the app (Cognito) login, not the hub
     # serial and API key, so these entities are optional.
-    tariff_api = MyenergiTariffApi(conn)
-    if tariff_api.available:
+    if app_email and app_password:
         coordinator.tariff = MyenergiTariffDataUpdateCoordinator(
-            hass, tariff_api, conn, client.serial_number, entry
+            hass, conn, client.serial_number, entry
         )
         # Deliberately not a first_refresh: failing to read the tariff must not
         # stop the devices from being set up. It comes before the devices, as it
@@ -238,6 +238,7 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
                 absent,
             )
 
+        _LOGGER.debug("myenergi tariff: saving schedules %s", schedules)
         reply = await call_with_token(
             coordinator, lambda: coordinator.api.save_price_schedules(schedules)
         )
@@ -257,7 +258,7 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
         tariff = call.data["tariff"]
 
         providers = await call_with_token(
-            coordinator, lambda: coordinator.api.providers(country)
+            coordinator, lambda: coordinator.api.energy_providers(country)
         )
         row = find_provider_row(providers, supplier, tariff)
         if row is None:
@@ -268,11 +269,17 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
 
         location = await location_for_hub(coordinator)
         try:
-            reply = await call_with_token(
-                coordinator, lambda: coordinator.api.set_tariff(location, row)
-            )
+            address, energy_setup = location_update(location, row)
         except TariffApiError as err:
             raise HomeAssistantError(str(err)) from err
+        _LOGGER.debug(
+            "myenergi tariff: saving %s",
+            redact({"address": address, "energySetup": energy_setup}),
+        )
+        reply = await call_with_token(
+            coordinator,
+            lambda: coordinator.api.save_location(address, energy_setup),
+        )
         if not save_succeeded(reply):
             raise HomeAssistantError(f"myenergi did not accept the new tariff: {reply}")
         _LOGGER.info(

@@ -12,11 +12,13 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 from pymyenergi.client import MyenergiClient
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
+from pymyenergi.hub import Hub
 
 from .const import CONF_SCAN_INTERVAL
 from .const import DOMAIN
 from .const import REAUTH_APP_LOGIN
 from .tariff import pick_hub
+from .tariff import redact
 from .tariff import round_trip_matches
 from .tariff import safe_hub
 
@@ -91,9 +93,9 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
     host rather than the director, and the data changes rarely.
     """
 
-    def __init__(self, hass: HomeAssistant, api, connection, hub_serial, entry) -> None:
+    def __init__(self, hass: HomeAssistant, connection, hub_serial, entry) -> None:
         """Initialize."""
-        self.api = api
+        self.api = Hub(connection)
         self._connection = connection
         self._hub_serial = hub_serial
         self._location_known = False
@@ -124,7 +126,7 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         """Read the current supplier, tariff and price schedule."""
         try:
             await self.async_sign_in()
-            hubs = await self.api.hubs()
+            hubs = await self.api.account_hubs()
             hub = pick_hub(hubs, self._hub_serial)
             if hub is None:
                 raise UpdateFailed("The myenergi account returned no hubs")
@@ -152,12 +154,14 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
                     self._prices = {}
                     self._prices_tariff = tariff
                 prices = await self._async_half_hour_prices(hub["hubId"])
-            return {
+            data = {
                 "hub": hub,
                 "provider": provider,
                 "schedules": schedules,
                 "prices": prices,
             }
+            _LOGGER.debug("myenergi tariff read: %s", redact(data))
+            return data
         except UpdateFailed:
             raise
         except WrongCredentials as exception:
@@ -183,7 +187,8 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         prices = {}
         for day in (today, today + timedelta(days=1)):
             try:
-                found = await self.api.price_intervals(hub_id, day)
+                reply = await self.api.price_intervals(hub_id, day)
+                found = reply.get("energyPrices") or []
             except Exception as exception:
                 _LOGGER.debug("myenergi prices for %s failed: %s", day, exception)
                 found = []
