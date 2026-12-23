@@ -384,6 +384,8 @@ The integration reads your devices every 60 seconds. To change it, open the inte
 
 ### Actions
 
+After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds.
+
 Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charge Mode**.
 
 | Action | Device | Fields |
