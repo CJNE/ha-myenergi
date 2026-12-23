@@ -761,6 +761,8 @@ async def async_setup_entry(hass, entry, async_add_devices):
 class MyenergiTariffSensor(CoordinatorEntity, SensorEntity):
     """Base class for sensors fed by the account tariff coordinator."""
 
+    _attr_has_entity_name = True
+
     def __init__(self, coordinator, config_entry, hub_serial, site_name):
         super().__init__(coordinator)
         self.config_entry = config_entry
@@ -797,17 +799,13 @@ class MyenergiTariffSensor(CoordinatorEntity, SensorEntity):
 class EnergySupplierSensor(MyenergiTariffSensor):
     """The electricity supplier set on the myenergi account."""
 
+    _attr_translation_key = "energy_supplier"
     _attr_icon = "mdi:transmission-tower"
 
     @property
     def unique_id(self):
         """Return a unique ID to use for this entity."""
         return f"{self.config_entry.entry_id}-{self._hub_serial}-energy_supplier"
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return f"myenergi {self._site_name} Energy Supplier"
 
     @property
     def native_value(self):
@@ -818,17 +816,13 @@ class EnergySupplierSensor(MyenergiTariffSensor):
 class EnergyTariffSensor(MyenergiTariffSensor):
     """The tariff set on the myenergi account, with its price schedule."""
 
+    _attr_translation_key = "energy_tariff"
     _attr_icon = "mdi:cash-clock"
 
     @property
     def unique_id(self):
         """Return a unique ID to use for this entity."""
         return f"{self.config_entry.entry_id}-{self._hub_serial}-energy_tariff"
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return f"myenergi {self._site_name} Energy Tariff"
 
     @property
     def native_value(self):
@@ -858,6 +852,7 @@ class ImportPriceSensor(MyenergiTariffSensor):
     for the location.
     """
 
+    _attr_translation_key = "import_price"
     _attr_icon = "mdi:currency-gbp"
     _attr_native_unit_of_measurement = "p/kWh"
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -866,11 +861,6 @@ class ImportPriceSensor(MyenergiTariffSensor):
     def unique_id(self):
         """Return a unique ID to use for this entity."""
         return f"{self.config_entry.entry_id}-{self._hub_serial}-import_price"
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return f"myenergi {self._site_name} Import Price"
 
     def _current_band(self):
         return band_at(self._schedules, dt_util.now())

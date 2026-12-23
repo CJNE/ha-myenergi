@@ -113,6 +113,17 @@
           "auto": "Automatic"
         }
       }
+    },
+    "sensor": {
+      "energy_supplier": {
+        "name": "Energy supplier"
+      },
+      "energy_tariff": {
+        "name": "Energy tariff"
+      },
+      "import_price": {
+        "name": "Import price"
+      }
     }
   },
   "exceptions": {

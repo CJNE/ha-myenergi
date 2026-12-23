@@ -170,11 +170,11 @@ Three extra sensors appear on the hub device:
 
 | Sensor            | Value                                                              |
 | ----------------- | ------------------------------------------------------------------ |
-| `Energy Supplier` | The supplier set on the account, e.g. `Octopus Energy`             |
-| `Energy Tariff`   | The tariff set on the account, with the schedule in its attributes |
-| `Import Price`    | The import price in effect now, in p/kWh                           |
+| `Energy supplier` | The supplier set on the account, e.g. `Octopus Energy`             |
+| `Energy tariff`   | The tariff set on the account, with the schedule in its attributes |
+| `Import price`    | The import price in effect now, in p/kWh                           |
 
-`Import Price` reads the account's half-hourly schedule as local wall-clock
+`Import price` reads the account's half-hourly schedule as local wall-clock
 time, because the schedule itself carries no timezone.
 
 ### Changing the tariff
