@@ -337,6 +337,11 @@ KEY_FLOWS = [
 ]
 
 
+def _current_entry(data):
+    """An entry at the current version, as it is after setup."""
+    return MockConfigEntry(domain=DOMAIN, data=data, entry_id="test", minor_version=2)
+
+
 async def _start_key_flow(hass, entry, source):
     """Start a flow that asks for a new API key for an entry."""
     # Home Assistant gives a reauth flow the entry's data; a reconfigure flow
@@ -358,7 +363,7 @@ async def _start_key_flow(hass, entry, source):
 @pytest.mark.parametrize(("source", "step", "reason"), KEY_FLOWS)
 async def test_new_key_flow_updates_api_key(hass, mock_myenergi, source, step, reason):
     """A new API key that works replaces the old one, and the hub serial stays."""
-    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry = _current_entry(MOCK_CONFIG)
     entry.add_to_hass(hass)
 
     result = await _start_key_flow(hass, entry, source)
@@ -393,7 +398,7 @@ async def test_new_key_flow_errors_keep_the_form_open(
     hass, source, step, reason, exception, error
 ):
     """A key that fails shows the error and leaves the stored key alone."""
-    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry = _current_entry(MOCK_CONFIG)
     entry.add_to_hass(hass)
     result = await _start_key_flow(hass, entry, source)
 
@@ -421,7 +426,7 @@ async def test_new_key_flow_ignores_a_stale_app_login(
         CONF_APP_EMAIL: "app@example.com",
         CONF_APP_PASSWORD: "stale_app_password",
     }
-    entry = MockConfigEntry(domain=DOMAIN, data=data, entry_id="test")
+    entry = _current_entry(data)
     entry.add_to_hass(hass)
     result = await _start_key_flow(hass, entry, source)
 
@@ -443,7 +448,7 @@ async def test_new_key_flow_ignores_a_stale_app_login(
 
 async def _start_app_reconfigure(hass, data):
     """Open Reconfigure > myenergi app login for an entry with this data."""
-    entry = MockConfigEntry(domain=DOMAIN, data=data, entry_id="test")
+    entry = _current_entry(data)
     entry.add_to_hass(hass)
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
