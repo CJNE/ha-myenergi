@@ -650,6 +650,9 @@ class ZappiLastErrorSensor(MyenergiEntity, RestoreSensor):
     _attr_name = "Last error"
     _attr_icon = "mdi:alert-circle-outline"
     _attr_native_value = NO_ERROR
+    # When the last error appeared, and the fault of the previous poll
+    _error_time: datetime | None = None
+    _active_fault: str | None = None
 
     def __init__(self, coordinator, device, config_entry):
         super().__init__(
@@ -667,6 +670,11 @@ class ZappiLastErrorSensor(MyenergiEntity, RestoreSensor):
         await super().async_added_to_hass()
         if (last := await self.async_get_last_sensor_data()) and last.native_value:
             self._attr_native_value = last.native_value
+            self._active_fault = last.native_value
+            if (state := await self.async_get_last_state()) and (
+                time := state.attributes.get("time")
+            ):
+                self._error_time = dt_util.parse_datetime(time)
         self._keep_current_fault()
         self.async_on_remove(
             async_dispatcher_connect(
@@ -678,8 +686,19 @@ class ZappiLastErrorSensor(MyenergiEntity, RestoreSensor):
 
     def _keep_current_fault(self) -> None:
         """Remember the fault the Zappi reports now, if any."""
-        if self.device.fault:
-            self._attr_native_value = self.device.fault
+        fault = self.device.fault
+        if fault and fault != self._active_fault:
+            self._attr_native_value = fault
+            self._error_time = dt_util.utcnow()
+        self._active_fault = fault
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Add when the last error appeared."""
+        attrs = super().extra_state_attributes
+        if self._error_time:
+            attrs["time"] = self._error_time
+        return attrs
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -691,4 +710,6 @@ class ZappiLastErrorSensor(MyenergiEntity, RestoreSensor):
     def _clear(self) -> None:
         """Forget the last error; a fault that is still there returns next poll."""
         self._attr_native_value = NO_ERROR
+        self._error_time = None
+        self._active_fault = None
         self.async_write_ha_state()

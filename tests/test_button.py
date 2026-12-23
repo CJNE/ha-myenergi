@@ -1,6 +1,7 @@
 """Test myenergi buttons, with the Zappi "Last error" sensor that one clears."""
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN
 from homeassistant.components.button import SERVICE_PRESS
 from homeassistant.config_entries import ConfigEntry
@@ -24,6 +25,12 @@ def last_error(hass: HomeAssistant, serial: int = ZAPPI) -> str:
     """Return the state of a Zappi's "Last error" sensor."""
     entity_id = get_entity_id(hass, "sensor", f"77889900ab-{serial}-last_error")
     return hass.states.get(entity_id).state
+
+
+def last_error_attributes(hass: HomeAssistant) -> dict:
+    """Return the attributes of the Zappi's "Last error" sensor."""
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-last_error")
+    return dict(hass.states.get(entity_id).attributes)
 
 
 async def press_clear(hass: HomeAssistant) -> None:
@@ -100,3 +107,45 @@ async def test_clear_during_a_fault(hass: HomeAssistant, set_device_field) -> No
 
     await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
     assert last_error(hass) == "RCD tripped"
+
+
+async def test_last_error_tells_when_the_fault_appeared(
+    hass: HomeAssistant,
+    init_integration: ConfigEntry,
+    set_device_field,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The time stays that of the first report, over polls and a restart."""
+    assert "time" not in last_error_attributes(hass)
+
+    freezer.move_to("2026-03-01 12:00:00+00:00")
+    await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
+    appeared = last_error_attributes(hass)["time"]
+    assert appeared.hour == 12
+    freezer.move_to("2026-03-01 13:00:00+00:00")
+    await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
+    await set_device_field(ZAPPI, "zsh", DISCONNECTED)
+    await hass.config_entries.async_reload(init_integration.entry_id)
+    await hass.async_block_till_done()
+
+    assert last_error_attributes(hass)["time"] == appeared
+
+    await press_clear(hass)
+
+    assert "time" not in last_error_attributes(hass)
+
+
+async def test_last_error_time_moves_when_the_fault_returns(
+    hass: HomeAssistant,
+    init_integration: ConfigEntry,
+    set_device_field,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The same fault after a recovery is a new occurrence with a new time."""
+    freezer.move_to("2026-03-01 12:00:00+00:00")
+    await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
+    await set_device_field(ZAPPI, "zsh", DISCONNECTED)
+    freezer.move_to("2026-03-01 14:00:00+00:00")
+    await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
+
+    assert last_error_attributes(hass)["time"].hour == 14
