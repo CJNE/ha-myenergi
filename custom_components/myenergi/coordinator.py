@@ -61,9 +61,6 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             f"Refresh history local start of day in UTC {utc_today} {utc_today.tzinfo}"
         )
         try:
-            await self.hass.async_add_executor_job(
-                self.client._connection.checkAndUpdateToken
-            )
             await self.client.refresh()
             await self.client.refresh_history(utc_today, 24, "hour")
         except Exception as exception:
@@ -98,6 +95,7 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         self.api = api
         self._connection = connection
         self._hub_serial = hub_serial
+        self._location_known = False
         # Half-hour prices last read, per day, and the tariff they belong to
         self._prices: dict = {}
         self._prices_tariff: tuple | None = None
@@ -110,11 +108,21 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=TARIFF_SCAN_INTERVAL,
         )
 
+    async def async_sign_in(self) -> None:
+        """Sign in or renew the app token, and find the account's location.
+
+        A guest account needs its location for every other app request.
+        """
+        # pycognito is blocking, so it runs off the event loop.
+        await self.hass.async_add_executor_job(self._connection.checkAndUpdateToken)
+        if not self._location_known:
+            await self._connection.discoverLocations()
+            self._location_known = True
+
     async def _async_update_data(self):
         """Read the current supplier, tariff and price schedule."""
         try:
-            # pycognito is blocking, so refresh the token off the event loop.
-            await self.hass.async_add_executor_job(self._connection.checkAndUpdateToken)
+            await self.async_sign_in()
             hubs = await self.api.hubs()
             hub = pick_hub(hubs, self._hub_serial)
             if hub is None:

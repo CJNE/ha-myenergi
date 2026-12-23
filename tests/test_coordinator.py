@@ -35,7 +35,6 @@ from pymyenergi.exceptions import WrongCredentials
 
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
-from . import create_mock_myenergi_config_entry
 from . import get_entity_id
 from . import load_diagnostics
 from . import logged_problems
@@ -47,7 +46,6 @@ from . import states
 from . import tariff_state
 from . import without_devices
 from .account_api import AccountApi
-from .const import MOCK_APP_CONFIG
 
 ERROR_REPLY = {"status": -14, "statustext": "Service unavailable"}
 
@@ -176,39 +174,30 @@ async def test_app_token_refresh_fails_while_polling(
     mock_myenergi: None,
     account_api: AccountApi,
 ) -> None:
-    """When the app login token cannot be renewed, the poll fails and recovers.
-
-    With an app login, every poll first renews the token at Amazon Cognito.
-    If that fails (no internet), the device entities go unavailable, the cause
-    is logged once, and they come back when the token can be renewed again.
-    """
-    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    """A token that cannot be renewed stops the tariff, not the devices."""
+    await set_up_with_app_login(hass)
     status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
     before = hass.states.get(status).state
 
     account_api.cognito.check_token.side_effect = EndpointConnectionError(
         endpoint_url="cognito"
     )
-    await next_poll(hass, freezer)
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
-    assert hass.states.get(status).state == STATE_UNAVAILABLE
+    assert hass.states.get(status).state == before
+    assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
     problems = logged_problems(caplog)
     assert len(problems) == 1
     assert (
         problems[0]
         .getMessage()
-        .endswith(
-            'update failed: APP_LOGIN_ERROR: Could not connect to the endpoint URL: "cognito"'
-        )
+        .endswith('APP_LOGIN_ERROR: Could not connect to the endpoint URL: "cognito"')
     )
 
     account_api.cognito.check_token.side_effect = None
-    await next_poll(hass, freezer)
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
-    assert entry.state is ConfigEntryState.LOADED
-    assert hass.states.get(status).state == before
+    assert tariff_state(hass, "energy_supplier").state == "British Gas"
 
 
 @pytest.mark.parametrize(
