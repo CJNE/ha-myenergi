@@ -33,6 +33,7 @@ from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
 from .coordinator import MyenergiTariffDataUpdateCoordinator
 from .tariff import MyenergiTariffApi
+from .tariff import TariffApiError
 from .tariff import build_schedules
 from .tariff import describe_choices
 from .tariff import find_provider_row
@@ -273,9 +274,12 @@ async def _async_setup_tariff_services(hass: HomeAssistant) -> None:
             )
 
         location = await location_for_hub(coordinator)
-        reply = await call_with_token(
-            coordinator, lambda: coordinator.api.set_tariff(location, row)
-        )
+        try:
+            reply = await call_with_token(
+                coordinator, lambda: coordinator.api.set_tariff(location, row)
+            )
+        except TariffApiError as err:
+            raise HomeAssistantError(str(err)) from err
         if not save_succeeded(reply):
             raise HomeAssistantError(f"myenergi did not accept the new tariff: {reply}")
         _LOGGER.info(

@@ -435,33 +435,45 @@ def build_schedules(raw_schedules, energy_setup_id) -> list:
     return built
 
 
-def energy_setup_body(row: dict, energy_setup_id) -> dict:
-    """The energySetup object for PUT /Location, from a GetEnergyProviders row.
+# Settings of the home that live next to the tariff. A save replaces them all, so
+# they are sent back as stored.
+HOME_SETTINGS = (
+    "airSourceHeatPump",
+    "groundSourceHeatPump",
+    "electricStorageHeating",
+    "solarPanels",
+    "windTurbine",
+    "hydroelectric",
+    "otherElectricHeating",
+    "otherGeneration",
+    "tariffExpirationDate",
+)
 
-    The app always sends the twelve other flags as false/0 whatever was stored
-    before, and this mirrors that. isEconomy and isFlexible are real booleans
-    here, although the provider row carries them as text.
+
+def energy_setup_body(row: dict, stored: dict) -> dict:
+    """The energySetup object for PUT /Location.
+
+    The fields are the ones the myenergi website sends: the supplier and tariff
+    from a GetEnergyProviders row, and the home settings as they are stored.
+    Refuses rather than guess a setting that is not in the stored reply.
     """
-    return {
+    missing = [key for key in HOME_SETTINGS if key not in stored]
+    if missing:
+        raise TariffApiError(
+            "Not saving the tariff, because myenergi did not return these home "
+            f"settings and saving would reset them: {', '.join(missing)}"
+        )
+    body = {
+        "id": stored["id"],
         "energyProvider": row["energyProvider"],
         "energyTariff": row["tariffName"],
-        "airSourceHeatPump": False,
-        "electricStorageHeating": False,
         "energyProviderId": row["guid"],
         "isEconomy": str(row.get("isEconomy")) == "True",
-        "isFlexible": str(row.get("isFlexible")) == "True",
-        "solarPanels": False,
-        "hasBattery": False,
-        "groundSourceHeatPump": False,
-        "hydroelectric": False,
-        "isActive": False,
-        "isEntsoe": False,
-        "isEV": False,
-        "isGreen": False,
-        "windTurbine": False,
-        "maxPowerOutput": 0,
-        "id": energy_setup_id,
+        **{key: stored[key] for key in HOME_SETTINGS},
     }
+    if stored.get("maxPowerOutput"):
+        body["maxPowerOutput"] = stored["maxPowerOutput"]
+    return body
 
 
 def _normalise(value) -> str:
@@ -603,8 +615,8 @@ class MyenergiTariffApi:
 
     async def set_tariff(self, location: dict, row: dict):
         """Save the supplier and tariff for a location. PUT /Location."""
-        setup_id = (location.get("energySetup") or {}).get("id")
-        if not setup_id:
+        stored = location.get("energySetup") or {}
+        if not stored.get("id"):
             raise TariffApiError(
                 "This myenergi location has no energySetup id, so its tariff "
                 "cannot be set from here"
@@ -614,7 +626,7 @@ class MyenergiTariffApi:
             raise TariffApiError("This myenergi location has no address id")
         body = {
             "address": dict(address),
-            "energySetup": energy_setup_body(row, setup_id),
+            "energySetup": energy_setup_body(row, stored),
         }
         path = f"{API_PREFIX}/Location" + self._invitation_suffix(False)
         _LOGGER.debug("myenergi tariff PUT %s body %s", path, redact(body))

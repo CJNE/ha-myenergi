@@ -1,0 +1,53 @@
+{
+  "status": true,
+  "message": "",
+  "field": "",
+  "content": [
+    {
+      "address": {
+        "id": 11,
+        "siteName": "Home",
+        "addressLine1": "1 Test Street",
+        "addressLine2": "",
+        "city": "Test City",
+        "region": "",
+        "postalCode": "AB1 2CD",
+        "country": "Netherlands",
+        "countryCode": "NL",
+        "isContactAddress": false,
+        "isEWEligible": false,
+        "isGuestAddress": false,
+        "currency": "EUR",
+        "currencySubunit": "ct",
+        "shouldValidateAddress": false
+      },
+      "energySetup": {
+        "id": "es-1",
+        "energyProvider": "British Gas",
+        "energyTariff": "Standard Variable",
+        "isEconomy": false,
+        "isEV": false,
+        "isFlexible": true,
+        "isGreen": false,
+        "isActive": true,
+        "isEntsoe": true,
+        "tariffExpirationDate": "",
+        "solarPanels": true,
+        "windTurbine": false,
+        "hydroelectric": false,
+        "otherGeneration": "",
+        "airSourceHeatPump": false,
+        "groundSourceHeatPump": true,
+        "electricStorageHeating": false,
+        "hasBattery": false,
+        "otherElectricHeating": "",
+        "energyProviderId": "guid-std",
+        "tariffFriendlyName": "Standard Variable",
+        "isEconomyApi": false
+      },
+      "isGuestLocation": false,
+      "ownerEmail": "owner@example.com",
+      "unclaimedDevices": 0
+    }
+  ]
+}
