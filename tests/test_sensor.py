@@ -42,6 +42,7 @@ from homeassistant.util import dt as dt_util
 from pymyenergi.exceptions import MyenergiException
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.myenergi.const import DOMAIN
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
 from . import REMOVED
@@ -713,3 +714,34 @@ async def test_import_price_drops_known_prices_when_the_tariff_changes(
 
     assert tariff_state(hass, "energy_tariff").state == "Intelligent Octopus Go"
     assert tariff_state(hass, "import_price").state == "unknown"
+
+
+async def test_unused_ct1_to_ct3_get_no_sensor(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    init_integration: ConfigEntry,
+) -> None:
+    """A new install gets no sensor for clamps 1 to 3 that are set to "None".
+
+    In eddi2_harvi2_zappi2 Eddi 1 only uses clamp 1.
+    """
+    ids = unique_ids(hass, init_integration)
+    assert "77889900ab-10000001-ct1.power" in ids
+    assert "77889900ab-10000001-ct2.power" not in ids
+    assert "77889900ab-10000001-ct3.power" not in ids
+    assert logged_problems(caplog) == []
+
+
+async def test_existing_sensor_of_an_unused_clamp_stays(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """An install that already has a sensor for an unused clamp keeps it working."""
+    unique_id = "77889900ab-10000001-ct2.power"
+    er.async_get(hass).async_get_or_create(
+        "sensor", DOMAIN, unique_id, config_entry=mock_config_entry
+    )
+
+    await set_up(hass, mock_config_entry, load_diagnostics("eddi2_harvi2_zappi2"))
+
+    entity_id = get_entity_id(hass, "sensor", unique_id)
+    assert hass.states.get(entity_id).state != STATE_UNAVAILABLE

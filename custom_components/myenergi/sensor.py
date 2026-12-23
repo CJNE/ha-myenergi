@@ -20,6 +20,7 @@ from homeassistant.const import UnitOfFrequency
 from homeassistant.const import UnitOfPower
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from pymyenergi import CT_BATTERY
@@ -55,6 +56,8 @@ class MyenergiSensorDescription(SensorEntityDescription):
     value_fn: Callable[[Any], Any] | None = None
     # Whether to create the sensor at all
     exists_fn: Callable[[Any], bool] = lambda _: True
+    # Keep a sensor an older version created, even if exists_fn now says no
+    keep_existing: bool = False
     # For names that include a clamp or probe name from the device
     name_fn: Callable[[Any], str] | None = None
 
@@ -93,11 +96,12 @@ def _clamp(number: int, **kwargs) -> MyenergiSensorDescription:
     )
 
 
-def _optional_clamp(number: int) -> MyenergiSensorDescription:
+def _optional_clamp(number: int, **kwargs) -> MyenergiSensorDescription:
     """A clamp that only gets a sensor when it is set up."""
     return _clamp(
         number,
         exists_fn=lambda device: getattr(device, f"ct{number}").name != "None",
+        **kwargs,
     )
 
 
@@ -258,8 +262,9 @@ COMMON_SENSORS = (
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:numeric",
     ),
-    _clamp(1),
-    _clamp(2),
+    # Older versions also created sensors for unused clamps 1 to 3
+    _optional_clamp(1, keep_existing=True),
+    _optional_clamp(2, keep_existing=True),
 )
 
 ZAPPI_EDDI_SENSORS = (
@@ -354,8 +359,11 @@ LIBBI_SENSORS = (
 )
 
 
-def _device_sensors(device) -> list[MyenergiSensorDescription]:
-    """Return the sensors of one device."""
+def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescription]:
+    """Return the sensors of one device.
+
+    existing_keys are the sensors Home Assistant already has for this device.
+    """
     # Harvi clamp totals are its main readings, so they are not diagnostic
     category = None if device.kind == HARVI else EntityCategory.DIAGNOSTIC
     descriptions = [
@@ -366,7 +374,7 @@ def _device_sensors(device) -> list[MyenergiSensorDescription]:
         descriptions += ZAPPI_EDDI_SENSORS
         descriptions += [_ct_group_energy(key) for key in device.ct_keys]
     if device.kind in (ZAPPI, EDDI, HARVI):
-        descriptions.append(_clamp(3))
+        descriptions.append(_optional_clamp(3, keep_existing=True))
     if device.kind == ZAPPI:
         descriptions += ZAPPI_SENSORS
     elif device.kind == EDDI:
@@ -374,7 +382,10 @@ def _device_sensors(device) -> list[MyenergiSensorDescription]:
     elif device.kind == LIBBI:
         descriptions += LIBBI_SENSORS
     return [
-        description for description in descriptions if description.exists_fn(device)
+        description
+        for description in descriptions
+        if description.exists_fn(device)
+        or (description.keep_existing and description.key in existing_keys)
     ]
 
 
@@ -388,11 +399,24 @@ async def async_setup_entry(hass, entry, async_add_devices):
         for description in HUB_SENSORS
         if description.exists_fn(coordinator.client)
     ]
-    sensors += [
-        MyenergiSensor(coordinator, device, entry, description)
-        for device in all_devices
-        for description in _device_sensors(device)
-    ]
+    registry = er.async_get(hass)
+    registered = {
+        registry_entry.unique_id
+        for registry_entry in er.async_entries_for_config_entry(
+            registry, entry.entry_id
+        )
+    }
+    for device in all_devices:
+        prefix = f"{entry.entry_id}-{device.serial_number}-"
+        existing_keys = {
+            unique_id.removeprefix(prefix)
+            for unique_id in registered
+            if unique_id.startswith(prefix)
+        }
+        sensors += [
+            MyenergiSensor(coordinator, device, entry, description)
+            for description in _device_sensors(device, existing_keys)
+        ]
     # Account tariff sensors, present only when the app login is configured.
     tariff_coordinator = getattr(coordinator, "tariff", None)
     if tariff_coordinator is not None:
