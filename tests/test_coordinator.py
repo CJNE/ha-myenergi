@@ -41,6 +41,7 @@ from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
+from . import create_mock_myenergi_config_entry
 from . import get_entity_id
 from . import load_diagnostics
 from . import logged_problems
