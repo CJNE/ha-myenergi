@@ -396,8 +396,33 @@ async def test_old_entry_gets_the_hub_serial_as_unique_id(
     await hass.async_block_till_done()
 
     assert entry.unique_id == expected
-    assert entry.minor_version == 2
+    assert entry.minor_version == 3
     assert entry.data == MOCK_CONFIG
+
+
+@pytest.mark.parametrize("stored_in", ["options", "data"])
+@pytest.mark.parametrize(
+    ("stored", "expected"), [(1, 10), (9, 10), (10, 10), (120, 120)]
+)
+async def test_short_update_interval_is_raised_to_the_minimum(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    stored_in: str,
+    stored: int,
+    expected: int,
+) -> None:
+    """A stored interval under 10 seconds becomes 10; longer ones are kept."""
+    settings = {"options": {}, "data": dict(MOCK_CONFIG)}
+    settings[stored_in][CONF_SCAN_INTERVAL] = stored
+    entry = MockConfigEntry(domain=DOMAIN, minor_version=2, **settings)
+    entry.add_to_hass(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.minor_version == 3
+    assert getattr(entry, stored_in)[CONF_SCAN_INTERVAL] == expected
+    assert entry.runtime_data.update_interval == timedelta(seconds=expected)
 
 
 @pytest.mark.parametrize(

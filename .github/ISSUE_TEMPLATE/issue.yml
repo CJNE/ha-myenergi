@@ -56,6 +56,17 @@ body:
         Shown under **Settings** > **Devices & services** > **myenergi**, and under **Settings** > **About**.
       placeholder: myenergi 0.2.1, Home Assistant 2026.12.2
 
+  - type: upload
+    id: diagnostics
+    attributes:
+      label: Diagnostics file (for a problem)
+      description: >-
+        Open **Settings** > **Devices & services** > **myenergi**, then the three-dot menu of the entry
+        and **Download diagnostics**. Serial numbers are replaced. Check the file before you attach it,
+        as this issue is public.
+    validations:
+      accept: ".json"
+
   - type: textarea
     id: logs
     attributes:
