@@ -28,7 +28,7 @@ async def test_friendly_name_is_device_name_plus_entity_name(
     hub_state = hass.states.get(get_entity_id(hass, *TEST_HUB_SENSOR_POWER_GRID))
 
     assert zappi_state.attributes[ATTR_FRIENDLY_NAME] == "Test Zappi 1 Charge Mode"
-    assert hub_state.attributes[ATTR_FRIENDLY_NAME] == "Test Site Power grid"
+    assert hub_state.attributes[ATTR_FRIENDLY_NAME] == "Test Site Grid power"
 
 
 @pytest.mark.usefixtures("init_integration")
@@ -92,3 +92,43 @@ async def test_tariff_sensor_names(
         "energy_tariff": "Test Site Energy tariff",
         "import_price": "Test Site Import price",
     }
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_libbi_sensor_name_is_written_out(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """The Libbi battery level is "State of charge", without an abbreviation."""
+    entry = er.async_get(hass).async_get(
+        get_entity_id(hass, "sensor", "77889900ab-10000041-state_of_charge")
+    )
+
+    assert entry.original_name == "State of charge"
+
+
+@pytest.mark.parametrize(
+    ("key", "name"),
+    [
+        ("hub-test_username-power_grid", "Grid power"),
+        ("hub-test_username-voltage_grid", "Grid voltage"),
+        ("hub-test_username-frequency_grid", "Grid frequency"),
+        ("hub-test_username-power_import", "Grid import power"),
+        ("hub-test_username-power_export", "Grid export power"),
+        ("hub-test_username-consumption_home", "Home power"),
+        ("hub-test_username-power_generation", "Generation power"),
+        ("hub-test_username-energy_generated", "Solar generation today"),
+        ("10000021-charge_added", "Session energy"),
+        ("10000021-ct_internal_load", "Internal load energy today"),
+        ("10000021-power-ct_internal_load", "Internal load power"),
+        ("10000021-ct1.power", "CT1 internal load power"),
+        ("10000001-ct2.power", "CT2 power"),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_sensor_names(hass: HomeAssistant, key: str, name: str) -> None:
+    """Sensors have plain English names; an unused clamp is not called "None"."""
+    entry = er.async_get(hass).async_get(
+        get_entity_id(hass, "sensor", f"77889900ab-{key}")
+    )
+
+    assert entry.original_name == name
