@@ -429,6 +429,31 @@ async def test_new_key_reloads_the_entry_once(
     assert "update listener" not in caplog.text
 
 
+async def test_reload_is_not_asked_twice_when_unload_is_instant(
+    hass: HomeAssistant,
+    init_integration: ConfigEntry,
+) -> None:
+    """The entry may unload before the login change is done saving: still one reload.
+
+    The update listener starts at once. A fast unload drops the listener before
+    the flow looks for it.
+    """
+    result = await init_integration.start_reauth_flow(hass)
+
+    with (
+        patch("custom_components.myenergi.async_unload_entry", return_value=True),
+        patch(
+            "custom_components.myenergi.async_setup_entry", return_value=True
+        ) as setup,
+    ):
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"], user_input={CONF_PASSWORD: "new_api_key"}
+        )
+        await hass.async_block_till_done()
+
+    assert setup.call_count == 1
+
+
 def _unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
     """Return the unique_id of every entity of the config entry."""
     return [

@@ -250,6 +250,8 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     @callback
     def _update_and_reload(self, entry, data_updates, unique_id=None):
         """Store a changed login, reload the entry once and end the flow."""
+        # Look before saving: the listener starts at once and unloading drops it.
+        reloads_itself = bool(entry.update_listeners)
         changed = self.hass.config_entries.async_update_entry(
             entry,
             unique_id=unique_id or entry.unique_id,
@@ -257,7 +259,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         )
         # A loaded entry reloads itself on a change (async_reload_entry). One that
         # failed to set up, or got the same login again, needs it asked for.
-        if not (changed and entry.update_listeners):
+        if not (changed and reloads_itself):
             self.hass.config_entries.async_schedule_reload(entry.entry_id)
         reason = "reauth_successful"
         if self.source == config_entries.SOURCE_RECONFIGURE:
