@@ -3,7 +3,6 @@
 from homeassistant.components.number import NumberEntity
 from homeassistant.helpers.entity import EntityCategory
 
-from .const import DOMAIN
 from .entity import MyenergiEntity
 from .entity import send_command
 
@@ -21,7 +20,7 @@ PARALLEL_UPDATES = 1
 
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup number platform."""
-    coordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     devices = []
     # Don't cause a refresh when fetching devices
     all_devices = await coordinator.client.get_devices("all", False)

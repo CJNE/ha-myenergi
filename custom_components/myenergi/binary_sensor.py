@@ -6,7 +6,6 @@ from homeassistant.components.binary_sensor import BinarySensorEntity
 from pymyenergi import EDDI
 from pymyenergi import ZAPPI
 
-from .const import DOMAIN
 from .entity import MyenergiEntity
 
 # The coordinator does the reading; nothing to limit.
@@ -15,7 +14,7 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup binary sensor platform."""
-    coordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     sensors = []
     # Don't cause a refresh when fetching sensors
     all_devices = await coordinator.client.get_devices("all", False)
