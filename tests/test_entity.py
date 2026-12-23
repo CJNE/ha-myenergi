@@ -11,6 +11,9 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.myenergi import DOMAIN
 
 from . import get_entity_id
+from . import set_up_with_app_login
+from . import tariff_state
+from .account_api import AccountApi
 
 TEST_ZAPPI_SELECT_CHARGE_MODE = ("select", "77889900ab-10000021-charge_mode")
 TEST_HUB_SENSOR_POWER_GRID = ("sensor", "77889900ab-hub-test_username-power_grid")
@@ -71,3 +74,21 @@ async def test_switch_needs_app_login(
         await hass.services.async_call(
             "switch", "turn_on", {ATTR_ENTITY_ID: entity_id}, blocking=True
         )
+
+
+async def test_tariff_sensor_names(
+    hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
+) -> None:
+    """Tariff sensors are named like the other hub sensors: site name, then what."""
+    await set_up_with_app_login(hass)
+
+    names = {
+        key: tariff_state(hass, key).attributes[ATTR_FRIENDLY_NAME]
+        for key in ("energy_supplier", "energy_tariff", "import_price")
+    }
+
+    assert names == {
+        "energy_supplier": "Test Site Energy supplier",
+        "energy_tariff": "Test Site Energy tariff",
+        "import_price": "Test Site Import price",
+    }
