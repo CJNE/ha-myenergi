@@ -268,6 +268,7 @@ COMMON_SENSORS = (
     _clamp(2),
 )
 
+
 def _detailed_status(zappi) -> str | None:
     """Return the app's status text, or the raw `zsh` when it has no text."""
     status = zappi.app_status
