@@ -30,13 +30,13 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from homeassistant.setup import async_setup_component
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.myenergi import async_remove_config_entry_device
 from custom_components.myenergi import async_setup_entry
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
@@ -167,14 +167,11 @@ async def test_tariff_sensors_move_to_the_account_device(
 
 async def test_account_device_can_be_deleted_once_the_app_login_is_removed(
     hass: HomeAssistant,
-    hass_ws_client,
     mock_myenergi: None,
     account_api: AccountApi,
 ) -> None:
     """Only the leftover account device can be deleted, not a device in use."""
-    assert await async_setup_component(hass, "config", {})
     entry = await set_up_with_app_login(hass)
-    client = await hass_ws_client(hass)
     devices = dr.async_get(hass)
     found = {
         identifier: device
@@ -184,17 +181,9 @@ async def test_account_device_can_be_deleted_once_the_app_login_is_removed(
     account = found[f"{entry.entry_id}-account"]
     hub = found[MOCK_APP_CONFIG[CONF_USERNAME]]
 
-    async def delete(device_id: str) -> bool:
-        await client.send_json_auto_id(
-            {
-                "type": "config/device_registry/remove_config_entry",
-                "config_entry_id": entry.entry_id,
-                "device_id": device_id,
-            }
-        )
-        return (await client.receive_json())["success"]
-
-    assert not await delete(account.id)
+    # Home Assistant asks this before it deletes a device. Its websocket command
+    # is not used here, as it leaves a thread behind on older Home Assistant.
+    assert not await async_remove_config_entry_device(hass, entry, account)
 
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_APP_EMAIL: "", CONF_APP_PASSWORD: ""}
@@ -202,9 +191,8 @@ async def test_account_device_can_be_deleted_once_the_app_login_is_removed(
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert not await delete(hub.id)
-    assert await delete(account.id)
-    assert devices.async_get(account.id) is None
+    assert not await async_remove_config_entry_device(hass, entry, hub)
+    assert await async_remove_config_entry_device(hass, entry, account)
 
 
 async def test_setup_entry_exception(
