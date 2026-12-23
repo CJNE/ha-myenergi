@@ -199,7 +199,7 @@ Solar needs a generation CT clamp. The battery sensors have not been tested with
 
 ### Power sensors (live view)
 
-Power sensors are optional. They show what is happening now and need Home Assistant 2025.12 or newer. On the same **Energy** settings page, edit the entry you added above and pick the sensor:
+Power sensors are optional. They show what is happening now and need Home Assistant 2025.12 or newer. The names below are from the latest release; older ones lay out these dialogs differently. On the same **Energy** settings page, edit the entry you added above and pick the sensor:
 
 | Entry to edit | Field | Sensor (W) |
 | --- | --- | --- |
