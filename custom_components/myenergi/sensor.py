@@ -1,21 +1,25 @@
 """Sensor platform for myenergi."""
 
 import operator
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC
 from datetime import datetime
+from typing import Any
 
 import homeassistant.util.dt as dt_util
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorEntityDescription
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.const import PERCENTAGE
+from homeassistant.const import EntityCategory
 from homeassistant.const import UnitOfElectricPotential
 from homeassistant.const import UnitOfEnergy
 from homeassistant.const import UnitOfFrequency
 from homeassistant.const import UnitOfPower
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import callback
-from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from pymyenergi import CT_BATTERY
@@ -33,713 +37,347 @@ from .tariff import describe_schedules
 from .tariff import minutes_to_text
 from .tariff import tariff_kind
 
-ENTITY_CATEGORY_DIAGNOSTIC = EntityCategory.DIAGNOSTIC
-
-ICON_VOLT = "mdi:lightning-bolt"
-ICON_FREQ = "mdi:sine-wave"
-ICON_POWER = "mdi:flash"
-ICON_HOME_BATTERY = "mdi:home-battery"
-ICON_TEMP = "mdi:thermometer"
-
-
-def create_meta(
-    name,
-    prop_name,
-    device_class=None,
-    unit=None,
-    category=None,
-    icon=None,
-    state_class=None,
-):
-    """Create metadata for entity"""
-    return {
-        "name": name,
-        "prop_name": prop_name,
-        "device_class": device_class,
-        "unit": unit,
-        "category": category,
-        "icon": icon,
-        "state_class": state_class,
-        "attrs": {},
-    }
-
-
-def create_power_meta(name, prop_name, category=None):
-    return {
-        "name": name,
-        "prop_name": prop_name,
-        "device_class": SensorDeviceClass.POWER,
-        "unit": UnitOfPower.WATT,
-        "category": category,
-        "icon": "mdi:flash",
-        "state_class": SensorStateClass.MEASUREMENT,
-        "attrs": {},
-    }
-
-
-def create_energy_meta(name, prop_name, category=None):
-    return {
-        "name": name,
-        "prop_name": prop_name,
-        "device_class": SensorDeviceClass.ENERGY,
-        "unit": UnitOfEnergy.KILO_WATT_HOUR,
-        "category": category,
-        "icon": None,
-        "state_class": SensorStateClass.TOTAL_INCREASING,
-        "attrs": {},
-    }
-
-
 # The coordinator does the reading; nothing to limit.
 PARALLEL_UPDATES = 0
+
+
+@dataclass(frozen=True, kw_only=True)
+class MyenergiSensorDescription(SensorEntityDescription):
+    """Describe a sensor of a device, or of the hub.
+
+    The functions get the pymyenergi device, or the client for hub sensors.
+    """
+
+    # Reads the value; by default the attribute named like the key
+    value_fn: Callable[[Any], Any] | None = None
+    # Whether to create the sensor at all
+    exists_fn: Callable[[Any], bool] = lambda _: True
+    # For names that include a clamp or probe name from the device
+    name_fn: Callable[[Any], str] | None = None
+
+
+def _power(key: str, name: str | None = None, **kwargs) -> MyenergiSensorDescription:
+    """A power sensor in watt."""
+    return MyenergiSensorDescription(
+        key=key,
+        name=name,
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        **{"icon": "mdi:flash", **kwargs},
+    )
+
+
+def _energy(key: str, name: str, **kwargs) -> MyenergiSensorDescription:
+    """An energy counter in kWh."""
+    return MyenergiSensorDescription(
+        key=key,
+        name=name,
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        **kwargs,
+    )
+
+
+def _clamp(number: int, **kwargs) -> MyenergiSensorDescription:
+    """The power of one clamp, named after what the clamp measures."""
+    return _power(
+        f"ct{number}.power",
+        name_fn=lambda device: f"{getattr(device, f'ct{number}').name} CT{number}",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        **kwargs,
+    )
+
+
+def _optional_clamp(number: int) -> MyenergiSensorDescription:
+    """A clamp that only gets a sensor when it is set up."""
+    return _clamp(
+        number,
+        exists_fn=lambda device: getattr(device, f"ct{number}").name != "None",
+    )
+
+
+def _temperature(number: int) -> MyenergiSensorDescription:
+    """An Eddi temperature probe; the cloud sends -1 when there is none."""
+    return MyenergiSensorDescription(
+        key=f"temp_{number}",
+        name_fn=lambda device: f"Temp {getattr(device, f'temp_name_{number}')}",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        suggested_display_precision=0,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:thermometer",
+        exists_fn=lambda device: getattr(device, f"temp_{number}") != -1,
+    )
+
+
+def _boost_amount(key: str, name: str) -> MyenergiSensorDescription:
+    """A boost amount; the cloud sends -1 when none is set."""
+
+    def value(device):
+        amount = getattr(device, key)
+        return None if amount == -1 else amount
+
+    return MyenergiSensorDescription(
+        key=key,
+        name=name,
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        icon="mdi:rocket-launch",
+        value_fn=value,
+    )
+
+
+def _ct_group_power(
+    key: str, category: EntityCategory | None
+) -> MyenergiSensorDescription:
+    """The total power of all clamps of one type."""
+    return _power(
+        f"power-{key}",
+        f"power {key.replace('_', ' ')}",
+        icon=None,
+        entity_category=category,
+        value_fn=lambda device: device.ct_groups.get(key),
+    )
+
+
+def _ct_group_energy(key: str) -> MyenergiSensorDescription:
+    """Today's energy of all clamps of one type."""
+    return _energy(
+        key,
+        f"{key.replace('_', ' ')} today",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda device: device.history_data.get(key),
+    )
+
+
+def _timestamp(device) -> datetime | None:
+    """Return the device date (dat) and time (tim), which are in UTC."""
+    try:
+        return datetime.strptime(
+            f"{device.date} {device.time}", "%d-%m-%Y %H:%M:%S"
+        ).replace(tzinfo=UTC)
+    except ValueError:
+        return None
+
+
+def _grid_power(key: str, name: str, value_fn=None, exists_fn=lambda _: True):
+    """A power sensor of the hub."""
+    return _power(
+        key,
+        name,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=value_fn,
+        exists_fn=exists_fn,
+    )
+
+
+HUB_SENSORS = (
+    MyenergiSensorDescription(
+        key="firmware_version", name="Hub firmware", icon="mdi:numeric"
+    ),
+    MyenergiSensorDescription(
+        key="serial_number", name="Hub serial number", icon="mdi:numeric"
+    ),
+    _grid_power("power_grid", "Power grid"),
+    _grid_power(
+        "power_export",
+        "Power export",
+        value_fn=lambda client: abs(min(0, client.power_grid)),
+    ),
+    _grid_power(
+        "power_import",
+        "Power import",
+        value_fn=lambda client: max(0, client.power_grid),
+    ),
+    MyenergiSensorDescription(
+        key="voltage_grid",
+        name="Voltage grid",
+        device_class=SensorDeviceClass.VOLTAGE,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        suggested_display_precision=1,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:lightning-bolt",
+    ),
+    MyenergiSensorDescription(
+        key="frequency_grid",
+        name="Frequency grid",
+        native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:sine-wave",
+    ),
+    _energy("energy_imported", "Grid import today"),
+    _energy("energy_exported", "Grid export today"),
+    _energy("energy_green", "Green Energy today"),
+    _energy("energy_generated", "Generated today"),
+    _grid_power("power_generation", "Power generation"),
+    _grid_power(
+        "power_charging",
+        "Power charging",
+        exists_fn=lambda client: client.get_power_totals().get(CT_LOAD) is not None,
+    ),
+    _grid_power(
+        "power_battery",
+        "Power battery",
+        exists_fn=lambda client: client.get_power_totals().get(CT_BATTERY) is not None,
+    ),
+    _grid_power("consumption_home", "Home consumption"),
+)
+
+# Every device
+COMMON_SENSORS = (
+    MyenergiSensorDescription(
+        key="device_data_timestamp",
+        name="Last update",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=_timestamp,
+    ),
+    MyenergiSensorDescription(
+        key="firmware_version", name="Firmware", icon="mdi:numeric"
+    ),
+    MyenergiSensorDescription(
+        key="serial_number", name="Serial number", icon="mdi:numeric"
+    ),
+    _clamp(1),
+    _clamp(2),
+)
+
+ZAPPI_EDDI_SENSORS = (
+    _energy(
+        "energy_total", "Energy used today", entity_category=EntityCategory.DIAGNOSTIC
+    ),
+    _energy(
+        "energy_green", "Green energy today", entity_category=EntityCategory.DIAGNOSTIC
+    ),
+)
+
+ZAPPI_SENSORS = (
+    MyenergiSensorDescription(key="num_phases", name="Number of phases"),
+    MyenergiSensorDescription(key="status", name="Status", icon="mdi:ev-station"),
+    MyenergiSensorDescription(
+        key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
+    ),
+    _energy("charge_added", "Charge added session"),
+    MyenergiSensorDescription(
+        key="plug_status", name="Plug status", icon="mdi:ev-plug-type2"
+    ),
+    _boost_amount("smart_boost_amount", "Smart boost amount"),
+    _boost_amount("boost_amount", "Boost amount"),
+    _optional_clamp(4),
+    _optional_clamp(5),
+    _optional_clamp(6),
+)
+
+EDDI_SENSORS = (
+    MyenergiSensorDescription(key="status", name="Status", icon="mdi:shower"),
+    _energy("consumed_session", "Energy consumed session"),
+    MyenergiSensorDescription(
+        key="active_heater", name="Active Heater", icon="mdi:fraction-one-half"
+    ),
+    _temperature(1),
+    _temperature(2),
+)
+
+LIBBI_SENSORS = (
+    MyenergiSensorDescription(
+        key="state_of_charge",
+        name="SoC",
+        device_class=SensorDeviceClass.BATTERY,
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    MyenergiSensorDescription(
+        key="supply_voltage",
+        name="Voltage",
+        device_class=SensorDeviceClass.VOLTAGE,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        suggested_display_precision=1,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:lightning-bolt",
+    ),
+    MyenergiSensorDescription(
+        key="supply_frequency",
+        name="Frequency",
+        native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:sine-wave",
+    ),
+    MyenergiSensorDescription(
+        key="inverter_size",
+        name="Inverter size",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:flash",
+    ),
+    MyenergiSensorDescription(
+        key="battery_size",
+        name="Battery size",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:flash",
+    ),
+    MyenergiSensorDescription(key="status", name="Status", icon="mdi:home-battery"),
+    _energy("grid_import", "Grid import today"),
+    _energy("grid_export", "Grid export today"),
+    _energy("battery_charge", "Battery charge today"),
+    _energy("battery_discharge", "Battery discharge today"),
+    _energy("generated", "Solar generation today"),
+    # A setting, not a measurement or a counter: no state class
+    MyenergiSensorDescription(
+        key="charge_target",
+        name="Charge target",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+    ),
+)
+
+
+def _device_sensors(device) -> list[MyenergiSensorDescription]:
+    """Return the sensors of one device."""
+    # Harvi clamp totals are its main readings, so they are not diagnostic
+    category = None if device.kind == HARVI else EntityCategory.DIAGNOSTIC
+    descriptions = [
+        *COMMON_SENSORS,
+        *(_ct_group_power(key, category) for key in device.ct_keys),
+    ]
+    if device.kind in (ZAPPI, EDDI):
+        descriptions += ZAPPI_EDDI_SENSORS
+        descriptions += [_ct_group_energy(key) for key in device.ct_keys]
+    if device.kind in (ZAPPI, EDDI, HARVI):
+        descriptions.append(_clamp(3))
+    if device.kind == ZAPPI:
+        descriptions += ZAPPI_SENSORS
+    elif device.kind == EDDI:
+        descriptions += EDDI_SENSORS
+    elif device.kind == LIBBI:
+        descriptions += LIBBI_SENSORS
+    return [
+        description for description in descriptions if description.exists_fn(device)
+    ]
 
 
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup sensor platform."""
     coordinator = entry.runtime_data
-    sensors = []
     # Don't cause a refresh when fetching sensors
     all_devices = await coordinator.client.get_devices("all", False)
-    sensors.append(
-        MyenergiHubSensor(
-            coordinator,
-            entry,
-            create_meta("Hub firmware", "firmware_version", icon="mdi:numeric"),
-        )
-    )
-    sensors.append(
-        MyenergiHubSensor(
-            coordinator,
-            entry,
-            create_meta("Hub serial number", "serial_number", icon="mdi:numeric"),
-        )
-    )
-    sensors.append(
-        MyenergiHubSensor(
-            coordinator,
-            entry,
-            create_power_meta(
-                "Power grid",
-                "power_grid",
-                ENTITY_CATEGORY_DIAGNOSTIC,
-            ),
-        )
-    )
-    sensors.append(
-        MyenergiHubSensor(
-            coordinator,
-            entry,
-            create_power_meta(
-                "Power export",
-                "power_export",
-                ENTITY_CATEGORY_DIAGNOSTIC,
-            ),
-        )
-    )
-    sensors.append(
-        MyenergiHubSensor(
-            coordinator,
-            entry,
-            create_power_meta(
-                "Power import",
-                "power_import",
-                ENTITY_CATEGORY_DIAGNOSTIC,
-            ),
-        )
-    )
-    sensors.append(
-        MyenergiHubSensor(
-            coordinator,
-            entry,
-            create_meta(
-                "Voltage grid",
-                "voltage_grid",
-                SensorDeviceClass.VOLTAGE,
-                UnitOfElectricPotential.VOLT,
-                ENTITY_CATEGORY_DIAGNOSTIC,
-                ICON_VOLT,
-                SensorStateClass.MEASUREMENT,
-            ),
-        )
-    )
-    sensors.append(
-        MyenergiHubSensor(
-            coordinator,
-            entry,
-            create_meta(
-                "Frequency grid",
-                "frequency_grid",
-                None,
-                UnitOfFrequency.HERTZ,
-                ENTITY_CATEGORY_DIAGNOSTIC,
-                ICON_FREQ,
-                SensorStateClass.MEASUREMENT,
-            ),
-        )
-    )
-    sensors.append(
-        MyenergiHubSensor(
-            coordinator,
-            entry,
-            create_energy_meta(
-                "Grid import today",
-                "energy_imported",
-            ),
-        )
-    )
-    sensors.append(
-        MyenergiHubSensor(
-            coordinator,
-            entry,
-            create_energy_meta(
-                "Grid export today",
-                "energy_exported",
-            ),
-        )
-    )
-    sensors.append(
-        MyenergiHubSensor(
-            coordinator,
-            entry,
-            create_energy_meta(
-                "Green Energy today",
-                "energy_green",
-            ),
-        )
-    )
-    sensors.append(
-        MyenergiHubSensor(
-            coordinator,
-            entry,
-            create_energy_meta(
-                "Generated today",
-                "energy_generated",
-            ),
-        )
-    )
-    sensors.append(
-        MyenergiHubSensor(
-            coordinator,
-            entry,
-            create_power_meta(
-                "Power generation",
-                "power_generation",
-                ENTITY_CATEGORY_DIAGNOSTIC,
-            ),
-        )
-    )
-    totals = coordinator.client.get_power_totals()
-    if totals.get(CT_LOAD, None) is not None:
-        sensors.append(
-            MyenergiHubSensor(
-                coordinator,
-                entry,
-                create_power_meta(
-                    "Power charging",
-                    "power_charging",
-                    ENTITY_CATEGORY_DIAGNOSTIC,
-                ),
-            )
-        )
-    if totals.get(CT_BATTERY, None) is not None:
-        sensors.append(
-            MyenergiHubSensor(
-                coordinator,
-                entry,
-                create_power_meta(
-                    "Power battery",
-                    "power_battery",
-                    ENTITY_CATEGORY_DIAGNOSTIC,
-                ),
-            )
-        )
-    sensors.append(
-        MyenergiHubSensor(
-            coordinator,
-            entry,
-            create_power_meta(
-                "Home consumption",
-                "consumption_home",
-                ENTITY_CATEGORY_DIAGNOSTIC,
-            ),
-        )
-    )
-    for device in all_devices:
-        # Sensors available in all devices
-
-        sensors.append(
-            MyenergiDeviceDataTimestampSensor(
-                coordinator,
-                device,
-                entry,
-            )
-        )
-        sensors.append(
-            MyenergiSensor(
-                coordinator,
-                device,
-                entry,
-                create_meta("Firmware", "firmware_version", icon="mdi:numeric"),
-            )
-        )
-        sensors.append(
-            MyenergiSensor(
-                coordinator,
-                device,
-                entry,
-                create_meta("Serial number", "serial_number", icon="mdi:numeric"),
-            )
-        )
-        sensors.append(
-            MyenergiSensor(
-                coordinator,
-                device,
-                entry,
-                create_power_meta(
-                    f"{device.ct1.name} CT1",
-                    "ct1.power",
-                    ENTITY_CATEGORY_DIAGNOSTIC,
-                ),
-            )
-        )
-        sensors.append(
-            MyenergiSensor(
-                coordinator,
-                device,
-                entry,
-                create_power_meta(
-                    f"{device.ct2.name} CT2",
-                    "ct2.power",
-                    ENTITY_CATEGORY_DIAGNOSTIC,
-                ),
-            )
-        )
-        for key in device.ct_keys:
-            if device.kind == HARVI:
-                sensors.append(
-                    MyenergiCTPowerSensor(coordinator, device, entry, key, None)
-                )
-            else:
-                sensors.append(
-                    MyenergiCTPowerSensor(
-                        coordinator, device, entry, key, ENTITY_CATEGORY_DIAGNOSTIC
-                    )
-                )
-
-        # Sensors common to Zapi and Eddi
-        if device.kind in [ZAPPI, EDDI]:
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_energy_meta(
-                        "Energy used today", "energy_total", ENTITY_CATEGORY_DIAGNOSTIC
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_energy_meta(
-                        "Green energy today", "energy_green", ENTITY_CATEGORY_DIAGNOSTIC
-                    ),
-                )
-            )
-            for key in device.ct_keys:
-                sensors.append(MyenergiCTEnergySensor(coordinator, device, entry, key))
-        # Zappi and harvi
-        if device.kind in [ZAPPI, EDDI, HARVI]:
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_power_meta(
-                        f"{device.ct3.name} CT3",
-                        "ct3.power",
-                        ENTITY_CATEGORY_DIAGNOSTIC,
-                    ),
-                )
-            )
-        # Zappi only sensors
-        if device.kind == ZAPPI:
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta("Number of phases", "num_phases"),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta("Status", "status", None, None, None, "mdi:ev-station"),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta("PWM", "pwm", unit=PERCENTAGE),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_energy_meta("Charge added session", "charge_added"),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Plug status",
-                        "plug_status",
-                        None,
-                        None,
-                        None,
-                        "mdi:ev-plug-type2",
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Smart boost amount",
-                        "smart_boost_amount",
-                        SensorDeviceClass.ENERGY,
-                        UnitOfEnergy.KILO_WATT_HOUR,
-                        None,
-                        "mdi:rocket-launch",
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Boost amount",
-                        "boost_amount",
-                        SensorDeviceClass.ENERGY,
-                        UnitOfEnergy.KILO_WATT_HOUR,
-                        None,
-                        "mdi:rocket-launch",
-                    ),
-                )
-            )
-
-            if device.ct4.name != "None":
-                sensors.append(
-                    MyenergiSensor(
-                        coordinator,
-                        device,
-                        entry,
-                        create_power_meta(
-                            f"{device.ct4.name} CT4",
-                            "ct4.power",
-                            ENTITY_CATEGORY_DIAGNOSTIC,
-                        ),
-                    )
-                )
-            if device.ct5.name != "None":
-                sensors.append(
-                    MyenergiSensor(
-                        coordinator,
-                        device,
-                        entry,
-                        create_power_meta(
-                            f"{device.ct5.name} CT5",
-                            "ct5.power",
-                            ENTITY_CATEGORY_DIAGNOSTIC,
-                        ),
-                    )
-                )
-            if device.ct6.name != "None":
-                sensors.append(
-                    MyenergiSensor(
-                        coordinator,
-                        device,
-                        entry,
-                        create_power_meta(
-                            f"{device.ct6.name} CT6",
-                            "ct6.power",
-                            ENTITY_CATEGORY_DIAGNOSTIC,
-                        ),
-                    )
-                )
-        elif device.kind == EDDI:
-            # Eddi specific sensors
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta("Status", "status", None, None, None, "mdi:shower"),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_energy_meta("Energy consumed session", "consumed_session"),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Active Heater",
-                        "active_heater",
-                        None,
-                        None,
-                        None,
-                        "mdi:fraction-one-half",
-                    ),
-                )
-            )
-            if device.temp_1 != -1:
-                sensors.append(
-                    MyenergiSensor(
-                        coordinator,
-                        device,
-                        entry,
-                        create_meta(
-                            f"Temp {device.temp_name_1}",
-                            "temp_1",
-                            SensorDeviceClass.TEMPERATURE,
-                            UnitOfTemperature.CELSIUS,
-                            ENTITY_CATEGORY_DIAGNOSTIC,
-                            ICON_TEMP,
-                            SensorStateClass.MEASUREMENT,
-                        ),
-                    )
-                )
-            if device.temp_2 != -1:
-                sensors.append(
-                    MyenergiSensor(
-                        coordinator,
-                        device,
-                        entry,
-                        create_meta(
-                            f"Temp {device.temp_name_2}",
-                            "temp_2",
-                            SensorDeviceClass.TEMPERATURE,
-                            UnitOfTemperature.CELSIUS,
-                            ENTITY_CATEGORY_DIAGNOSTIC,
-                            ICON_TEMP,
-                            SensorStateClass.MEASUREMENT,
-                        ),
-                    )
-                )
-        elif device.kind == LIBBI:
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "SoC",
-                        "state_of_charge",
-                        SensorDeviceClass.BATTERY,
-                        PERCENTAGE,
-                        None,
-                        None,
-                        SensorStateClass.MEASUREMENT,
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Voltage",
-                        "supply_voltage",
-                        SensorDeviceClass.VOLTAGE,
-                        UnitOfElectricPotential.VOLT,
-                        ENTITY_CATEGORY_DIAGNOSTIC,
-                        ICON_VOLT,
-                        SensorStateClass.MEASUREMENT,
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Frequency",
-                        "supply_frequency",
-                        None,
-                        UnitOfFrequency.HERTZ,
-                        ENTITY_CATEGORY_DIAGNOSTIC,
-                        ICON_FREQ,
-                        SensorStateClass.MEASUREMENT,
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Inverter size",
-                        "inverter_size",
-                        None,
-                        UnitOfEnergy.KILO_WATT_HOUR,
-                        ENTITY_CATEGORY_DIAGNOSTIC,
-                        ICON_POWER,
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Battery size",
-                        "battery_size",
-                        None,
-                        UnitOfEnergy.KILO_WATT_HOUR,
-                        ENTITY_CATEGORY_DIAGNOSTIC,
-                        ICON_POWER,
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Status",
-                        "status",
-                        None,
-                        None,
-                        None,
-                        ICON_HOME_BATTERY,
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Grid import today",
-                        "grid_import",
-                        SensorDeviceClass.ENERGY,
-                        UnitOfEnergy.KILO_WATT_HOUR,
-                        None,
-                        None,
-                        SensorStateClass.TOTAL_INCREASING,
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Grid export today",
-                        "grid_export",
-                        SensorDeviceClass.ENERGY,
-                        UnitOfEnergy.KILO_WATT_HOUR,
-                        None,
-                        None,
-                        SensorStateClass.TOTAL_INCREASING,
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Battery charge today",
-                        "battery_charge",
-                        SensorDeviceClass.ENERGY,
-                        UnitOfEnergy.KILO_WATT_HOUR,
-                        None,
-                        None,
-                        SensorStateClass.TOTAL_INCREASING,
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Battery discharge today",
-                        "battery_discharge",
-                        SensorDeviceClass.ENERGY,
-                        UnitOfEnergy.KILO_WATT_HOUR,
-                        None,
-                        None,
-                        SensorStateClass.TOTAL_INCREASING,
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Solar generation today",
-                        "generated",
-                        SensorDeviceClass.ENERGY,
-                        UnitOfEnergy.KILO_WATT_HOUR,
-                        None,
-                        None,
-                        SensorStateClass.TOTAL_INCREASING,
-                    ),
-                )
-            )
-            sensors.append(
-                MyenergiSensor(
-                    coordinator,
-                    device,
-                    entry,
-                    create_meta(
-                        "Charge target",
-                        "charge_target",
-                        SensorDeviceClass.ENERGY,
-                        UnitOfEnergy.KILO_WATT_HOUR,
-                        None,
-                        None,
-                        None,
-                    ),
-                )
-            )
+    sensors = [
+        MyenergiHubSensor(coordinator, entry, description)
+        for description in HUB_SENSORS
+        if description.exists_fn(coordinator.client)
+    ]
+    sensors += [
+        MyenergiSensor(coordinator, device, entry, description)
+        for device in all_devices
+        for description in _device_sensors(device)
+    ]
     # Account tariff sensors, present only when the app login is configured.
     tariff_coordinator = getattr(coordinator, "tariff", None)
     if tariff_coordinator is not None:
@@ -901,245 +539,50 @@ class ImportPriceSensor(MyenergiTariffSensor):
 
 
 class MyenergiHubSensor(MyenergiHub, SensorEntity):
-    """myenergi Sensor class."""
+    """A sensor of the hub: a total for the whole site."""
 
-    def __init__(self, coordinator, config_entry, meta):
-        super().__init__(coordinator, config_entry, meta)
+    entity_description: MyenergiSensorDescription
 
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return f"{self.config_entry.entry_id}-hub-{self.coordinator.client.serial_number}-{self.meta['prop_name']}"
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return self.meta["name"]
-
-    @property
-    def state(self):
-        """Return the state of the sensor."""
-        prop_name = self.meta["prop_name"]
-        if prop_name == "power_export":
-            power = self.coordinator.client.power_grid
-            return abs(min(0, power))
-        elif prop_name == "power_import":
-            power = self.coordinator.client.power_grid
-            return max(0, power)
-        return operator.attrgetter(prop_name)(self.coordinator.client)
-
-    @property
-    def unit_of_measurement(self):
-        return self.meta["unit"]
-
-    @property
-    def icon(self):
-        """Return the icon of the sensor."""
-        return self.meta["icon"]
-
-    @property
-    def device_class(self):
-        """Return de device class of the sensor."""
-        return self.meta["device_class"]
-
-    @property
-    def state_class(self):
-        """Return de device class of the sensor."""
-        return self.meta.get("state_class", None)
-
-
-class MyenergiSensor(MyenergiEntity, SensorEntity):
-    """myenergi Sensor class."""
-
-    def __init__(self, coordinator, device, config_entry, meta):
-        super().__init__(coordinator, device, config_entry, meta)
-
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return f"{self.config_entry.entry_id}-{self.device.serial_number}-{self.meta['prop_name']}"
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return self.meta["name"]
-
-    @property
-    def state(self):
-        """Return the state of the sensor, or None (unknown) when it is missing."""
-        value = operator.attrgetter(self.meta["prop_name"])(self.device)
-        # The cloud sends -1 when no boost amount is set.
-        if (
-            self.meta["prop_name"] in ("smart_boost_amount", "boost_amount")
-            and value == -1
-        ):
-            return None
-        return value
-
-    @property
-    def unit_of_measurement(self):
-        return self.meta["unit"]
-
-    @property
-    def icon(self):
-        """Return the icon of the sensor."""
-        return self.meta["icon"]
-
-    @property
-    def device_class(self):
-        """Return de device class of the sensor."""
-        return self.meta["device_class"]
-
-    @property
-    def state_class(self):
-        """Return de device class of the sensor."""
-        return self.meta.get("state_class", None)
-
-
-class MyenergiDeviceDataTimestampSensor(MyenergiEntity, SensorEntity):
-    """When the myenergi cloud last got a status from the device.
-
-    The cloud keeps sending the last status when a device stops reporting, so
-    this timestamp stops moving. Users can alert on that (#805).
-    """
-
-    _attr_device_class = SensorDeviceClass.TIMESTAMP
-
-    def __init__(self, coordinator, device, config_entry):
-        super().__init__(
-            coordinator,
-            device,
-            config_entry,
-            create_meta(
-                "Last update",
-                "device_data_timestamp",
-                category=ENTITY_CATEGORY_DIAGNOSTIC,
-            ),
-        )
-
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return f"{self.config_entry.entry_id}-{self.device.serial_number}-{self.meta['prop_name']}"
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return self.meta["name"]
+    def __init__(
+        self, coordinator, config_entry, description: MyenergiSensorDescription
+    ):
+        super().__init__(coordinator, config_entry)
+        self.entity_description = description
+        self._attr_unique_id = f"{config_entry.entry_id}-hub-{coordinator.client.serial_number}-{description.key}"
 
     @property
     def native_value(self):
-        """Return the device date (dat) and time (tim), which are in UTC."""
-        try:
-            return datetime.strptime(
-                f"{self.device.date} {self.device.time}", "%d-%m-%Y %H:%M:%S"
-            ).replace(tzinfo=UTC)
-        except ValueError:
-            return None
+        """Return the value of the sensor."""
+        value_fn = self.entity_description.value_fn or operator.attrgetter(
+            self.entity_description.key
+        )
+        return value_fn(self.coordinator.client)
 
 
-class MyenergiCTEnergySensor(MyenergiEntity, SensorEntity):
-    """myenergi CT Energy sensor class"""
+class MyenergiSensor(MyenergiEntity, SensorEntity):
+    """A sensor of one device."""
 
-    def __init__(self, coordinator, device, config_entry, key):
-        meta = {
-            "name": f"{key.replace('_', ' ')} today",
-            "prop_name": key,
-            "device_class": SensorDeviceClass.ENERGY,
-            "unit": UnitOfEnergy.KILO_WATT_HOUR,
-            "category": ENTITY_CATEGORY_DIAGNOSTIC,
-            "state_class": SensorStateClass.TOTAL_INCREASING,
-            "icon": None,
-            "attrs": {},
-        }
-        self.key = key
-        super().__init__(coordinator, device, config_entry, meta)
+    entity_description: MyenergiSensorDescription
 
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return f"{self.config_entry.entry_id}-{self.device.serial_number}-{self.meta['prop_name']}"
+    def __init__(
+        self,
+        coordinator,
+        device,
+        config_entry,
+        description: MyenergiSensorDescription,
+    ):
+        super().__init__(coordinator, device, config_entry)
+        self.entity_description = description
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}-{device.serial_number}-{description.key}"
+        )
+        if description.name_fn:
+            self._attr_name = description.name_fn(device)
 
     @property
-    def name(self):
-        """Return the name of the sensor."""
-        return self.meta["name"]
-
-    @property
-    def state(self):
-        """Return the state of the sensor."""
-        value = self.device.history_data.get(self.key, None)
-        if value is None:
-            return None
-        return value
-
-    @property
-    def unit_of_measurement(self):
-        return self.meta["unit"]
-
-    @property
-    def icon(self):
-        """Return the icon of the sensor."""
-        return self.meta["icon"]
-
-    @property
-    def device_class(self):
-        """Return de device class of the sensor."""
-        return self.meta["device_class"]
-
-    @property
-    def state_class(self):
-        """Return de device class of the sensor."""
-        return self.meta.get("state_class", None)
-
-
-class MyenergiCTPowerSensor(MyenergiEntity, SensorEntity):
-    """myenergi CT power sensor class"""
-
-    def __init__(self, coordinator, device, config_entry, key, category):
-        meta = {
-            "name": f"power {key.replace('_', ' ')}",
-            "prop_name": f"power-{key}",
-            "device_class": SensorDeviceClass.POWER,
-            "state_class": SensorStateClass.MEASUREMENT,
-            "category": category,
-            "unit": UnitOfPower.WATT,
-            "icon": None,
-            "attrs": {},
-        }
-        self.key = key
-        super().__init__(coordinator, device, config_entry, meta)
-
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return f"{self.config_entry.entry_id}-{self.device.serial_number}-{self.meta['prop_name']}"
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return self.meta["name"]
-
-    @property
-    def state(self):
-        """Return the state of the sensor."""
-        return self.device.ct_groups.get(self.key, None)
-
-    @property
-    def unit_of_measurement(self):
-        return self.meta["unit"]
-
-    @property
-    def icon(self):
-        """Return the icon of the sensor."""
-        return self.meta["icon"]
-
-    @property
-    def device_class(self):
-        """Return de device class of the sensor."""
-        return self.meta["device_class"]
-
-    @property
-    def state_class(self):
-        """Return de device class of the sensor."""
-        return self.meta.get("state_class", None)
+    def native_value(self):
+        """Return the value of the sensor, or None (unknown) when it is missing."""
+        value_fn = self.entity_description.value_fn or operator.attrgetter(
+            self.entity_description.key
+        )
+        return value_fn(self.device)

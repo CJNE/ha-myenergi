@@ -437,3 +437,18 @@ async def test_libbi_charge_target_has_no_state_class(hass: HomeAssistant) -> No
     state = hass.states.get(entity_id)
     assert state.state == "12.88"
     assert "state_class" not in state.attributes
+
+
+@pytest.mark.usefixtures("libbi_charge_target")
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_libbi_entities(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: None,
+) -> None:
+    """Every sensor entity of the Libbi site has the expected details and state."""
+    await snapshot_entities(
+        hass, entity_registry, snapshot, mock_config_entry, Platform.SENSOR
+    )
