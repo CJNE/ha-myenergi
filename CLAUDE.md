@@ -4,21 +4,11 @@ Guidance for AI assistants (and humans) working on this repository.
 
 ## What this is
 
-`myenergi` is a Home Assistant custom integration (installed through HACS) for
-myenergi devices: Zappi, Eddi, Harvi and Libbi. It polls the myenergi cloud
-through the [`pymyenergi`](https://github.com/CJNE/pymyenergi) library and
-exposes sensors, selects, numbers, switches, binary sensors and services.
-
-The maintainer relies on AI to write and test changes and does not review code
-line by line. That makes the rules below the safety net. Follow them every time.
-
-## Priorities, in order
-
-1. **Don't break existing installs.** Users' entities, automations and
-   dashboards must keep working after an update.
-2. **Simple, readable code.** Prefer the obvious solution. No clever
-   abstractions, no speculative features, no unrelated refactors.
-3. **Tests prove every change.** A change without a test is not done.
+`myenergi` is a Home Assistant custom integration for myenergi devices: Zappi,
+Eddi, Harvi and Libbi. It is installed through the Home Assistant Marketplace
+(2026.11 or newer) or HACS (older). It polls the myenergi cloud through the
+[`pymyenergi`](https://github.com/CJNE/pymyenergi) library and exposes sensors,
+selects, numbers, switches, binary sensors and services.
 
 ## Layout
 
@@ -179,8 +169,8 @@ unrequested changes, narrating comments and code you can't explain.
 
 ## GitHub workflow
 
-- **CJNE/ha-myenergi** is the real project: users install from it through
-  HACS, and the maintainer merges there. AI tools work on it directly.
+- **CJNE/ha-myenergi** is the real project: users install from it through the
+  Marketplace or HACS, and the maintainer merges there. AI tools work on it directly.
 - Start every branch from the latest `main`
   (`git fetch origin main && git checkout -b <branch> origin/main`), push the
   branch to CJNE/ha-myenergi and open the PR there. Open it as a draft, and
