@@ -272,7 +272,11 @@ ZAPPI_EDDI_SENSORS = (
 )
 
 ZAPPI_SENSORS = (
-    MyenergiSensorDescription(key="num_phases", name="Number of phases"),
+    MyenergiSensorDescription(
+        key="num_phases",
+        name="Number of phases",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
     MyenergiSensorDescription(key="status", name="Status", icon="mdi:ev-station"),
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE

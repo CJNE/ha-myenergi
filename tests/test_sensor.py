@@ -122,10 +122,10 @@ async def test_firmware_and_serial_number_are_diagnostic(
     assert entry.entity_category is EntityCategory.DIAGNOSTIC
 
 
-async def test_number_of_phases_is_a_normal_sensor_without_device_class(
+async def test_number_of_phases_is_a_diagnostic_without_device_class(
     hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
 ) -> None:
-    """Number of phases has no entity category and no device class.
+    """Number of phases is a diagnostic sensor with no device class.
 
     The category was once passed as the device class.
     """
@@ -133,7 +133,7 @@ async def test_number_of_phases_is_a_normal_sensor_without_device_class(
 
     entity_id = get_entity_id(hass, "sensor", f"{ZAPPI_SERIAL}-num_phases")
     entry = er.async_get(hass).async_get(entity_id)
-    assert entry.entity_category is None
+    assert entry.entity_category is EntityCategory.DIAGNOSTIC
     assert entry.original_device_class is None
 
 
