@@ -118,8 +118,12 @@ class EddiOperatingModeSelect(MyenergiEntity, SelectEntity):
     @property
     def current_option(self):
         """Return the state of the sensor."""
-        if self.device.status == "Stopped":
+        status = self.device.status
+        if status == "Stopped":
             return "Stopped"
+        # A status without a name does not say which mode the Eddi is in
+        if status is None or status.startswith("Unkn"):
+            return None
         return "Normal"
 
     async def async_select_option(self, option: str) -> None:

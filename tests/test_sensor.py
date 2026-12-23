@@ -170,9 +170,7 @@ async def test_no_hub_battery_power_without_a_battery_clamp(
 @pytest.mark.parametrize(
     ("sta", "expected"),
     [
-        pytest.param(0, "Unkn0", id="0"),
         pytest.param(1, "Paused", id="1"),
-        pytest.param(2, "Unkn2", id="2"),
         pytest.param(3, "Charging", id="3"),
         pytest.param(4, "Boosting", id="4"),
         pytest.param(5, "Completed", id="5"),
@@ -276,7 +274,6 @@ async def test_zappi_boost_amounts_have_no_state_class(
         pytest.param("C2", "Charging", id="C2"),
         pytest.param("F", "Fault", id="F"),
         pytest.param("U", "", id="U"),
-        pytest.param("X", "", id="unknown-code"),
         pytest.param(None, "", id="None"),
         pytest.param(REMOVED, "", id="missing"),
     ],
@@ -294,9 +291,7 @@ async def test_zappi_plug_status(
 @pytest.mark.parametrize(
     ("sta", "expected"),
     [
-        pytest.param(0, "Unkn0", id="0"),
         pytest.param(1, "Paused", id="1"),
-        pytest.param(2, "Unkn2", id="2"),
         pytest.param(3, "Diverting", id="3"),
         pytest.param(4, "Boosting", id="4"),
         pytest.param(5, "Max temp reached", id="5"),
@@ -312,6 +307,47 @@ async def test_eddi_status(
         hass, caplog, set_device_field, "sensor", EDDI, "status", "sta", sta
     )
     assert state == expected
+
+
+@pytest.mark.parametrize(
+    ("serial", "key", "field", "value", "expected"),
+    [
+        pytest.param(ZAPPI, "status", "sta", 0, "Unknown: 0", id="zappi-sta-0"),
+        pytest.param(ZAPPI, "status", "sta", 2, "Unknown: 2", id="zappi-sta-2"),
+        pytest.param(ZAPPI, "status", "sta", 21, "Unknown: 21", id="zappi-sta-21"),
+        pytest.param(ZAPPI, "plug_status", "pst", "X", "Unknown: X", id="zappi-pst"),
+        pytest.param(
+            ZAPPI,
+            "num_phases",
+            "phaseSetting",
+            "TWO_PHASE",
+            "Unknown: TWO_PHASE",
+            id="zappi-phases",
+        ),
+        pytest.param(EDDI, "status", "sta", 0, "Unknown: 0", id="eddi-sta-0"),
+        pytest.param(EDDI, "status", "sta", 2, "Unknown: 2", id="eddi-sta-2"),
+        pytest.param(EDDI, "status", "sta", 21, "Unknown: 21", id="eddi-sta-21"),
+    ],
+)
+async def test_unknown_code_shows_the_code(
+    hass: HomeAssistant, set_device_field, serial, key, field, value, expected: str
+) -> None:
+    """A code without a name shows as "Unknown: <code>", so it can be reported."""
+    await set_device_field(serial, field, value)
+
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{serial}-{key}")
+    assert hass.states.get(entity_id).state == expected
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_unknown_libbi_status_shows_the_code(
+    hass: HomeAssistant, set_device_field
+) -> None:
+    """The same for the Libbi."""
+    await set_device_field(10000041, "sta", 99)
+
+    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-status")
+    assert hass.states.get(entity_id).state == "Unknown: 99"
 
 
 @pytest.mark.parametrize("site", ["zappi1__ct6_missing"])

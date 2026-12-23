@@ -263,6 +263,25 @@ COMMON_SENSORS = (
 )
 
 
+def _or_unknown(
+    field: str, value_fn: Callable[[Any], str | None]
+) -> Callable[[Any], str | None]:
+    """Show "Unknown: <code>" when pymyenergi has no name for what the device sends.
+
+    pymyenergi then returns nothing, or a placeholder such as "Unkn2". "U" is its
+    own code for an unknown plug status and stays empty.
+    """
+
+    def value(device):
+        name = value_fn(device)
+        code = device.data.get(field)
+        if code not in (None, "U") and (not name or name.startswith("Unkn")):
+            return f"Unknown: {code}"
+        return name
+
+    return value
+
+
 def _zappi_status(zappi) -> str | None:
     """Return the Zappi's status, without "Boosting" where nothing boosts.
 
@@ -291,16 +310,26 @@ ZAPPI_EDDI_SENSORS = (
 )
 
 ZAPPI_SENSORS = (
-    MyenergiSensorDescription(key="num_phases", name="Number of phases"),
     MyenergiSensorDescription(
-        key="status", name="Status", icon="mdi:ev-station", value_fn=_zappi_status
+        key="num_phases",
+        name="Number of phases",
+        value_fn=_or_unknown("phaseSetting", operator.attrgetter("num_phases")),
+    ),
+    MyenergiSensorDescription(
+        key="status",
+        name="Status",
+        icon="mdi:ev-station",
+        value_fn=_or_unknown("sta", _zappi_status),
     ),
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
     ),
     _energy("charge_added", "Charge added session"),
     MyenergiSensorDescription(
-        key="plug_status", name="Plug status", icon="mdi:ev-plug-type2"
+        key="plug_status",
+        name="Plug status",
+        icon="mdi:ev-plug-type2",
+        value_fn=_or_unknown("pst", operator.attrgetter("plug_status")),
     ),
     _boost_amount("smart_boost_amount", "Smart boost amount"),
     _boost_amount("boost_amount", "Boost amount"),
@@ -310,7 +339,12 @@ ZAPPI_SENSORS = (
 )
 
 EDDI_SENSORS = (
-    MyenergiSensorDescription(key="status", name="Status", icon="mdi:shower"),
+    MyenergiSensorDescription(
+        key="status",
+        name="Status",
+        icon="mdi:shower",
+        value_fn=_or_unknown("sta", operator.attrgetter("status")),
+    ),
     _energy("consumed_session", "Energy consumed session"),
     MyenergiSensorDescription(
         key="active_heater", name="Active Heater", icon="mdi:fraction-one-half"
@@ -359,7 +393,12 @@ LIBBI_SENSORS = (
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:flash",
     ),
-    MyenergiSensorDescription(key="status", name="Status", icon="mdi:home-battery"),
+    MyenergiSensorDescription(
+        key="status",
+        name="Status",
+        icon="mdi:home-battery",
+        value_fn=_or_unknown("sta", operator.attrgetter("status")),
+    ),
     _energy("grid_import", "Grid import today"),
     _energy("grid_export", "Grid export today"),
     _energy("battery_charge", "Battery charge today"),
