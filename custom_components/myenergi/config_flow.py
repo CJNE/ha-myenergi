@@ -25,7 +25,6 @@ from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
 
-from . import SCAN_INTERVAL
 from .const import CONF_APP_EMAIL
 from .const import CONF_APP_PASSWORD
 from .const import CONF_PASSWORD
@@ -36,6 +35,7 @@ from .const import DOCS_URL
 from .const import DOMAIN
 from .const import PRICE_UNIT_MAIN
 from .const import PRICE_UNIT_SMALL
+from .coordinator import SCAN_INTERVAL
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 _LOGGER: logging.Logger = logging.getLogger(__package__)

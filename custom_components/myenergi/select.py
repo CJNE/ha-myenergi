@@ -7,7 +7,6 @@ from pymyenergi.eddi import EDDI_MODES
 from pymyenergi.libbi import LIBBI_MODES
 from pymyenergi.zappi import CHARGE_MODES
 
-from .const import DOMAIN
 from .entity import MyenergiEntity
 from .entity import send_command
 
@@ -51,7 +50,7 @@ PARALLEL_UPDATES = 1
 
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup select platform."""
-    coordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     platform = entity_platform.async_get_current_platform()
     devices = []
     # Don't cause a refresh when fetching devices

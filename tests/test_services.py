@@ -27,6 +27,8 @@ from custom_components.myenergi import SERVICE_SET_TARIFF_PRICES
 from custom_components.myenergi.const import DOMAIN
 
 from . import COMMAND_ERRORS
+from . import MOCK_APP_CONFIG
+from . import MockConfigEntry
 from . import assert_command_reaches_device
 from . import assert_failed_command
 from . import get_entity_id
@@ -281,6 +283,22 @@ async def test_tariff_actions_exist_while_an_entry_is_loaded(
 
     assert not hass.services.has_service(DOMAIN, SERVICE_SET_TARIFF_PRICES)
     assert not hass.services.has_service(DOMAIN, SERVICE_SET_ENERGY_TARIFF)
+
+
+async def test_tariff_actions_stay_while_another_entry_is_loaded(
+    hass: HomeAssistant, tariff_entry: ConfigEntry
+) -> None:
+    """Unloading one of two entries leaves the actions for the other."""
+    second = MockConfigEntry(
+        entry_id="second", domain=DOMAIN, data=MOCK_APP_CONFIG, title=""
+    )
+    second.add_to_hass(hass)
+    await hass.config_entries.async_setup(second.entry_id)
+    await hass.async_block_till_done()
+
+    await hass.config_entries.async_unload(tariff_entry.entry_id)
+
+    assert hass.services.has_service(DOMAIN, SERVICE_SET_TARIFF_PRICES)
 
 
 @pytest.mark.usefixtures("init_integration")

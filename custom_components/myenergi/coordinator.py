@@ -1,0 +1,138 @@
+"""Data update coordinators for myenergi."""
+
+import logging
+from datetime import timedelta
+
+import homeassistant.util.dt as dt_util
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.helpers.update_coordinator import UpdateFailed
+from pymyenergi.client import MyenergiClient
+from pymyenergi.exceptions import WrongAppCredentials
+from pymyenergi.exceptions import WrongCredentials
+
+from .const import CONF_SCAN_INTERVAL
+from .const import DOMAIN
+from .tariff import pick_hub
+from .tariff import round_trip_matches
+from .tariff import safe_hub
+
+SCAN_INTERVAL = timedelta(seconds=60)
+# Tariffs change rarely, so this is polled far more slowly than the devices.
+TARIFF_SCAN_INTERVAL = timedelta(minutes=60)
+
+_LOGGER: logging.Logger = logging.getLogger(__package__)
+
+type MyenergiConfigEntry = ConfigEntry[MyenergiDataUpdateCoordinator]
+
+
+class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
+    """Class to manage fetching data from the API."""
+
+    def __init__(self, hass: HomeAssistant, client: MyenergiClient, entry) -> None:
+        """Initialize."""
+        self.client = client
+        # Set during setup when the entry has an app login
+        self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
+
+        scan_interval = timedelta(
+            seconds=entry.options.get(
+                CONF_SCAN_INTERVAL,
+                entry.data.get(CONF_SCAN_INTERVAL, SCAN_INTERVAL.total_seconds()),
+            )
+        )
+
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=DOMAIN,
+            update_interval=scan_interval,
+        )
+
+    async def _async_update_data(self):
+        """Update data via library."""
+        today = dt_util.now()
+        today = today.replace(hour=0, minute=0, second=0, microsecond=0)
+        utc_today = dt_util.as_utc(today)
+        _LOGGER.debug(
+            f"Refresh history local start of day in UTC {utc_today} {utc_today.tzinfo}"
+        )
+        try:
+            await self.hass.async_add_executor_job(
+                self.client._connection.checkAndUpdateToken
+            )
+            await self.client.refresh()
+            await self.client.refresh_history(utc_today, 24, "hour")
+        except Exception as exception:
+            # Name the cause (timeout, HTTP error, auth failure) in the HA log.
+            # pymyenergi raises its exceptions without a message, so fall back
+            # to their HTTP status text or the exception's type name.
+            reason = (
+                str(exception)
+                or getattr(exception, "message", "")
+                or type(exception).__name__
+            )
+            # A refused API key needs the user (reauth). A refused app login is
+            # also a WrongCredentials, but says nothing about the API key.
+            if isinstance(exception, WrongCredentials) and not isinstance(
+                exception, WrongAppCredentials
+            ):
+                raise ConfigEntryAuthFailed(
+                    f"myenergi refused the API key: {reason}"
+                ) from exception
+            raise UpdateFailed(f"myenergi update failed: {reason}") from exception
+
+
+class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
+    """Fetch the account's electricity tariff and half-hourly price schedule.
+
+    Kept separate from the device coordinator: these calls go to the account API
+    host rather than the director, and the data changes rarely.
+    """
+
+    def __init__(self, hass: HomeAssistant, api, connection, hub_serial, entry) -> None:
+        """Initialize."""
+        self.api = api
+        self._connection = connection
+        self._hub_serial = hub_serial
+
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=f"{DOMAIN}_tariff",
+            update_interval=TARIFF_SCAN_INTERVAL,
+        )
+
+    async def _async_update_data(self):
+        """Read the current supplier, tariff and price schedule."""
+        try:
+            # pycognito is blocking, so refresh the token off the event loop.
+            await self.hass.async_add_executor_job(self._connection.checkAndUpdateToken)
+            hubs = await self.api.hubs()
+            hub = pick_hub(hubs, self._hub_serial)
+            if hub is None:
+                raise UpdateFailed("The myenergi account returned no hubs")
+            # Drops hubPassword before the data goes anywhere else.
+            hub = safe_hub(hub)
+            provider = await self.api.current_provider(hub["hubId"]) or {}
+            schedules = await self.api.price_schedules(hub["hubId"])
+            for schedule in schedules:
+                if not round_trip_matches(schedule.get("tariffs") or []):
+                    _LOGGER.warning(
+                        "myenergi tariff: bands for days %s did not survive a "
+                        "band/slot round trip, so this schedule should not be "
+                        "written back until that is understood",
+                        schedule.get("days"),
+                    )
+            return {"hub": hub, "provider": provider, "schedules": schedules}
+        except UpdateFailed:
+            raise
+        except Exception as exception:
+            _LOGGER.debug("myenergi tariff refresh failed: %s", exception)
+            raise UpdateFailed(
+                f"Could not read the myenergi account tariff: {exception}"
+            ) from exception

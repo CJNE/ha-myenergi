@@ -6,7 +6,6 @@ import operator
 from homeassistant.components.switch import SwitchEntity
 from pymyenergi import LIBBI
 
-from .const import DOMAIN
 from .entity import MyenergiEntity
 from .entity import send_command
 
@@ -18,7 +17,7 @@ PARALLEL_UPDATES = 1
 
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup switch platform."""
-    coordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     sensors = []
 
     # Don't cause a refresh when fetching sensors

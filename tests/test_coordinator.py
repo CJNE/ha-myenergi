@@ -33,7 +33,7 @@ from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 
-from custom_components.myenergi import TARIFF_SCAN_INTERVAL
+from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
 from . import create_mock_myenergi_config_entry
 from . import get_entity_id
