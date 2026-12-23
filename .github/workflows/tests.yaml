@@ -3,20 +3,8 @@ name: Tests
 on:
   push:
     branches: [main]
-    paths:
-      - 'custom_components/myenergi/**'
-      - 'tests/**'
-      - 'requirements_*.txt'
-      - 'setup.cfg'
-      - '.github/workflows/tests.yaml'
   pull_request:
     branches: [main]
-    paths:
-      - 'custom_components/myenergi/**'
-      - 'tests/**'
-      - 'requirements_*.txt'
-      - 'setup.cfg'
-      - '.github/workflows/tests.yaml'
   workflow_dispatch:
   schedule:
     - cron: "0 0 * * 0"
