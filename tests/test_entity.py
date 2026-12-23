@@ -107,6 +107,24 @@ async def test_tariff_sensor_names(
 ZAPPI_SERIAL = 10000021
 
 
+class Cloud:
+    """The site the cloud reports, and how often it was asked."""
+
+    def __init__(self, site_data: dict) -> None:
+        self.data = copy.deepcopy(site_data)
+        self.polls = 0
+        self.error: Exception | None = None
+
+    def reply(self) -> dict:
+        self.polls += 1
+        if self.error:
+            raise self.error
+        return copy.deepcopy(self.data)
+
+    def set_zappi(self, field: str, value: int) -> None:
+        find_device(self.data, "zappi", ZAPPI_SERIAL)[field] = value
+
+
 @pytest.fixture
 def cloud(init_integration: ConfigEntry, site_data: dict) -> Iterator[Cloud]:
     """Fake what the cloud reports, apart from what the library remembers.
@@ -124,24 +142,6 @@ def cloud(init_integration: ConfigEntry, site_data: dict) -> Iterator[Cloud]:
         patch("pymyenergi.connection.Connection.get", return_value={}),
     ):
         yield fake
-
-
-class Cloud:
-    """The site the cloud reports, and how often it was asked."""
-
-    def __init__(self, site_data: dict) -> None:
-        self.data = copy.deepcopy(site_data)
-        self.polls = 0
-        self.error: Exception | None = None
-
-    def reply(self) -> dict:
-        self.polls += 1
-        if self.error:
-            raise self.error
-        return copy.deepcopy(self.data)
-
-    def set_zappi(self, field: str, value: int) -> None:
-        find_device(self.data, "zappi", ZAPPI_SERIAL)[field] = value
 
 
 async def _select_charge_mode(hass: HomeAssistant, option: str) -> None:
