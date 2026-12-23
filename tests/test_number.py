@@ -15,6 +15,7 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.const import STATE_UNKNOWN
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from syrupy.assertion import SnapshotAssertion
 
@@ -199,3 +200,19 @@ async def test_libbi_sets_charge_target_in_usable_capacity(
             blocking=True,
         ),
     )
+
+
+@LIBBI_SITE
+@LIBBI_SETUP
+@pytest.mark.parametrize("libbi_charge_target", [12.88], indirect=True)
+async def test_libbi_charge_target_needs_app_login(hass: HomeAssistant) -> None:
+    """Without the app login the target cannot be set, and the user is told."""
+    entity_id = get_entity_id(hass, NUMBER_DOMAIN, LIBBI_CHARGE_TARGET)
+
+    with pytest.raises(ServiceValidationError, match="myenergi app login"):
+        await hass.services.async_call(
+            NUMBER_DOMAIN,
+            SERVICE_SET_VALUE,
+            {ATTR_ENTITY_ID: entity_id, "value": 70},
+            blocking=True,
+        )

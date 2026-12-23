@@ -121,6 +121,18 @@
     },
     "command_failed": {
       "message": "The myenergi cloud refused the command ({reason}). Try again later"
+    },
+    "not_supported": {
+      "message": "This device does not support this action"
+    },
+    "boost_needs_eco": {
+      "message": "The Zappi only boosts in Eco or Eco+ mode. Change the charge mode first"
+    },
+    "needs_app_login": {
+      "message": "This needs the myenergi app login. Add it with Reconfigure"
+    },
+    "unknown_boost_target": {
+      "message": "Unknown boost target {target}. Use Heater 1, Heater 2, Relay 1 or Relay 2"
     }
   }
 }

@@ -2,8 +2,10 @@
 
 import pytest
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.const import ATTR_FRIENDLY_NAME
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.myenergi import DOMAIN
@@ -56,3 +58,16 @@ async def test_existing_entity_id_is_kept(
     assert entity_id == "select.myenergi_test_zappi_1_charge_mode"
     state = hass.states.get(entity_id)
     assert state.attributes[ATTR_FRIENDLY_NAME] == "Test Zappi 1 Charge Mode"
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_switch_needs_app_login(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """Without the app login, charge from grid cannot be set, and the user is told."""
+    entity_id = get_entity_id(hass, "switch", "77889900ab-10000041-charge_from_grid")
+
+    with pytest.raises(ServiceValidationError, match="myenergi app login"):
+        await hass.services.async_call(
+            "switch", "turn_on", {ATTR_ENTITY_ID: entity_id}, blocking=True
+        )
