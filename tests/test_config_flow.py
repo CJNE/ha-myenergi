@@ -9,6 +9,7 @@ from botocore.exceptions import ClientError
 from botocore.exceptions import EndpointConnectionError
 from homeassistant import config_entries
 from homeassistant import data_entry_flow
+from homeassistant.data_entry_flow import InvalidData
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
@@ -294,6 +295,44 @@ async def test_options_flow(hass):
 
     # Verify that the options were updated
     assert entry.options == {CONF_SCAN_INTERVAL: 22, "price_unit": "main"}
+
+
+async def test_options_flow_refuses_interval_under_the_minimum(hass):
+    """An update interval under 10 seconds cannot be saved."""
+    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], user_input={CONF_SCAN_INTERVAL: 9}
+        )
+
+    assert entry.options == {}
+
+
+@pytest.mark.parametrize(
+    ("data_interval", "options", "expected"),
+    [
+        pytest.param(120, {}, 120, id="data"),
+        pytest.param(120, {CONF_SCAN_INTERVAL: 30}, 30, id="options-win"),
+        pytest.param(None, {}, 60, id="default"),
+    ],
+)
+async def test_options_form_shows_the_interval_in_use(
+    hass, data_interval, options, expected
+):
+    """The form is filled in with the interval the integration polls with."""
+    data = dict(MOCK_CONFIG)
+    if data_interval:
+        data[CONF_SCAN_INTERVAL] = data_interval
+    entry = MockConfigEntry(domain=DOMAIN, data=data, options=options, entry_id="test")
+    entry.add_to_hass(hass)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+
+    defaults = result["data_schema"]({})
+    assert defaults[CONF_SCAN_INTERVAL] == expected
 
 
 async def test_options_flow_keeps_app_login(hass):
