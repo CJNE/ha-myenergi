@@ -96,7 +96,7 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup sensor platform."""
-    coordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     sensors = []
     # Don't cause a refresh when fetching sensors
     all_devices = await coordinator.client.get_devices("all", False)
