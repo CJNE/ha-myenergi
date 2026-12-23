@@ -115,7 +115,7 @@ async def _select_charge_mode(hass: HomeAssistant, option: str) -> None:
 async def test_polls_again_after_a_command(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
 ) -> None:
-    """A command is followed by a poll after 5 and after 15 seconds."""
+    """A command is followed by a poll after 5, 10 and 15 seconds."""
     with patch("pymyenergi.connection.Connection.get", return_value={}):
         await _select_charge_mode(hass, "Fast")
 
@@ -123,11 +123,43 @@ async def test_polls_again_after_a_command(
         await next_poll(hass, freezer, timedelta(seconds=4))
         assert refresh.await_count == 1
 
-        await next_poll(hass, freezer, timedelta(seconds=9))
+        await next_poll(hass, freezer, timedelta(seconds=4))
         assert refresh.await_count == 2
 
+        await next_poll(hass, freezer, timedelta(seconds=4))
+        assert refresh.await_count == 3
+
         await next_poll(hass, freezer, timedelta(seconds=20))
+        assert refresh.await_count == 3
+
+
+async def test_new_command_replaces_the_pending_polls(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
+) -> None:
+    """Only the polls of the latest command run, counted from that command."""
+    with (
+        patch("pymyenergi.connection.Connection.get", return_value={}),
+        patch("pymyenergi.client.MyenergiClient.refresh") as refresh,
+    ):
+        await _select_charge_mode(hass, "Fast")
+        await next_poll(hass, freezer, timedelta(seconds=2))  # 3 s
+        await _select_charge_mode(hass, "Eco")
+
+        # 5 s: the first poll of the first command was due now
+        await next_poll(hass, freezer, timedelta(seconds=1))
+        assert refresh.await_count == 0
+
+        await next_poll(hass, freezer, timedelta(seconds=2))  # 8 s
+        assert refresh.await_count == 1
+
+        await next_poll(hass, freezer, timedelta(seconds=4))  # 13 s
         assert refresh.await_count == 2
+
+        await next_poll(hass, freezer, timedelta(seconds=4))  # 18 s
+        assert refresh.await_count == 3
+
+        await next_poll(hass, freezer, timedelta(seconds=20))
+        assert refresh.await_count == 3
 
 
 async def test_no_extra_poll_after_a_failed_command(
