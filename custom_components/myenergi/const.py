@@ -30,7 +30,7 @@ CONF_APP_EMAIL = "app_email"
 CONF_APP_PASSWORD = "app_password"
 CONF_PRICE_UNIT = "price_unit"
 # The unit of the tariff's currency: pence or cents, or pounds, euros, ...
-PRICE_UNIT_SMALL = "small"
+PRICE_UNIT_CENTS = "small"
 PRICE_UNIT_MAIN = "main"
 
 # Defaults
