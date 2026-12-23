@@ -3,20 +3,8 @@ name: Tests
 on:
   push:
     branches: [main]
-    paths:
-      - 'custom_components/myenergi/**'
-      - 'tests/**'
-      - 'requirements_*.txt'
-      - 'setup.cfg'
-      - '.github/workflows/tests.yaml'
   pull_request:
     branches: [main]
-    paths:
-      - 'custom_components/myenergi/**'
-      - 'tests/**'
-      - 'requirements_*.txt'
-      - 'setup.cfg'
-      - '.github/workflows/tests.yaml'
   workflow_dispatch:
   schedule:
     - cron: "0 0 * * 0"
@@ -27,13 +15,10 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    # A job skipped with a matrix reports another check name, so no matrix.
     name: Run tests
-    strategy:
-      fail-fast: false
-      matrix:
-        # Must match the Python version that requirements_test.txt's
-        # pytest-homeassistant pin requires.
-        python-version: ["3.14"]
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     steps:
       - name: Check out code
         uses: actions/checkout@v7.0.1
@@ -43,7 +28,9 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: ${{ matrix.python-version }}
+          # Must match the Python version that requirements_test.txt's
+          # pytest-homeassistant pin requires.
+          python-version: "3.14"
           enable-cache: true
           cache-dependency-glob: |
             requirements_test.txt
@@ -60,7 +47,6 @@ jobs:
           uv run pytest --cov=custom_components.myenergi --cov-report=xml --cov-report=term-missing tests/
 
       - name: Upload coverage report
-        if: matrix.python-version == '3.14'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage-report
@@ -71,6 +57,8 @@ jobs:
     # Runs only the diagnostics scenarios (tests/diagnostics), so a failing
     # snapshot shows up as its own check. The main job runs them as well.
     name: Diagnostics tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     steps:
       - name: Check out code
         uses: actions/checkout@v7.0.1
@@ -101,6 +89,8 @@ jobs:
     # Runs only the HTTP tests (tests/http), so a change in how pymyenergi talks
     # to the cloud shows up as its own check. The main job runs them as well.
     name: HTTP tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     steps:
       - name: Check out code
         uses: actions/checkout@v7.0.1
@@ -131,6 +121,8 @@ jobs:
     # Runs every test that is not an HTTP or diagnostics test, so a failure in
     # the regular tests shows up as its own check. The main job runs them too.
     name: Integration tests
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     steps:
       - name: Check out code
         uses: actions/checkout@v7.0.1
@@ -163,6 +155,8 @@ jobs:
     # pytest-homeassistant-custom-component release for that version here
     # (HA's own pytest-homeassistant package starts at 2026.11).
     name: Run tests (minimum Home Assistant 2024.12.0)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     steps:
       - name: Check out code
         uses: actions/checkout@v7.0.1
@@ -189,3 +183,28 @@ jobs:
         # Coverage is enforced by the main test job.
         run: |
           uv run pytest --no-cov tests/
+
+  changes:
+    # Lets the test jobs skip a pull request that only changes docs. A skipped
+    # job counts as passed for required checks, a skipped workflow does not.
+    # If this job fails or says nothing, the tests run.
+    name: Changed files
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - name: Check whether only docs changed
+        id: files
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # previous_filename catches a code file renamed to a docs name.
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
+            --jq '.[] | .filename, .previous_filename // empty')
+          if [ -n "$files" ] && ! grep -qvE '\.(md|pdf)$|^LICENSE$' <<< "$files"; then
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
