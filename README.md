@@ -83,6 +83,7 @@ It will create HA devices depending on what you have installed:
     - Battery charge today (kWh)
     - Charge target (kWh)
   - Charge from grid switch; turns charging the battery from the grid on and off
+  - Charge Target (%) number; sets the battery charge target as a percentage of battery size (setting it needs app credentials)
   - Service to set charge target (`myenergi.myenergi_libbi_charge_target`): provide `chargetarget` in Wh (not kWh)
 
 Common sensor entities may also include:
