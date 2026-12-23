@@ -135,6 +135,35 @@ async def test_devices(
         assert device == snapshot(name=device.name)
 
 
+async def test_tariff_sensors_move_to_the_account_device(
+    hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
+) -> None:
+    """A tariff sensor from an older version moves and keeps its entity id."""
+    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
+    serial = MOCK_APP_CONFIG[CONF_USERNAME]
+    devices = dr.async_get(hass)
+    hub = devices.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, serial)}
+    )
+    old = er.async_get(hass).async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{entry.entry_id}-{serial}-energy_supplier",
+        config_entry=entry,
+        device_id=hub.id,
+        suggested_object_id="my_old_supplier",
+    )
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.my_old_supplier").state == "British Gas"
+    account = devices.async_get(er.async_get(hass).async_get(old.entity_id).device_id)
+    assert account.identifiers == {(DOMAIN, f"{entry.entry_id}-account")}
+    assert account.name.endswith(" account")
+    assert account.entry_type is dr.DeviceEntryType.SERVICE
+
+
 async def test_setup_entry_exception(
     hass: HomeAssistant, mock_config_entry: ConfigEntry, error_on_get_data: None
 ) -> None:

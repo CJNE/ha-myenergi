@@ -1,4 +1,9 @@
 {
+  "device": {
+    "account": {
+      "name": "{site} account"
+    }
+  },
   "config": {
     "step": {
       "user": {

@@ -191,7 +191,7 @@ integration's configuration, and in its options afterwards) adds the account
 electricity tariff. These need the app login specifically; the serial number and
 API key alone are not enough.
 
-Three extra sensors appear on the hub device:
+Three extra sensors appear on a separate device, named after your site with "account" added:
 
 | Sensor            | Value                                                              |
 | ----------------- | ------------------------------------------------------------------ |
