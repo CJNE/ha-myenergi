@@ -6,7 +6,9 @@ from datetime import timedelta
 import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from pymyenergi.client import MyenergiClient
@@ -20,6 +22,8 @@ from .tariff import round_trip_matches
 from .tariff import safe_hub
 
 SCAN_INTERVAL = timedelta(seconds=60)
+# The cloud takes a moment to report the result of a command
+REFRESH_AFTER_COMMAND = (timedelta(seconds=5), timedelta(seconds=15))
 # Tariffs change rarely, so this is polled far more slowly than the devices.
 TARIFF_SCAN_INTERVAL = timedelta(minutes=60)
 
@@ -36,6 +40,8 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         self.client = client
         # Set during setup when the entry has an app login
         self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
+        self._cancel_command_refreshes: list = []
+        entry.async_on_unload(self._async_cancel_command_refreshes)
 
         scan_interval = timedelta(
             seconds=entry.options.get(
@@ -51,6 +57,24 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             name=DOMAIN,
             update_interval=scan_interval,
         )
+
+    @callback
+    def async_refresh_after_command(self) -> None:
+        """Poll a few seconds from now, to show what a command did."""
+        self._async_cancel_command_refreshes()
+        self._cancel_command_refreshes = [
+            async_call_later(self.hass, delay, self._async_refresh_after_delay)
+            for delay in REFRESH_AFTER_COMMAND
+        ]
+
+    @callback
+    def _async_cancel_command_refreshes(self) -> None:
+        for cancel in self._cancel_command_refreshes:
+            cancel()
+        self._cancel_command_refreshes = []
+
+    async def _async_refresh_after_delay(self, now) -> None:
+        await self.async_refresh()
 
     async def _async_update_data(self):
         """Update data via library."""
