@@ -1,6 +1,7 @@
 """Data update coordinators for myenergi."""
 
 import logging
+from collections.abc import Callable
 from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
@@ -22,7 +23,8 @@ from .tariff import round_trip_matches
 from .tariff import safe_hub
 
 # The cloud takes a moment to report the result of a command
-REFRESH_AFTER_COMMAND = (timedelta(seconds=5), timedelta(seconds=15))
+COMMAND_POLL_INTERVAL = timedelta(seconds=5)
+COMMAND_POLLS = 5
 SCAN_INTERVAL = timedelta(seconds=60)
 # Tariffs change rarely, so this is polled far more slowly than the devices.
 TARIFF_SCAN_INTERVAL = timedelta(minutes=60)
@@ -39,6 +41,9 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         """Initialize."""
         self.client = client
         self._cancel_command_refreshes: list = []
+        self._command_polls_left = 0
+        # Per setting: tells whether the polled data shows the requested value
+        self._unconfirmed: dict[object, Callable[[], bool]] = {}
         entry.async_on_unload(self._async_cancel_command_refreshes)
         # Set during setup when the entry has an app login
         self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
@@ -92,12 +97,18 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             raise UpdateFailed(f"myenergi update failed: {reason}") from exception
 
     @callback
-    def async_refresh_after_command(self) -> None:
-        """Poll a few seconds from now, to show what a command did."""
+    def async_refresh_after_command(
+        self, key: object, confirmed: Callable[[], bool]
+    ) -> None:
+        """Poll every few seconds until the data shows what a command did."""
         self._async_cancel_command_refreshes()
+        self._unconfirmed[key] = confirmed
+        self._command_polls_left = COMMAND_POLLS
         self._cancel_command_refreshes = [
-            async_call_later(self.hass, delay, self._async_refresh_after_delay)
-            for delay in REFRESH_AFTER_COMMAND
+            async_call_later(
+                self.hass, COMMAND_POLL_INTERVAL * n, self._async_refresh_after_delay
+            )
+            for n in range(1, COMMAND_POLLS + 1)
         ]
 
     @callback
@@ -107,7 +118,18 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         self._cancel_command_refreshes = []
 
     async def _async_refresh_after_delay(self, now) -> None:
+        self._command_polls_left -= 1
+        # A command sent during this poll may not be in its data yet
+        sent_before = list(self._unconfirmed.items())
         await self.async_refresh()
+        # After a failed poll the library still holds the value it sent
+        if self.last_update_success:
+            for key, confirmed in sent_before:
+                if self._unconfirmed.get(key) is confirmed and confirmed():
+                    del self._unconfirmed[key]
+        if not self._unconfirmed or not self._command_polls_left:
+            self._async_cancel_command_refreshes()
+            self._unconfirmed.clear()
 
 
 class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
