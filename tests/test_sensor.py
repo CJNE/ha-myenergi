@@ -39,10 +39,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pymyenergi.exceptions import MyenergiException
-from pytest_homeassistant.common import async_fire_time_changed  # noqa: F401
 from syrupy.assertion import SnapshotAssertion
 
 from . import REMOVED
+from . import async_fire_time_changed
 from . import create_mock_myenergi_config_entry
 from . import find_device
 from . import get_entity_id
