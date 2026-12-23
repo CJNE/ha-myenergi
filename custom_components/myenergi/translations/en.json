@@ -103,7 +103,7 @@
           "price_unit": "Import price unit"
         },
         "data_description": {
-          "price_unit": "Pence or cents per kWh is what the myenergi app shows. Choose pounds or euros per kWh to use the price in the Energy dashboard. The currency follows the country of your tariff."
+          "price_unit": "Pence or cents per kWh is what the myenergi app shows. Choose pounds or euros per kWh to use the price in the Energy dashboard. It uses the currency set in Home Assistant."
         }
       }
     }
@@ -112,7 +112,7 @@
     "price_unit": {
       "options": {
         "cents": "Pence or cents per kWh",
-        "main": "Pounds, euros or your tariff's currency per kWh"
+        "main": "Pounds, euros or your currency per kWh"
       }
     }
   },

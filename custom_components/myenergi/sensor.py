@@ -31,7 +31,6 @@ from .const import PRICE_UNIT_MAIN
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
 from .tariff import band_at
-from .tariff import country_currency
 from .tariff import describe_schedules
 from .tariff import minutes_to_text
 from .tariff import tariff_kind
@@ -865,12 +864,11 @@ class ImportPriceSensor(MyenergiTariffSensor):
 
     @property
     def native_unit_of_measurement(self):
-        """Pence or cents per kWh, or the currency of the tariff's country."""
-        data = self.coordinator.data or {}
-        country = self._provider.get("country") or data.get("hub", {}).get(
-            "countryCode"
-        )
-        currency = country_currency(country) or self.hass.config.currency
+        """Pence or cents per kWh, or the currency itself.
+
+        The tariff is taken to be in the currency set in Home Assistant.
+        """
+        currency = self.hass.config.currency
         if self._in_main_unit:
             return f"{currency}/kWh"
         return "p/kWh" if currency == "GBP" else "ct/kWh"

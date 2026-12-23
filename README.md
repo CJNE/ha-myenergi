@@ -178,13 +178,14 @@ Three extra sensors appear on the hub device:
 time, because the schedule itself carries no timezone.
 
 By default the price is in pence or cents per kWh, as in the myenergi app
-(`p/kWh` in the UK, `ct/kWh` elsewhere). The Energy dashboard only reads the
-`kWh` part of the unit, so it prices every kWh at 100 times the real cost. To fix
-that, open the integration's options (**Configure**) and set **Import price
-unit** to pounds, euros or your tariff's currency. The sensor then reports for
-example `GBP/kWh` or `EUR/kWh`. The currency follows the country your tariff
-reports. For a country the integration does not know, it uses the currency set in
-Home Assistant.
+(`p/kWh` if Home Assistant uses GBP, otherwise `ct/kWh`). The Energy dashboard
+only reads the `kWh` part of the unit, so it prices every kWh at 100 times the
+real cost. To fix that, open the integration's options (**Configure**) and set
+**Import price unit** to pounds, euros or your currency. The sensor then reports
+for example `GBP/kWh` or `EUR/kWh`.
+
+The integration assumes your tariff is in the currency set in Home Assistant. It
+does not convert currencies.
 
 Switching the unit does not convert the history. Home Assistant keeps the old
 statistics of `Import price` in the old unit and shows a repair under **Settings >

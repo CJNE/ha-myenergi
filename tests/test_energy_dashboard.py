@@ -81,6 +81,7 @@ async def test_energy_dashboard_cost(
     cost: float,
 ) -> None:
     """10 kWh at 36p costs 3.60 pounds, and only the pounds unit shows that."""
+    hass.config.currency = "GBP"
     account_api.schedules = ALL_DAYS_AT_36_PENCE
     entry = create_mock_myenergi_config_entry(
         hass, data=MOCK_APP_CONFIG, options=options
@@ -128,6 +129,7 @@ async def test_switching_price_unit_leaves_a_units_changed_repair(
     Home Assistant cannot convert pence to pounds, so it stops compiling new
     statistics for the sensor until the user deletes or keeps the old ones.
     """
+    hass.config.currency = "GBP"
     freezer.move_to("2026-12-23 10:00:30+00:00")
     account_api.schedules = ALL_DAYS_AT_36_PENCE
     entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
