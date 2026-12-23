@@ -182,6 +182,38 @@ To change the API key, or to add, change or remove the app login later, see [Cha
 | Enter both the app email and the app password, or leave both empty | Fill in both fields, or clear both to continue without the app login |
 | Could not connect to myenergi / Connection timed out | Try again later |
 
+## Energy dashboard
+
+Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's sensors are on the device named after your myenergi site.
+
+| Energy dashboard field | Sensor (kWh) |
+| --- | --- |
+| Electricity grid: energy imported from grid | Hub: `Grid import today` |
+| Electricity grid: energy exported to grid | Hub: `Grid export today` |
+| Solar panels | Hub: `Generated today` |
+| Home battery storage: energy charged into the battery | Libbi: `Battery charge today` |
+| Home battery storage: energy discharged from the battery | Libbi: `Battery discharge today` |
+| Individual devices | Zappi or Eddi: `Energy used today` |
+
+Solar needs a generation CT clamp. The battery sensors have not been tested with a real Libbi.
+
+### Power sensors (live view)
+
+Power sensors are optional. They show what is happening now and need Home Assistant 2025.12 or newer. The names below are from the latest release; older ones lay out these dialogs differently. On the same **Energy** settings page, edit the entry you added above and pick the sensor:
+
+| Entry to edit | Field | Sensor (W) |
+| --- | --- | --- |
+| Grid connection | **Type of power measurement**: **Standard**, then **Power sensor** | Hub: `Power grid` |
+| Solar panels | **Solar production power** | Hub: `Power generation` |
+| Home battery | **Type of power measurement**: **Standard**, then **Battery power** | Hub: `Power battery` |
+| Individual device | **Device power consumption** | Zappi or Eddi: `power ct internal load` |
+
+Then select **Save**. `Power grid` is positive when importing, which is what **Standard** expects. If you prefer **Two sensors**, use `Power import` and `Power export` instead.
+
+`Power battery` only exists if your system reports a battery CT, and has not been tested with a real Libbi. If charging shows as discharging, change the type to **Inverted**.
+
+To let the dashboard calculate costs from `Import price`, first set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff).
+
 ## Account electricity tariff
 
 Entering your myenergi **app email and password** (the optional fields in the

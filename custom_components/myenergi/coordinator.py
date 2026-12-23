@@ -27,6 +27,8 @@ from .tariff import safe_hub
 COMMAND_POLL_INTERVAL = timedelta(seconds=5)
 COMMAND_POLLS = 5
 SCAN_INTERVAL = timedelta(seconds=60)
+# Polling faster than this only loads the myenergi cloud
+MIN_SCAN_INTERVAL = timedelta(seconds=10)
 # Tariffs change rarely, so this is polled far more slowly than the devices.
 TARIFF_SCAN_INTERVAL = timedelta(minutes=60)
 
