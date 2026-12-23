@@ -351,14 +351,16 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             await conn.discoverLocations()
         except WrongCredentials:
             return "app_auth"
-        except ClientError as ex:
-            if ex.response.get("Error", {}).get("Code") in APP_LOGIN_REFUSED:
-                return "app_auth"
-            _LOGGER.debug("Cannot connect to the myenergi app login: %s", ex)
-            return "cannot_connect"
         except TimeoutException:
             return "timeout_connect"
         except (MyenergiException, BotoCoreError, httpx.HTTPError) as ex:
+            # pymyenergi wraps Cognito errors; some still mean the login is refused
+            cause = ex.__cause__
+            if (
+                isinstance(cause, ClientError)
+                and cause.response.get("Error", {}).get("Code") in APP_LOGIN_REFUSED
+            ):
+                return "app_auth"
             _LOGGER.debug("Cannot connect to the myenergi app login: %s", ex)
             return "cannot_connect"
         except Exception:  # pylint: disable=broad-except

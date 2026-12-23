@@ -167,6 +167,18 @@ def _cognito_error(code):
         ),
         pytest.param(
             "pymyenergi.connection.Cognito",
+            _cognito_error("PasswordResetRequiredException"),
+            "app_auth",
+            id="password-reset",
+        ),
+        pytest.param(
+            "pymyenergi.connection.Cognito",
+            _cognito_error("UserNotConfirmedException"),
+            "app_auth",
+            id="unconfirmed",
+        ),
+        pytest.param(
+            "pymyenergi.connection.Cognito",
             _cognito_error("InternalErrorException"),
             "cannot_connect",
             id="cognito-broken",
