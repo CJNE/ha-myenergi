@@ -424,21 +424,6 @@ def libbi_charge_target():
         yield
 
 
-@pytest.mark.usefixtures("libbi_charge_target", "init_integration")
-@pytest.mark.parametrize("site", ["libbi1"])
-async def test_libbi_charge_target_has_no_state_class(hass: HomeAssistant) -> None:
-    """The Libbi charge target is a setting, not a measurement or a counter.
-
-    Home Assistant warns when an energy sensor has state class "measurement",
-    and the target is neither a total nor a total that only increases, so it
-    has no state class.
-    """
-    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-charge_target")
-    state = hass.states.get(entity_id)
-    assert state.state == "12.88"
-    assert "state_class" not in state.attributes
-
-
 @pytest.mark.usefixtures("libbi_charge_target")
 @pytest.mark.parametrize("site", ["libbi1"])
 async def test_libbi_entities(
@@ -452,3 +437,18 @@ async def test_libbi_entities(
     await snapshot_entities(
         hass, entity_registry, snapshot, mock_config_entry, Platform.SENSOR
     )
+
+
+@pytest.mark.usefixtures("libbi_charge_target", "init_integration")
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_libbi_charge_target_has_no_state_class(hass: HomeAssistant) -> None:
+    """The Libbi charge target is a setting, not a measurement or a counter.
+
+    Home Assistant warns when an energy sensor has state class "measurement",
+    and the target is neither a total nor a total that only increases, so it
+    has no state class.
+    """
+    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-charge_target")
+    state = hass.states.get(entity_id)
+    assert state.state == "12.88"
+    assert "state_class" not in state.attributes
