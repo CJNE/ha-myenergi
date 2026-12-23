@@ -64,21 +64,6 @@ class MyenergiEntity(CoordinatorEntity):
             if self.meta.get("category", None) is not None:
                 self.meta["category"] = EntityCategory(self.meta["category"])
 
-    #    async def async_added_to_hass(self):
-    #        """Run when about to be added to hass."""
-    #        async_dispatcher_connect(
-    #            # The Hass Object
-    #            self.hass,
-    #            # The Signal to listen for.
-    #            # Try to make it unique per entity instance
-    #            # so include something like entity_id
-    #            # or other unique data from the service call
-    #            self.entity_id,
-    #            # Function handle to call when signal is received
-    #            self.libbi_set_charge_target
-    #        )
-    #        _LOGGER.debug("registered signal with HA")
-    #
     @property
     def device_info(self):
         return {

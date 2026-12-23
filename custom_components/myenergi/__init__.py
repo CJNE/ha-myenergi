@@ -21,7 +21,6 @@ from .const import CONF_PASSWORD
 from .const import CONF_USERNAME
 from .const import DOMAIN
 from .const import PLATFORMS
-from .const import STARTUP_MESSAGE
 from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
 from .coordinator import MyenergiTariffDataUpdateCoordinator
@@ -35,7 +34,6 @@ _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 async def async_setup(hass: HomeAssistant, config: Config):
     """Register the actions. Setting up with YAML is not supported."""
-    _LOGGER.info(STARTUP_MESSAGE)
     async_setup_services(hass)
     return True
 
