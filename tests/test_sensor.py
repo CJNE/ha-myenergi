@@ -174,7 +174,7 @@ async def test_no_hub_battery_power_without_a_battery_clamp(
         pytest.param(3, "Charging", id="3"),
         pytest.param(4, "Boosting", id="4"),
         pytest.param(5, "Completed", id="5"),
-        pytest.param(REMOVED, "Paused", id="missing"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
     ],
 )
 async def test_zappi_status(
@@ -273,9 +273,9 @@ async def test_zappi_boost_amounts_have_no_state_class(
         pytest.param("C1", "EV ready to charge", id="C1"),
         pytest.param("C2", "Charging", id="C2"),
         pytest.param("F", "Fault", id="F"),
-        pytest.param("U", "", id="U"),
-        pytest.param(None, "", id="None"),
-        pytest.param(REMOVED, "", id="missing"),
+        pytest.param("U", STATE_UNKNOWN, id="U"),
+        pytest.param(None, STATE_UNKNOWN, id="None"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
     ],
 )
 async def test_zappi_plug_status(
@@ -296,7 +296,7 @@ async def test_zappi_plug_status(
         pytest.param(4, "Boosting", id="4"),
         pytest.param(5, "Max temp reached", id="5"),
         pytest.param(6, "Stopped", id="6"),
-        pytest.param(REMOVED, "Paused", id="missing"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
     ],
 )
 async def test_eddi_status(
@@ -348,6 +348,17 @@ async def test_unknown_libbi_status_shows_the_code(
 
     entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-status")
     assert hass.states.get(entity_id).state == "Unknown: 99"
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_missing_libbi_status_is_unknown(
+    hass: HomeAssistant, set_device_field
+) -> None:
+    """A Libbi that sends no status is not shown as "On"."""
+    await set_device_field(10000041, "sta", REMOVED)
+
+    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-status")
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
 
 
 @pytest.mark.parametrize("site", ["zappi1__ct6_missing"])

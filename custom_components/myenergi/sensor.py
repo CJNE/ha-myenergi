@@ -268,14 +268,17 @@ def _or_unknown(
 ) -> Callable[[Any], str | None]:
     """Show "Unknown: <code>" when pymyenergi has no name for what the device sends.
 
-    pymyenergi then returns nothing, or a placeholder such as "Unkn2". "U" is its
-    own code for an unknown plug status and stays empty.
+    pymyenergi then returns nothing, or a placeholder such as "Unkn2". A missing
+    value shows as unknown: pymyenergi would read a missing status as "Paused" or
+    "On". "U" is its own code for an unknown plug status.
     """
 
     def value(device):
-        name = value_fn(device)
         code = device.data.get(field)
-        if code not in (None, "U") and (not name or name.startswith("Unkn")):
+        if code in (None, "U"):
+            return None
+        name = value_fn(device)
+        if not name or name.startswith("Unkn"):
             return f"Unknown: {code}"
         return name
 
