@@ -15,6 +15,7 @@ from pymyenergi.exceptions import WrongCredentials
 
 from .const import CONF_SCAN_INTERVAL
 from .const import DOMAIN
+from .const import REAUTH_APP_LOGIN
 from .tariff import pick_hub
 from .tariff import round_trip_matches
 from .tariff import safe_hub
@@ -159,6 +160,12 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             }
         except UpdateFailed:
             raise
+        except WrongCredentials as exception:
+            # Not ConfigEntryAuthFailed: that would ask for the API key
+            self.config_entry.async_start_reauth(
+                self.hass, data={REAUTH_APP_LOGIN: True}
+            )
+            raise UpdateFailed("myenergi refused the app login") from exception
         except Exception as exception:
             _LOGGER.debug("myenergi tariff refresh failed: %s", exception)
             raise UpdateFailed(

@@ -22,6 +22,7 @@ import logging
 from unittest.mock import patch
 
 import pytest
+from botocore.exceptions import ClientError
 from botocore.exceptions import EndpointConnectionError
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
@@ -33,6 +34,8 @@ from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 
+from custom_components.myenergi.const import CONF_APP_EMAIL
+from custom_components.myenergi.const import CONF_APP_PASSWORD
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
 from . import get_entity_id
@@ -198,6 +201,67 @@ async def test_app_token_refresh_fails_while_polling(
     await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
     assert tariff_state(hass, "energy_supplier").state == "British Gas"
+
+
+def _refuse_app_login(account_api: AccountApi) -> None:
+    """Make AWS Cognito refuse the app password, at sign in and at renewal."""
+    refused = ClientError({"Error": {"Code": "NotAuthorizedException"}}, "Auth")
+    account_api.cognito.authenticate.side_effect = refused
+    account_api.cognito.check_token.side_effect = refused
+
+
+async def test_refused_app_password_while_running_asks_for_a_new_one(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """Only the app login is asked for, the devices go on, and the tariff returns."""
+    entry = await set_up_with_app_login(hass)
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    before = hass.states.get(status).state
+
+    _refuse_app_login(account_api)
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
+
+    [flow] = hass.config_entries.flow.async_progress()
+    assert flow["step_id"] == "reauth_app"
+    assert hass.states.get(status).state == before
+
+    new_login = {CONF_APP_EMAIL: "me@example.com", CONF_APP_PASSWORD: "new"}
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], new_login)
+
+    assert result["errors"] == {"base": "app_auth"}
+
+    account_api.cognito.authenticate.side_effect = None
+    account_api.cognito.check_token.side_effect = None
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], new_login)
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "reauth_successful"
+    assert entry.data[CONF_APP_PASSWORD] == "new"
+    assert tariff_state(hass, "energy_supplier").state == "British Gas"
+
+
+async def test_app_login_can_be_removed_when_it_is_refused(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """Clearing both fields keeps the devices and drops the app login."""
+    _refuse_app_login(account_api)
+    entry = await set_up_with_app_login(hass)
+
+    [flow] = hass.config_entries.flow.async_progress()
+    assert flow["step_id"] == "reauth_app"
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "reauth_successful"
+    assert entry.data[CONF_APP_EMAIL] == ""
+    assert entry.data[CONF_APP_PASSWORD] == ""
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    assert hass.states.get(status).state != STATE_UNAVAILABLE
 
 
 @pytest.mark.parametrize(

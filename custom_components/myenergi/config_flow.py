@@ -35,6 +35,7 @@ from .const import DOCS_URL
 from .const import DOMAIN
 from .const import PRICE_UNIT_CENTS
 from .const import PRICE_UNIT_MAIN
+from .const import REAUTH_APP_LOGIN
 from .coordinator import SCAN_INTERVAL
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -133,13 +134,21 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_reauth(self, entry_data):
-        """Start asking for a new API key after the hub rejected the old one."""
+        """Ask for the login that myenergi rejected: the API key or the app login."""
+        if entry_data.get(REAUTH_APP_LOGIN):
+            return await self.async_step_reauth_app()
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(self, user_input=None):
         """Ask for a new API key after the hub rejected the old one."""
         return await self._async_step_new_api_key(
             self._get_reauth_entry(), "reauth_confirm", user_input
+        )
+
+    async def async_step_reauth_app(self, user_input=None):
+        """Ask for the app password again. Clearing both fields removes the login."""
+        return await self._async_step_app_login(
+            self._get_reauth_entry(), "reauth_app", user_input
         )
 
     async def async_step_reconfigure(self, user_input=None):
@@ -161,7 +170,12 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_reconfigure_app(self, user_input=None):
         """Let the user add, change or remove the app login."""
-        entry = self._get_reconfigure_entry()
+        return await self._async_step_app_login(
+            self._get_reconfigure_entry(), "reconfigure_app", user_input
+        )
+
+    async def _async_step_app_login(self, entry, step_id, user_input):
+        """Check what was typed for the app login, and store it."""
         errors = {}
 
         if user_input is not None:
@@ -179,7 +193,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         typed = entry.data if user_input is None else user_input
         suggested = {CONF_APP_EMAIL: typed.get(CONF_APP_EMAIL, "")}
         return self.async_show_form(
-            step_id="reconfigure_app",
+            step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(APP_SCHEMA, suggested),
             errors=errors,
         )
