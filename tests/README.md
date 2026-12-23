@@ -41,6 +41,7 @@ all goes in `unit/`.
 | `http/test_http.py` | with real pymyenergi | Real replies and status codes, from setup to commands |
 | `unit/test_tariff.py`, `unit/test_tariff_api.py` | `tariff.py` | Tariff helpers and HTTP layer, without Home Assistant |
 | `unit/test_claude_hooks.py` | `.claude/hooks/` | Repository tooling |
+| `unit/test_pymyenergi_pin.py` | `manifest.json`, `requirements_test.txt`, `tests.yaml` | All three pin the same pymyenergi version |
 
 The `test_*.py` files in `tests/` mock pymyenergi (see `conftest.py`).
 `http/` runs the real pymyenergi and fakes HTTP one level lower. The pymyenergi
