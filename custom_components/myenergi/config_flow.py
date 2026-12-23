@@ -4,8 +4,6 @@ import logging
 
 import httpx
 import voluptuous as vol
-from botocore.exceptions import BotoCoreError
-from botocore.exceptions import ClientError
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
@@ -41,14 +39,6 @@ from .coordinator import SCAN_INTERVAL
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 _LOGGER: logging.Logger = logging.getLogger(__package__)
-
-# Cognito error codes that mean the app login itself needs the user's attention
-APP_LOGIN_REFUSED = (
-    "NotAuthorizedException",
-    "PasswordResetRequiredException",
-    "UserNotConfirmedException",
-    "UserNotFoundException",
-)
 
 PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 EMAIL_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL))
@@ -354,14 +344,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             return "app_auth"
         except TimeoutException:
             return "timeout_connect"
-        except (MyenergiException, BotoCoreError, httpx.HTTPError) as ex:
-            # pymyenergi wraps Cognito errors; some still mean the login is refused
-            cause = ex.__cause__
-            if (
-                isinstance(cause, ClientError)
-                and cause.response.get("Error", {}).get("Code") in APP_LOGIN_REFUSED
-            ):
-                return "app_auth"
+        except (MyenergiException, httpx.HTTPError) as ex:
             _LOGGER.debug("Cannot connect to the myenergi app login: %s", ex)
             return "cannot_connect"
         except Exception:  # pylint: disable=broad-except
