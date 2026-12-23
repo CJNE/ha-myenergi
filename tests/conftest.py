@@ -12,6 +12,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from . import REMOVED
+from . import Cloud
 from . import create_mock_myenergi_config_entry
 from . import load_diagnostics
 from . import load_fixture_json
@@ -158,3 +159,18 @@ def error_get_data_fixture():
         side_effect=Exception,
     ):
         yield
+
+
+@pytest.fixture
+def cloud(init_integration: ConfigEntry, site_data: dict) -> Iterator[Cloud]:
+    """A cloud that accepts commands and reports only what the test sets."""
+    fake = Cloud(site_data)
+
+    async def fetch_data(_client):
+        return fake.reply()
+
+    with (
+        patch("pymyenergi.client.MyenergiClient.fetch_data", new=fetch_data),
+        patch("pymyenergi.connection.Connection.get", return_value={}),
+    ):
+        yield fake

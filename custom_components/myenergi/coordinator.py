@@ -16,6 +16,7 @@ from pymyenergi.client import MyenergiClient
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 
+from .command_watch import CommandWatches
 from .const import CONF_SCAN_INTERVAL
 from .const import DOMAIN
 from .tariff import pick_hub
@@ -40,6 +41,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
     def __init__(self, hass: HomeAssistant, client: MyenergiClient, entry) -> None:
         """Initialize."""
         self.client = client
+        self.command_watches = CommandWatches(self, entry)
         self._cancel_command_refreshes: list = []
         self._command_polls_left = 0
         # Per setting: tells whether the polled data shows the requested value

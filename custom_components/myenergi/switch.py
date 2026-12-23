@@ -73,7 +73,10 @@ class MyenergiSwitch(MyenergiEntity, SwitchEntity):
         await self.send_command(
             operator.methodcaller(self.meta["update_func"], True)(self.device),
             ignored="needs_app_login",
-            confirmed=lambda: self.is_on is True,
+            setting="charge from grid",
+            requested=True,
+            reported=lambda: self.is_on,
+            hub_command=False,
         )
         self.async_schedule_update_ha_state()
 
@@ -83,6 +86,9 @@ class MyenergiSwitch(MyenergiEntity, SwitchEntity):
         await self.send_command(
             operator.methodcaller(self.meta["update_func"], False)(self.device),
             ignored="needs_app_login",
-            confirmed=lambda: self.is_on is False,
+            setting="charge from grid",
+            requested=False,
+            reported=lambda: self.is_on,
+            hub_command=False,
         )
         self.async_schedule_update_ha_state()

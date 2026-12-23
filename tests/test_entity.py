@@ -1,8 +1,5 @@
 """Test how myenergi entities are named, and the polls that follow a command."""
 
-import copy
-from collections.abc import Iterator
-from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
@@ -18,11 +15,12 @@ from pymyenergi.exceptions import TimeoutException
 
 from custom_components.myenergi import DOMAIN
 
-from . import find_device
+from . import Cloud
 from . import get_entity_id
-from . import next_poll
+from . import select_charge_mode as _select_charge_mode
 from . import set_up_with_app_login
 from . import tariff_state
+from . import wait_five_seconds as _wait
 from .account_api import AccountApi
 
 TEST_ZAPPI_SELECT_CHARGE_MODE = ("select", "77889900ab-10000021-charge_mode")
@@ -102,63 +100,6 @@ async def test_tariff_sensor_names(
         "energy_tariff": "Test Site Energy tariff",
         "import_price": "Test Site Import price",
     }
-
-
-ZAPPI_SERIAL = 10000021
-
-
-@pytest.fixture
-def cloud(init_integration: ConfigEntry, site_data: dict) -> Iterator[Cloud]:
-    """Fake what the cloud reports, apart from what the library remembers.
-
-    pymyenergi writes a new value into its own data when it sends a command, so
-    each poll gets a fresh copy of what the cloud really has.
-    """
-    fake = Cloud(site_data)
-
-    async def fetch_data(_client):
-        return fake.reply()
-
-    with (
-        patch("pymyenergi.client.MyenergiClient.fetch_data", new=fetch_data),
-        patch("pymyenergi.connection.Connection.get", return_value={}),
-    ):
-        yield fake
-
-
-class Cloud:
-    """The site the cloud reports, and how often it was asked."""
-
-    def __init__(self, site_data: dict) -> None:
-        self.data = copy.deepcopy(site_data)
-        self.polls = 0
-        self.error: Exception | None = None
-
-    def reply(self) -> dict:
-        self.polls += 1
-        if self.error:
-            raise self.error
-        return copy.deepcopy(self.data)
-
-    def set_zappi(self, field: str, value: int) -> None:
-        find_device(self.data, "zappi", ZAPPI_SERIAL)[field] = value
-
-
-async def _select_charge_mode(hass: HomeAssistant, option: str) -> None:
-    """Choose a charge mode for Test Zappi 1, which starts on Eco+."""
-    await hass.services.async_call(
-        "select",
-        "select_option",
-        {ATTR_ENTITY_ID: get_entity_id(hass, *TEST_ZAPPI_SELECT_CHARGE_MODE)}
-        | {"option": option},
-        blocking=True,
-    )
-
-
-async def _wait(hass: HomeAssistant, freezer: FrozenDateTimeFactory, times=1) -> None:
-    """Let five seconds pass, this many times."""
-    for _ in range(times):
-        await next_poll(hass, freezer, timedelta(seconds=4))
 
 
 async def test_polls_every_five_seconds_until_the_change_shows(

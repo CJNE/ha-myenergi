@@ -13,6 +13,7 @@ from pymyenergi.eddi import BOOST_TARGETS
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 
+from .command_watch import CommandWatch
 from .const import DOMAIN
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
@@ -83,16 +84,22 @@ class MyenergiEntity(CoordinatorEntity):
         self,
         command: Awaitable[Any],
         ignored: str | None = None,
-        confirmed: Callable[[], bool] | None = None,
+        *,
+        setting: str,
+        requested: object = None,
+        reported: Callable[[], object] | None = None,
+        hub_command: bool = True,
     ) -> None:
         """Send a command to the myenergi cloud, then poll to show the result.
 
         A failed command raises a readable error.
 
         pymyenergi returns False when it did not send a command; `ignored` is the
-        error to show then. `confirmed` tells whether polled data shows the change;
-        leave it out when nothing in the data does.
+        error to show then. `reported` reads the `requested` value from the polled
+        data; leave it out when nothing there shows the result. `hub_command` is
+        False for commands that go through the app API.
         """
+        watch = CommandWatch(self.device, setting, requested, reported, hub_command)
         try:
             result = await command
         except TimeoutException as err:
@@ -107,8 +114,11 @@ class MyenergiEntity(CoordinatorEntity):
             ) from err
         if result is False and ignored:
             raise cannot_run(ignored)
-        if confirmed:
-            self.coordinator.async_refresh_after_command(self.unique_id, confirmed)
+        self.coordinator.command_watches.async_add(watch)
+        if reported:
+            self.coordinator.async_refresh_after_command(
+                self.unique_id, lambda: reported() == requested
+            )
         else:
             self.coordinator.async_refresh_after_command(object(), lambda: False)
 
@@ -123,7 +133,9 @@ class MyenergiEntity(CoordinatorEntity):
         """Start boost."""
         _LOGGER.debug("Start boost called, amount %s", amount)
         start = self._device_command("start_boost")
-        await self.send_command(start(amount), ignored="boost_needs_eco")
+        await self.send_command(
+            start(amount), ignored="boost_needs_eco", setting="boost"
+        )
         self.async_write_ha_state()
 
     async def start_eddi_boost(self, target: str, time: float) -> None:
@@ -132,7 +144,7 @@ class MyenergiEntity(CoordinatorEntity):
         boost = self._device_command("manual_boost")
         if target.lower().replace(" ", "") not in BOOST_TARGETS:
             raise cannot_run("unknown_boost_target", target=target)
-        await self.send_command(boost(target, time))
+        await self.send_command(boost(target, time), setting="boost")
         self.async_write_ha_state()
 
     async def start_smart_boost(self, amount: float, when: str) -> None:
@@ -140,25 +152,32 @@ class MyenergiEntity(CoordinatorEntity):
         _LOGGER.debug("Start smart boost called, amount %s when %s", amount, when)
         start = self._device_command("start_smart_boost")
         when = when.replace(":", "")[:4]
-        await self.send_command(start(amount, when))
+        await self.send_command(start(amount, when), setting="smart boost")
         self.async_write_ha_state()
 
     async def stop_boost(self) -> None:
         """Stop boost."""
         _LOGGER.debug("Stop boost called")
-        await self.send_command(self._device_command("stop_boost")())
+        await self.send_command(
+            self._device_command("stop_boost")(), setting="stop boost"
+        )
         self.async_write_ha_state()
 
     async def unlock(self) -> None:
         """Unlock."""
         _LOGGER.debug("unlock called")
-        await self.send_command(self._device_command("unlock")())
+        await self.send_command(self._device_command("unlock")(), setting="unlock")
 
     async def libbi_set_charge_target(self, chargetarget: float) -> None:
         """Set libbi charge target."""
         _LOGGER.debug("Setting libbi charge target to %s Wh", chargetarget)
         set_target = self._device_command("set_charge_target")
-        await self.send_command(set_target(chargetarget), ignored="needs_app_login")
+        await self.send_command(
+            set_target(chargetarget),
+            ignored="needs_app_login",
+            setting="charge target",
+            hub_command=False,
+        )
         self.async_write_ha_state()
 
 

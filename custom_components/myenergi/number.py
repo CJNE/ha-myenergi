@@ -73,7 +73,9 @@ class HeaterPriorityNumber(MyenergiEntity, NumberEntity):
         """Change the selected option."""
         await self.send_command(
             self.device.set_heater_priority(f"heater{int(value)}"),
-            confirmed=lambda: self.native_value == value,
+            setting="heater priority",
+            requested=value,
+            reported=lambda: self.native_value,
         )
         self.async_schedule_update_ha_state()
 
@@ -122,7 +124,9 @@ class DevicePriorityNumber(MyenergiEntity, NumberEntity):
         """Change the selected option."""
         await self.send_command(
             self.device.set_priority(int(value)),
-            confirmed=lambda: self.native_value == value,
+            setting="device priority",
+            requested=value,
+            reported=lambda: self.native_value,
         )
         self.async_schedule_update_ha_state()
 
@@ -179,7 +183,9 @@ class MinimumGreenLevelNumber(MyenergiEntity, NumberEntity):
         """Change the selected option."""
         await self.send_command(
             self.device.set_minimum_green_level(int(value)),
-            confirmed=lambda: self.native_value == value,
+            setting="minimum green level",
+            requested=value,
+            reported=lambda: self.native_value,
         )
         self.async_schedule_update_ha_state()
 
@@ -237,7 +243,10 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
             await self.send_command(
                 self.device.set_charge_target(target_wh),
                 ignored="needs_app_login",
-                confirmed=lambda: self.native_value == value,
+                setting="charge target",
+                requested=value,
+                reported=lambda: self.native_value,
+                hub_command=False,
             )
             self.async_schedule_update_ha_state()
 

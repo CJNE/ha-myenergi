@@ -126,7 +126,9 @@ class EddiOperatingModeSelect(MyenergiEntity, SelectEntity):
         """Change the selected option."""
         await self.send_command(
             self.device.set_operating_mode(option),
-            confirmed=lambda: self.current_option == option,
+            setting="operating mode",
+            requested=option,
+            reported=lambda: self.current_option,
         )
         self.async_schedule_update_ha_state()
 
@@ -155,7 +157,9 @@ class ZappiPhaseSettingSelect(MyenergiEntity, SelectEntity):
         """Change the selected option."""
         await self.send_command(
             self.device.set_phase_setting(option),
-            confirmed=lambda: self.current_option == option,
+            setting="phase setting",
+            requested=option,
+            reported=lambda: self.current_option,
         )
         self.async_schedule_update_ha_state()
 
@@ -182,7 +186,9 @@ class ZappiChargeModeSelect(MyenergiEntity, SelectEntity):
         """Change the selected option."""
         await self.send_command(
             self.device.set_charge_mode(option),
-            confirmed=lambda: self.current_option == option,
+            setting="charge mode",
+            requested=option,
+            reported=lambda: self.current_option,
         )
         self.async_schedule_update_ha_state()
 
@@ -214,7 +220,9 @@ class LibbiOperatingModeSelect(MyenergiEntity, SelectEntity):
         """Change the selected option."""
         await self.send_command(
             self.device.set_operating_mode(option),
-            confirmed=lambda: self.current_option == option,
+            setting="operating mode",
+            requested=option,
+            reported=lambda: self.current_option,
         )
         self.async_schedule_update_ha_state()
 

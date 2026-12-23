@@ -388,3 +388,49 @@ async def assert_failed_command(
     ) as working:
         await hass.services.async_call(domain, service, call, blocking=True)
     working.assert_awaited_once()
+
+
+class Cloud:
+    """The site the cloud reports, apart from what the library remembers.
+
+    pymyenergi writes a new value into its own data when it sends a command, so
+    each poll gets a fresh copy of what the cloud really has. The `cloud` fixture
+    puts one in place and counts the polls.
+    """
+
+    def __init__(self, site_data: dict) -> None:
+        self.data = copy.deepcopy(site_data)
+        self.polls = 0
+        self.error: Exception | None = None
+
+    def reply(self) -> dict:
+        self.polls += 1
+        if self.error:
+            raise self.error
+        return copy.deepcopy(self.data)
+
+    def set_zappi(self, field: str, value: int) -> None:
+        """Change a field of Test Zappi 1."""
+        find_device(self.data, "zappi", 10000021)[field] = value
+
+
+async def select_charge_mode(hass: HomeAssistant, option: str) -> None:
+    """Choose a charge mode for Test Zappi 1, which starts on Eco+."""
+    unique_id = f"{TEST_CONFIG_ENTRY_ID}-10000021-charge_mode"
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {
+            ATTR_ENTITY_ID: get_entity_id(hass, "select", unique_id),
+            "option": option,
+        },
+        blocking=True,
+    )
+
+
+async def wait_five_seconds(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, times: int = 1
+) -> None:
+    """Let five seconds pass, this many times."""
+    for _ in range(times):
+        await next_poll(hass, freezer, timedelta(seconds=4))
