@@ -39,7 +39,7 @@ all goes in `unit/`.
 | `diagnostics/test_diagnostics_files.py` | test data | Each diagnostics file follows its README |
 | `diagnostics/test_diagnostics.py` | `diagnostics.py` | The download hides real serials |
 | `http/test_http.py` | with real pymyenergi | Real replies and status codes, from setup to commands |
-| `unit/test_tariff.py`, `unit/test_tariff_api.py` | `tariff.py` | Tariff helpers and HTTP layer, without Home Assistant |
+| `unit/test_tariff.py` | `tariff.py` | Tariff helpers, without Home Assistant |
 | `unit/test_claude_hooks.py` | `.claude/hooks/` | Repository tooling |
 | `unit/test_pymyenergi_pin.py` | `manifest.json`, `requirements_test.txt`, `tests.yaml` | All three pin the same pymyenergi version |
 

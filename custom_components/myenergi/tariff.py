@@ -14,11 +14,9 @@ which appends the guest ``invitationId`` to OAuth URLs by itself.
 import logging
 from datetime import datetime
 from datetime import timedelta
-from urllib.parse import quote_plus
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
-API_PREFIX = "/api"
 
 SLOTS_PER_DAY = 48
 SLOT_MINUTES = 30
@@ -72,7 +70,7 @@ REDACT_KEYS = frozenset(
 
 
 class TariffApiError(Exception):
-    """Raised when the myenergi account API cannot be read."""
+    """Raised when the tariff cannot be saved without losing settings."""
 
 
 def redact(value):
@@ -85,23 +83,6 @@ def redact(value):
     if isinstance(value, list):
         return [redact(item) for item in value]
     return value
-
-
-def query(**params) -> str:
-    """Build a query string; a None value becomes a bare name, as the app sends it.
-
-    The myenergi app writes an absent value as the name alone with no '=', for
-    example '?invitationId'. That is preserved here deliberately.
-    """
-    parts = [
-        (
-            quote_plus(key)
-            if value is None
-            else f"{quote_plus(key)}={quote_plus(str(value))}"
-        )
-        for key, value in params.items()
-    ]
-    return "?" + "&".join(parts) if parts else ""
 
 
 def tariff_kind(row: dict) -> str:
@@ -496,6 +477,20 @@ def energy_setup_body(row: dict, stored: dict) -> dict:
     return body
 
 
+def location_update(location: dict, row: dict) -> tuple[dict, dict]:
+    """The address and energySetup that save a tariff on a location."""
+    stored = location.get("energySetup") or {}
+    if not stored.get("id"):
+        raise TariffApiError(
+            "This myenergi location has no energySetup id, so its tariff "
+            "cannot be set from here"
+        )
+    address = location.get("address") or {}
+    if not address.get("id"):
+        raise TariffApiError("This myenergi location has no address id")
+    return dict(address), energy_setup_body(row, stored)
+
+
 def _normalise(value) -> str:
     return str(value or "").strip().casefold()
 
@@ -562,114 +557,3 @@ def save_succeeded(reply) -> bool:
     if isinstance(status, str):
         return status.strip().casefold() not in ("", "0", "false", "none", "null")
     return bool(status)
-
-
-class MyenergiTariffApi:
-    """Read the tariff of a myenergi account over the existing connection."""
-
-    def __init__(self, connection):
-        self._conn = connection
-        # The service layer needs this to refresh the token around a write.
-        self.connection = connection
-
-    @property
-    def available(self) -> bool:
-        """True when app credentials are configured, so OAuth calls can be made."""
-        return bool(self._conn.app_email and self._conn.app_password)
-
-    async def _get(self, path: str, label: str):
-        if not self.available:
-            raise TariffApiError(
-                "myenergi app credentials are needed to read the account tariff"
-            )
-        reply = await self._conn.get(path, oauth=True)
-        if reply is None:
-            raise TariffApiError(f"No reply from the myenergi account API for {label}")
-        _LOGGER.debug("myenergi tariff %s reply: %s", label, redact(reply))
-        return reply
-
-    async def hubs(self) -> list:
-        """The account's hubs. The raw reply contains hubPassword: never log it."""
-        reply = await self._get(f"{API_PREFIX}/AccountAccess/Hubs", "hubs")
-        content = reply.get("content") or {}
-        return content.get("hubs") or []
-
-    async def locations(self) -> list:
-        """The account's locations, each with address and energySetup."""
-        reply = await self._get(f"{API_PREFIX}/Location", "locations")
-        return reply.get("content") or []
-
-    async def providers(self, country_code: str = "GB") -> list:
-        """Every supplier and tariff on offer, one row per supplier+tariff."""
-        path = f"{API_PREFIX}/EnergySetup/GetEnergyProviders" + query(
-            countryCode=country_code
-        )
-        reply = await self._get(path, "providers")
-        return reply.get("content") or []
-
-    async def current_provider(self, hub_id):
-        """The supplier and tariff currently set for a hub."""
-        path = f"{API_PREFIX}/AccountAccess/Hubs/EnergyProvider" + query(hubId=hub_id)
-        reply = await self._get(path, "current provider")
-        return reply.get("content")
-
-    async def price_schedules(self, hub_id) -> list:
-        """The half-hourly price schedule. Empty when none is set."""
-        path = f"{API_PREFIX}/EnergySetup/GetDualTariffEnergyPrices" + query(
-            hubId=hub_id
-        )
-        reply = await self._get(path, "price schedule")
-        return reply.get("content") or []
-
-    async def price_intervals(self, hub_id, day) -> list:
-        """The half-hour prices of one day, also for a dynamic tariff."""
-        path = f"{API_PREFIX}/EnergySetup/GetBestPriceIntervalsGraph" + query(
-            hubId=hub_id, dateOfTariff=day.isoformat()
-        )
-        reply = await self._get(path, "half-hour prices")
-        return (reply.get("content") or {}).get("energyPrices") or []
-
-    async def set_tariff(self, location: dict, row: dict):
-        """Save the supplier and tariff for a location. PUT /Location."""
-        stored = location.get("energySetup") or {}
-        if not stored.get("id"):
-            raise TariffApiError(
-                "This myenergi location has no energySetup id, so its tariff "
-                "cannot be set from here"
-            )
-        address = location.get("address") or {}
-        if not address.get("id"):
-            raise TariffApiError("This myenergi location has no address id")
-        body = {
-            "address": dict(address),
-            "energySetup": energy_setup_body(row, stored),
-        }
-        path = f"{API_PREFIX}/Location"
-        _LOGGER.debug("myenergi tariff PUT %s body %s", path, redact(body))
-        return await self._conn.put(path, body, oauth=True)
-
-    async def save_price_schedules(self, schedules: list):
-        """Replace the whole stored price schedule.
-
-        POST /EnergySetup/SaveDualTariffEnergyPrices. The body is the entire
-        list; it replaces what is stored, so a partial list drops the rest.
-        """
-        validate_schedules(schedules)
-        body = [
-            {
-                "days": schedule["days"],
-                "energySetupId": schedule["energySetupId"],
-                "tariffs": [
-                    {
-                        "fromMinutes": band["fromMinutes"],
-                        "toMinutes": band["toMinutes"],
-                        "price": band["price"],
-                    }
-                    for band in schedule["tariffs"]
-                ],
-            }
-            for schedule in schedules
-        ]
-        path = f"{API_PREFIX}/EnergySetup/SaveDualTariffEnergyPrices"
-        _LOGGER.debug("myenergi tariff POST %s body %s", path, body)
-        return await self._conn.post(path, body, oauth=True)

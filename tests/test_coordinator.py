@@ -350,6 +350,19 @@ async def test_account_tariff_unavailable_at_setup(
     assert tariff_state(hass, "energy_supplier").state == "British Gas"
 
 
+async def test_account_error_reply_is_not_read_as_no_schedule(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """An error object from the account API makes the tariff unavailable."""
+    account_api.error_reply_for = "/GetDualTariffEnergyPrices"
+
+    await set_up_with_app_login(hass)
+
+    assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
+
+
 async def test_account_tariff_is_read_for_an_own_location(
     hass: HomeAssistant,
     mock_myenergi: None,
