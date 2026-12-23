@@ -182,6 +182,8 @@ To change the API key, or to add, change or remove the app login later, see [Cha
 | Enter both the app email and the app password, or leave both empty | Fill in both fields, or clear both to continue without the app login |
 | Could not connect to myenergi / Connection timed out | Try again later |
 
+If the app login stops working later, your devices keep working. Only the tariff and the Libbi app settings are unavailable until it works again.
+
 ## Energy dashboard
 
 Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's sensors are on the device named after your myenergi site.
@@ -378,9 +380,11 @@ This integration is incompatible with Octopus. If Octopus controls your devices,
 
 ### Update interval
 
-The integration reads your devices every 60 seconds. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour.
+The integration reads your devices every 60 seconds, and the "today" energy totals every 5 minutes. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour.
 
 ### Actions
+
+After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds.
 
 Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charge Mode**.
 

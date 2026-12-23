@@ -15,6 +15,7 @@ from unittest.mock import PropertyMock
 from unittest.mock import patch
 
 import pytest
+from botocore.exceptions import EndpointConnectionError
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID
@@ -474,6 +475,20 @@ async def test_a_token_refresh_rejected_twice_becomes_a_clear_error(
 
     with pytest.raises(HomeAssistantError, match="rejected the app credentials"):
         await set_prices(hass, EVERY_DAY)
+
+
+async def test_app_login_unreachable_during_an_action_is_a_clear_error(
+    hass: HomeAssistant, tariff_entry: ConfigEntry, account_api: AccountApi
+) -> None:
+    """A login that cannot be reached is explained, and nothing is written."""
+    account_api.cognito.check_token.side_effect = EndpointConnectionError(
+        endpoint_url="cognito"
+    )
+
+    with pytest.raises(HomeAssistantError, match="Could not reach myenergi"):
+        await set_prices(hass, EVERY_DAY)
+
+    assert account_api.writes == []
 
 
 async def test_set_energy_tariff_sends_the_matching_provider_row(

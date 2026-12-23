@@ -1,12 +1,15 @@
 """Data update coordinators for myenergi."""
 
 import logging
+from datetime import datetime
 from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from pymyenergi.client import MyenergiClient
@@ -19,11 +22,19 @@ from .tariff import pick_hub
 from .tariff import round_trip_matches
 from .tariff import safe_hub
 
+# The cloud takes a moment to report the result of a command
+REFRESH_AFTER_COMMAND = (
+    timedelta(seconds=5),
+    timedelta(seconds=10),
+    timedelta(seconds=15),
+)
 SCAN_INTERVAL = timedelta(seconds=60)
 # Polling faster than this only loads the myenergi cloud
 MIN_SCAN_INTERVAL = timedelta(seconds=10)
 # Tariffs change rarely, so this is polled far more slowly than the devices.
 TARIFF_SCAN_INTERVAL = timedelta(minutes=60)
+# Today's energy totals change slowly and are a full day of data per device
+HISTORY_INTERVAL = timedelta(minutes=5)
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -36,8 +47,11 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
     def __init__(self, hass: HomeAssistant, client: MyenergiClient, entry) -> None:
         """Initialize."""
         self.client = client
+        self._cancel_command_refreshes: list = []
+        entry.async_on_unload(self._async_cancel_command_refreshes)
         # Set during setup when the entry has an app login
         self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
+        self._history_read_at: datetime | None = None
 
         scan_interval = timedelta(
             seconds=entry.options.get(
@@ -54,20 +68,27 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=scan_interval,
         )
 
+    def _history_is_due(self, now: datetime, start_of_day: datetime) -> bool:
+        """Whether today's energy history needs to be read on this poll."""
+        if self._history_read_at is None or self._history_read_at < start_of_day:
+            return True
+        # Read on every poll just before midnight, so little of the day is lost
+        if now >= start_of_day + timedelta(days=1) - HISTORY_INTERVAL:
+            return True
+        return now - self._history_read_at >= HISTORY_INTERVAL
+
     async def _async_update_data(self):
         """Update data via library."""
         today = dt_util.now()
         today = today.replace(hour=0, minute=0, second=0, microsecond=0)
         utc_today = dt_util.as_utc(today)
-        _LOGGER.debug(
-            f"Refresh history local start of day in UTC {utc_today} {utc_today.tzinfo}"
-        )
+        now = dt_util.utcnow()
         try:
-            await self.hass.async_add_executor_job(
-                self.client._connection.checkAndUpdateToken
-            )
             await self.client.refresh()
-            await self.client.refresh_history(utc_today, 24, "hour")
+            if self._history_is_due(now, utc_today):
+                _LOGGER.debug("Refresh history, start of day in UTC %s", utc_today)
+                await self.client.refresh_history(utc_today, 24, "hour")
+                self._history_read_at = now
         except Exception as exception:
             # Name the cause (timeout, HTTP error, auth failure) in the HA log.
             # pymyenergi raises its exceptions without a message, so fall back
@@ -87,6 +108,24 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
                 ) from exception
             raise UpdateFailed(f"myenergi update failed: {reason}") from exception
 
+    @callback
+    def async_refresh_after_command(self) -> None:
+        """Poll a few seconds from now, to show what a command did."""
+        self._async_cancel_command_refreshes()
+        self._cancel_command_refreshes = [
+            async_call_later(self.hass, delay, self._async_refresh_after_delay)
+            for delay in REFRESH_AFTER_COMMAND
+        ]
+
+    @callback
+    def _async_cancel_command_refreshes(self) -> None:
+        for cancel in self._cancel_command_refreshes:
+            cancel()
+        self._cancel_command_refreshes = []
+
+    async def _async_refresh_after_delay(self, now) -> None:
+        await self.async_refresh()
+
 
 class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
     """Fetch the account's electricity tariff and half-hourly price schedule.
@@ -100,6 +139,7 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         self.api = api
         self._connection = connection
         self._hub_serial = hub_serial
+        self._location_known = False
         # Half-hour prices last read, per day, and the tariff they belong to
         self._prices: dict = {}
         self._prices_tariff: tuple | None = None
@@ -112,11 +152,21 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=TARIFF_SCAN_INTERVAL,
         )
 
+    async def async_sign_in(self) -> None:
+        """Sign in or renew the app token, and find the account's location.
+
+        A guest account needs its location for every other app request.
+        """
+        # pycognito is blocking, so it runs off the event loop.
+        await self.hass.async_add_executor_job(self._connection.checkAndUpdateToken)
+        if not self._location_known:
+            await self._connection.discoverLocations()
+            self._location_known = True
+
     async def _async_update_data(self):
         """Read the current supplier, tariff and price schedule."""
         try:
-            # pycognito is blocking, so refresh the token off the event loop.
-            await self.hass.async_add_executor_job(self._connection.checkAndUpdateToken)
+            await self.async_sign_in()
             hubs = await self.api.hubs()
             hub = pick_hub(hubs, self._hub_serial)
             if hub is None:
