@@ -111,7 +111,7 @@
   "selector": {
     "price_unit": {
       "options": {
-        "small": "Pence or cents per kWh",
+        "cents": "Pence or cents per kWh",
         "main": "Pounds, euros or your tariff's currency per kWh"
       }
     }
