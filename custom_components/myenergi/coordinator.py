@@ -98,6 +98,8 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         self.api = api
         self._connection = connection
         self._hub_serial = hub_serial
+        # Half-hour prices last read, per day
+        self._prices: dict = {}
 
         super().__init__(
             hass,
@@ -148,15 +150,17 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
     async def _async_half_hour_prices(self, hub_id) -> list:
         """Today's and tomorrow's prices, for a tariff without a saved schedule.
 
-        Tomorrow is included so the price is there right after midnight. A
-        failure leaves the price unknown; the rest of the tariff is kept.
+        Tomorrow is included so the price is there right after midnight. It is
+        published in the early afternoon, so it can still be missing. Each day
+        is read on its own, and a failed read keeps what was read before.
         """
         today = dt_util.now().date()
-        try:
-            return [
-                *await self.api.price_intervals(hub_id, today),
-                *await self.api.price_intervals(hub_id, today + timedelta(days=1)),
-            ]
-        except Exception as exception:
-            _LOGGER.debug("myenergi half-hour prices failed: %s", exception)
-            return []
+        prices = {}
+        for day in (today, today + timedelta(days=1)):
+            try:
+                prices[day] = await self.api.price_intervals(hub_id, day)
+            except Exception as exception:
+                _LOGGER.debug("myenergi prices for %s failed: %s", day, exception)
+                prices[day] = self._prices.get(day, [])
+        self._prices = prices
+        return [interval for day in prices.values() for interval in day]

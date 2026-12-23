@@ -927,6 +927,10 @@ class ImportPriceSensor(MyenergiTariffSensor):
     @callback
     def _handle_slot_boundary(self, _now):
         self.async_write_ha_state()
+        # No price for this half hour and no schedule: ask again now, for
+        # example after midnight when tomorrow's prices were not out yet
+        if not self._schedules and self._current_band() is None:
+            self.hass.async_create_task(self.coordinator.async_request_refresh())
 
 
 class MyenergiHubSensor(MyenergiHub, SensorEntity):

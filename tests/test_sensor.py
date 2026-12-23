@@ -570,3 +570,69 @@ async def test_saved_schedule_needs_no_price_read(
     assert tariff_state(hass, "import_price").state == "36"
     paths = [path for _, path in account_api.requests]
     assert not [path for path in paths if path.endswith("GetBestPriceIntervalsGraph")]
+
+
+async def test_import_price_when_only_tomorrows_read_fails(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """A failing read of tomorrow's prices keeps today's."""
+    today = date(2026, 12, 23)
+    account_api.prices = {today.isoformat(): _half_hour_prices(today, 14.001)}
+    account_api.price_error = MyenergiException(500)
+    account_api.price_error_day = "2026-12-24"
+    freezer.move_to(datetime.combine(today, time(12, 10), dt_util.DEFAULT_TIME_ZONE))
+
+    await set_up_with_app_login(hass)
+
+    assert tariff_state(hass, "import_price").state == "14.025"
+
+
+async def test_import_price_when_tomorrow_is_not_published_at_midnight(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """Without prices for tomorrow, today's are shown, and the new day's are asked for.
+
+    After midnight the price is read at the half-hour change, without waiting
+    for the hourly refresh.
+    """
+    today = date(2026, 12, 23)
+    tomorrow = today + timedelta(days=1)
+    account_api.prices = {today.isoformat(): _half_hour_prices(today, 14.001)}
+    freezer.move_to(datetime.combine(today, time(23, 40), dt_util.DEFAULT_TIME_ZONE))
+    await set_up_with_app_login(hass)
+    assert tariff_state(hass, "import_price").state == "14.048"
+
+    account_api.prices[tomorrow.isoformat()] = _half_hour_prices(tomorrow, 2.793)
+    freezer.move_to(
+        datetime.combine(tomorrow, time(0, 0, 5), dt_util.DEFAULT_TIME_ZONE)
+    )
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert tariff_state(hass, "import_price").state == "2.793"
+
+
+async def test_import_price_keeps_known_prices_when_a_later_read_fails(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """Prices read before are used when the hourly price read fails."""
+    today = date(2026, 12, 23)
+    account_api.prices = {today.isoformat(): _half_hour_prices(today, 14.001)}
+    freezer.move_to(datetime.combine(today, time(12, 10), dt_util.DEFAULT_TIME_ZONE))
+    await set_up_with_app_login(hass)
+
+    account_api.price_error = MyenergiException(500)
+    freezer.tick(timedelta(minutes=61))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert tariff_state(hass, "import_price").state == "14.027"

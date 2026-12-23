@@ -66,6 +66,8 @@ class AccountApi:
         self.prices: dict[str, list[dict]] = {}
         # Raised by the half-hour price read only, when set
         self.price_error: Exception | None = None
+        # Limits price_error to the read of this day
+        self.price_error_day: str | None = None
         # The reply to a PUT or POST. {"status": 1} is what myenergi sends when it saves.
         self.save_reply: dict = {"status": 1}
         # How many of the next PUT or POST requests get a 401.
@@ -138,7 +140,8 @@ class AccountApi:
         if path.endswith("/GetDualTariffEnergyPrices"):
             return {"content": self.schedules}
         if path.endswith("/GetBestPriceIntervalsGraph"):
-            if self.price_error:
+            day = query["dateOfTariff"][0]
+            if self.price_error and self.price_error_day in (None, day):
                 raise self.price_error
             prices = self.prices.get(query["dateOfTariff"][0], [])
             return {"content": {"energyPrices": prices, "currency": "cent"}}

@@ -176,7 +176,8 @@ Three extra sensors appear on the hub device:
 
 `Import price` reads the account's half-hourly schedule. Without a saved
 schedule, as with a dynamic tariff, it shows the half-hour price myenergi
-publishes for your tariff. Both are read as local wall-clock time, because they
+publishes for your tariff. Tomorrow's prices are published in the early
+afternoon; until then only today's are used. Both are read as local wall-clock time, because they
 carry no timezone.
 
 The price is shown as myenergi gives it. Taxes and supplier costs may not be
