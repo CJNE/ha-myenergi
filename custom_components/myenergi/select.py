@@ -105,7 +105,6 @@ class ZappiChargeModeSelect(MyenergiEntity, SelectEntity):
             f"{self.config_entry.entry_id}-{self.device.serial_number}-charge_mode"
         )
         self._attr_name = "Charging mode"
-        self._attr_translation_key = "phase_setting"
         self._attr_options = CHARGE_MODES[1:]
 
     @property
