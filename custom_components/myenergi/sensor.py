@@ -42,6 +42,7 @@ from .const import DOMAIN
 from .const import PRICE_UNIT_MAIN
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
+from .entity import connected_via
 from .tariff import band_at
 from .tariff import describe_schedules
 from .tariff import minutes_to_text
@@ -65,6 +66,8 @@ class MyenergiSensorDescription(SensorEntityDescription):
     exists_fn: Callable[[Any], bool] = lambda _: True
     # Keep a sensor an older version created, even if exists_fn now says no
     keep_existing: bool = False
+    # The type of the clamp that measures this, such as "ct_grid"
+    clamp_type_fn: Callable[[Any], str] | None = None
     # For names that include a clamp or probe name from the device
     name_fn: Callable[[Any], str] | None = None
 
@@ -81,14 +84,19 @@ def _power(key: str, name: str | None = None, **kwargs) -> MyenergiSensorDescrip
     )
 
 
-def _energy(key: str, name: str, **kwargs) -> MyenergiSensorDescription:
+def _energy(
+    key: str,
+    name: str,
+    state_class: SensorStateClass = SensorStateClass.TOTAL_INCREASING,
+    **kwargs,
+) -> MyenergiSensorDescription:
     """An energy counter in kWh."""
     return MyenergiSensorDescription(
         key=key,
         name=name,
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=state_class,
         **kwargs,
     )
 
@@ -121,6 +129,7 @@ def _clamp(number: int, **kwargs) -> MyenergiSensorDescription:
     return _power(
         f"ct{number}.power",
         name_fn=lambda device: _clamp_name(number, device),
+        clamp_type_fn=lambda device: getattr(device, f"ct{number}").name_as_key,
         exists_fn=lambda device: getattr(device, f"ct{number}").name != "None",
         entity_category=EntityCategory.DIAGNOSTIC,
         **kwargs,
@@ -204,18 +213,24 @@ def _ct_group_power(
         icon=None,
         entity_category=category,
         value_fn=lambda device: device.ct_groups.get(key),
+        clamp_type_fn=lambda _: key,
     )
 
 
 def _ct_group_energy(key: str) -> MyenergiSensorDescription:
     """Today's energy of all clamps of one type."""
     # Grid and battery clamps measure both ways: one direction minus the other
-    net = "net " if "grid" in key or "battery" in key else ""
+    is_net = "grid" in key or "battery" in key
     return _energy(
         key,
-        f"{_ct_group_label(key)} {net}energy today",
+        f"{_ct_group_label(key)} {'net ' if is_net else ''}energy today",
+        # A net counter can go down, so it is not "total increasing"
+        state_class=(
+            SensorStateClass.TOTAL if is_net else SensorStateClass.TOTAL_INCREASING
+        ),
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda device: device.history_data.get(key),
+        clamp_type_fn=lambda _: key,
     )
 
 
@@ -291,7 +306,9 @@ HUB_SENSORS = (
     MyenergiSensorDescription(
         key="frequency_grid",
         name="Grid frequency",
+        device_class=SensorDeviceClass.FREQUENCY,
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        suggested_display_precision=2,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:sine-wave",
@@ -408,7 +425,9 @@ LIBBI_SENSORS = (
     MyenergiSensorDescription(
         key="supply_frequency",
         name="Frequency",
+        device_class=SensorDeviceClass.FREQUENCY,
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        suggested_display_precision=2,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:sine-wave",
@@ -416,7 +435,7 @@ LIBBI_SENSORS = (
     MyenergiSensorDescription(
         key="inverter_size",
         name="Inverter size",
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:flash",
     ),
@@ -441,6 +460,46 @@ LIBBI_SENSORS = (
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
     ),
 )
+
+
+# Figures about the whole house, which the hub already has. Older versions also
+# created them on every device; existing ones are kept.
+ON_HUB_KEYS = (
+    "power-ct_grid",
+    "power-ct_generation",
+    "power-ct_ac_battery",
+    "ct_grid",
+    "ct_generation",
+    "grid_import",
+    "grid_export",
+    "generated",
+)
+
+# Clamps that measure the device itself, or nothing
+OWN_CLAMP_TYPES = ("ct_internal_load", "ct_dcpv", "ct_none")
+
+
+def _is_external_clamp(device, description: MyenergiSensorDescription) -> bool:
+    """Whether a clamp measures a wire elsewhere in the house.
+
+    Measuring is all a Harvi does, so its clamps are its own.
+    """
+    if description.clamp_type_fn is None or device.kind == HARVI:
+        return False
+    return description.clamp_type_fn(device) not in OWN_CLAMP_TYPES
+
+
+def _has_sensor(
+    device, description: MyenergiSensorDescription, existing_keys: set[str]
+) -> bool:
+    """Whether the device gets this sensor."""
+    is_existing = description.key in existing_keys
+    # Measuring is all a Harvi does, so it keeps its totals
+    if description.key in ON_HUB_KEYS and device.kind != HARVI:
+        return is_existing
+    if description.exists_fn(device):
+        return True
+    return description.keep_existing and is_existing
 
 
 def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescription]:
@@ -468,8 +527,7 @@ def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescr
     return [
         description
         for description in descriptions
-        if description.exists_fn(device)
-        or (description.keep_existing and description.key in existing_keys)
+        if _has_sensor(device, description, existing_keys)
     ]
 
 
@@ -735,6 +793,22 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
             self._attr_name = description.name_fn(device)
 
     @property
+    def device_info(self):
+        """Give the external clamps their own device, connected via this one."""
+        if not _is_external_clamp(self.device, self.entity_description):
+            return super().device_info
+        serial = self.device.serial_number
+        return DeviceInfo(
+            identifiers={(DOMAIN, f"{serial}-clamps")},
+            translation_key="clamps",
+            translation_placeholders={"device": self.device.name},
+            model="CT clamps",
+            manufacturer="myenergi",
+            # Registered already: COMMON_SENSORS starts with a sensor of the device
+            **connected_via(self.hass, self.config_entry.entry_id, (DOMAIN, serial)),
+        )
+
+    @property
     def available(self) -> bool:
         """Keep "Last seen" readable for a device that stopped reporting."""
         if self.entity_description.key == "device_data_timestamp":
@@ -748,3 +822,10 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
             self.entity_description.key
         )
         return value_fn(self.device)
+
+    @property
+    def last_reset(self) -> datetime | None:
+        """Tell when a net counter started at zero; the others never go down."""
+        if self.state_class == SensorStateClass.TOTAL:
+            return self.coordinator.history_start
+        return None
