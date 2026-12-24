@@ -720,9 +720,9 @@ async def test_import_price_drops_known_prices_when_the_tariff_changes(
 @pytest.mark.parametrize(
     ("zsh", "state"),
     [
-        (4, "Waiting for surplus"),
-        (10, "EV is full"),
-        (52, "Phase switching in progress"),
+        (4, "waiting for surplus"),
+        (10, "ev is full"),
+        (52, "phase switching in progress"),
         (999, STATE_UNKNOWN),
     ],
 )
@@ -772,4 +772,6 @@ async def test_zappi_detailed_status_is_an_enum(hass: HomeAssistant) -> None:
     options = attributes["options"]
     assert attributes["device_class"] == "enum"
     assert len(options) == len(set(options))
-    assert {*ZSH_STATUS.values(), *ZSH_6_STATUS.values(), "Locked"} <= set(options)
+    assert {*ZSH_STATUS.values(), *ZSH_6_STATUS.values(), "zappi locked"} <= set(
+        options
+    )
