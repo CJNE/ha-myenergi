@@ -39,7 +39,7 @@ all goes in `unit/`.
 | `test_switch.py` | `switch.py` | Entity snapshot, turning charge from grid on and off, a failed command |
 | `test_services.py` | actions | Device actions (boost, unlock) and tariff actions, including the tariff sensors they change |
 | `diagnostics/test_diagnostics_files.py` | test data | Each diagnostics file follows its README |
-| `diagnostics/test_diagnostics.py` | `diagnostics.py` | The download hides real serials |
+| `diagnostics/test_diagnostics.py` | `diagnostics.py` | The download hides real serials, shows the state and last error, and works after a failed setup |
 | `http/test_http.py` | with real pymyenergi | Real replies and status codes, from setup to commands |
 | `unit/test_tariff.py` | `tariff.py` | Tariff helpers, without Home Assistant |
 | `unit/test_claude_hooks.py` | `.claude/hooks/` | Repository tooling |
