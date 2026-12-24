@@ -170,25 +170,52 @@ async def test_no_hub_battery_power_without_a_battery_clamp(
 
 
 @pytest.mark.parametrize(
-    ("sta", "expected"),
+    ("zsh", "state"),
     [
-        pytest.param(0, "Unkn0", id="0"),
-        pytest.param(1, "Paused", id="1"),
-        pytest.param(2, "Unkn2", id="2"),
-        pytest.param(3, "Charging", id="3"),
-        pytest.param(4, "Boosting", id="4"),
-        pytest.param(5, "Completed", id="5"),
-        pytest.param(REMOVED, "Paused", id="missing"),
+        (1, "ev disconnected"),
+        (10, "ev is full"),
+        (52, "phase switching in progress"),
+        (999, STATE_UNKNOWN),
     ],
 )
+@pytest.mark.usefixtures("init_integration")
 async def test_zappi_status(
-    hass: HomeAssistant, caplog, set_device_field, sta, expected: str
+    hass: HomeAssistant, set_device_field, zsh: int, state: str
 ) -> None:
-    """The Zappi Status sensor shows the text for each `sta` code."""
-    state = await state_after_change(
-        hass, caplog, set_device_field, "sensor", ZAPPI, "status", "sta", sta
+    """The Zappi Status sensor shows the myenergi app's text for `zsh`."""
+    await set_device_field(ZAPPI, "zsh", zsh)
+
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-status")
+    assert hass.states.get(entity_id).state == state
+
+
+@pytest.mark.parametrize(
+    ("sta", "state"), [(3, "charging..."), (REMOVED, STATE_UNKNOWN)]
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_status_without_zsh(
+    hass: HomeAssistant, set_device_field, sta, state: str
+) -> None:
+    """Without `zsh` the Status sensor reads `sta`, never a made-up "Paused"."""
+    await set_device_field(ZAPPI, "zsh", REMOVED)
+    await set_device_field(ZAPPI, "sta", sta)
+
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-status")
+    assert hass.states.get(entity_id).state == state
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_status_is_an_enum(hass: HomeAssistant) -> None:
+    """Home Assistant knows every status the sensor can have, each once."""
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-status")
+    attributes = hass.states.get(entity_id).attributes
+
+    options = attributes["options"]
+    assert attributes["device_class"] == "enum"
+    assert len(options) == len(set(options))
+    assert {*ZSH_STATUS.values(), *ZSH_6_STATUS.values(), "zappi locked"} <= set(
+        options
     )
-    assert state == expected
 
 
 @pytest.mark.parametrize(
@@ -718,26 +745,6 @@ async def test_import_price_drops_known_prices_when_the_tariff_changes(
 
 
 @pytest.mark.parametrize(
-    ("zsh", "state"),
-    [
-        (4, "waiting for surplus"),
-        (10, "ev is full"),
-        (52, "phase switching in progress"),
-        (999, STATE_UNKNOWN),
-    ],
-)
-@pytest.mark.usefixtures("init_integration")
-async def test_zappi_detailed_status(
-    hass: HomeAssistant, set_device_field, zsh: int, state: str
-) -> None:
-    """The Detailed status sensor shows the myenergi app's text for `zsh`."""
-    await set_device_field(ZAPPI, "zsh", zsh)
-
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-app_status")
-    assert hass.states.get(entity_id).state == state
-
-
-@pytest.mark.parametrize(
     ("flag", "state"), [("bsm", "Manual"), ("bss", "Smart"), ("bst", "Timer")]
 )
 @pytest.mark.usefixtures("init_integration")
@@ -750,28 +757,3 @@ async def test_zappi_active_boost(
 
     entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-active_boost")
     assert hass.states.get(entity_id).state == state
-
-
-@pytest.mark.usefixtures("init_integration")
-async def test_zappi_detailed_status_without_zsh(
-    hass: HomeAssistant, set_device_field
-) -> None:
-    """Without `zsh` the Detailed status sensor is unknown."""
-    await set_device_field(ZAPPI, "zsh", REMOVED)
-
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-app_status")
-    assert hass.states.get(entity_id).state == STATE_UNKNOWN
-
-
-@pytest.mark.usefixtures("init_integration")
-async def test_zappi_detailed_status_is_an_enum(hass: HomeAssistant) -> None:
-    """Home Assistant knows every status the sensor can have, each once."""
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-app_status")
-    attributes = hass.states.get(entity_id).attributes
-
-    options = attributes["options"]
-    assert attributes["device_class"] == "enum"
-    assert len(options) == len(set(options))
-    assert {*ZSH_STATUS.values(), *ZSH_6_STATUS.values(), "zappi locked"} <= set(
-        options
-    )

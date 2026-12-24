@@ -282,11 +282,11 @@ ZAPPI_EDDI_SENSORS = (
 
 ZAPPI_SENSORS = (
     MyenergiSensorDescription(key="num_phases", name="Number of phases"),
-    MyenergiSensorDescription(key="status", name="Status", icon="mdi:ev-station"),
     MyenergiSensorDescription(
-        key="app_status",
-        name="Detailed status",
+        key="status",
+        name="Status",
         icon="mdi:ev-station",
+        value_fn=operator.attrgetter("app_status"),
         device_class=SensorDeviceClass.ENUM,
         options=list(
             dict.fromkeys(
