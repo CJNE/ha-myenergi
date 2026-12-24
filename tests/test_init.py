@@ -136,6 +136,104 @@ async def test_devices(
         assert device == snapshot(name=device.name)
 
 
+async def test_devices_are_linked_to_the_hub(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    device_registry: dr.DeviceRegistry,
+    init_integration: ConfigEntry,
+) -> None:
+    """Home Assistant shows that every device is connected through the hub."""
+    hub = find_hub_device(hass, init_integration, MOCK_CONFIG[CONF_USERNAME])
+    others = [
+        device
+        for device in dr.async_entries_for_config_entry(
+            device_registry, init_integration.entry_id
+        )
+        # The clamps device is connected through its Zappi, tested below
+        if device.id != hub.id and not device.name.endswith(" clamps")
+    ]
+
+    assert len(others) == 6
+    assert {device.via_device_id for device in others} == {hub.id}
+    assert hub.via_device_id is None
+    assert "via_device" not in caplog.text
+
+
+async def test_external_clamps_move_to_their_own_device(
+    hass: HomeAssistant, device_registry: dr.DeviceRegistry, mock_myenergi: None
+) -> None:
+    """A grid clamp wired to a Zappi moves off the Zappi and keeps its entity id.
+
+    The clamp measures the house, not the Zappi. The Zappi's internal clamps stay.
+    """
+    entry = create_mock_myenergi_config_entry(hass)
+    zappi = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, 10000021)}
+    )
+    registry = er.async_get(hass)
+    grid, grid_total, internal = [
+        registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"{entry.entry_id}-10000021-{key}",
+            config_entry=entry,
+            device_id=zappi.id,
+            suggested_object_id=f"my_old_{number}",
+        ).entity_id
+        for number, key in enumerate(("ct4.power", "power-ct_grid", "ct1.power"))
+    ]
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    clamps = device_registry.async_get(registry.async_get(grid).device_id)
+    assert clamps.identifiers == {(DOMAIN, "10000021-clamps")}
+    assert clamps.name == "Test Zappi 1 clamps"
+    assert clamps.via_device_id == zappi.id
+    assert registry.async_get(grid_total).device_id == clamps.id
+    assert registry.async_get(internal).device_id == zappi.id
+    assert hass.states.get("sensor.my_old_0").state == "5191"
+
+
+async def test_no_clamps_device_without_external_clamps(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    init_integration: ConfigEntry,
+) -> None:
+    """Only Zappi 1 has external clamps here; a Harvi keeps its own clamps."""
+    names = {
+        device.name
+        for device in dr.async_entries_for_config_entry(
+            device_registry, init_integration.entry_id
+        )
+        if device.name.endswith(" clamps")
+    }
+
+    assert names == {"Test Zappi 1 clamps"}
+
+
+async def test_empty_clamps_device_can_be_deleted(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    init_integration: ConfigEntry,
+) -> None:
+    """A clamps device that lost its last sensor can be deleted, not one in use."""
+    registry = er.async_get(hass)
+    clamps = next(
+        device
+        for device in dr.async_entries_for_config_entry(
+            device_registry, init_integration.entry_id
+        )
+        if device.name == "Test Zappi 1 clamps"
+    )
+    assert not await async_remove_config_entry_device(hass, init_integration, clamps)
+
+    for entity in er.async_entries_for_device(registry, clamps.id):
+        registry.async_remove(entity.entity_id)
+
+    assert await async_remove_config_entry_device(hass, init_integration, clamps)
+
+
 async def test_tariff_sensors_move_to_the_account_device(
     hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
 ) -> None:
