@@ -748,4 +748,4 @@ async def test_existing_sensor_of_an_unused_clamp_stays(
 
     entity_id = get_entity_id(hass, "sensor", unique_id)
     assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
-    assert er.async_get(hass).async_get(entity_id).original_name == "CT2 power"
+    assert er.async_get(hass).async_get(entity_id).original_name == "Power CT2"

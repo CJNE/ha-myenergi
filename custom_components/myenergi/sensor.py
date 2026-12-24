@@ -88,14 +88,8 @@ def _energy(key: str, name: str, **kwargs) -> MyenergiSensorDescription:
     )
 
 
-def _clamp_type(name: str) -> str:
-    """A clamp type inside a name: "Internal Load" reads "internal load"."""
-    # Abbreviations keep their capitals: AC, DC, DCPV
-    return " ".join(word if word.isupper() else word.lower() for word in name.split())
-
-
 def _ct_group_label(key: str) -> str:
-    """The start of a clamp total's name: "ct_internal_load" is "Internal load"."""
+    """The clamp type in a name: "ct_internal_load" is "Internal load"."""
     words = key.removeprefix("ct_").split("_")
     label = " ".join(
         word.upper() if word in ("ac", "dc", "dcpv") else word for word in words
@@ -104,11 +98,11 @@ def _ct_group_label(key: str) -> str:
 
 
 def _clamp_name(number: int, device) -> str:
-    """For example "CT1 internal load power"; "CT2 power" when it is not set up."""
-    name = getattr(device, f"ct{number}").name
-    if name == "None":
-        return f"CT{number} power"
-    return f"CT{number} {_clamp_type(name)} power"
+    """For example "Grid power CT1"; "Power CT2" when it is not set up."""
+    clamp = getattr(device, f"ct{number}")
+    if clamp.name == "None":
+        return f"Power CT{number}"
+    return f"{_ct_group_label(clamp.name_as_key)} power CT{number}"
 
 
 def _clamp(number: int, **kwargs) -> MyenergiSensorDescription:
