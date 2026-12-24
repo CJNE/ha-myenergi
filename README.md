@@ -27,7 +27,7 @@ It will create HA devices depending on what you have installed:
   - Grid voltage sensor (V)
   - Grid frequency sensor (Hz)
   - Generation power sensor (W)
-  - Charging/heating power sensor (W)
+  - Total charging power sensor (W); car charging and Eddi heating together
   - Home power sensor (W); consumed power that is not charging, heating, generation and export
   - Energy generated today sensor (kWh)
   - Energy exported today sensor (kWh)
@@ -68,24 +68,24 @@ It will create HA devices depending on what you have installed:
 
 - Libbi
   - With API Key only
-    - Battery discharge today (kWh)
+    - Battery discharge energy today (kWh)
     - Battery size (kW)
     - Frequency (Hz)
-    - Grid CT2
-    - Grid export today (kWh)
-    - Grid import today (kWh)
-    - Internal Load CT1
+    - CT2 grid power (W)
+    - Grid export energy today (kWh)
+    - Grid import energy today (kWh)
+    - CT1 internal load power (W)
     - Inverter size
     - Operating Mode
-    - power ct dcpv (W)
-    - power ct internal load (W)
-    - SoC (State of Charge) (%)
-    - Solar generation today (kWh)
+    - DCPV power (W)
+    - Internal load power (W)
+    - State of charge (%)
+    - Solar generation energy today (kWh)
     - Status
     - Voltage (V)
   - With the myenergi app login
-    - Battery charge today (kWh)
-    - Charge target (kWh)
+    - Battery charge energy today (kWh)
+    - Charge target energy (kWh)
   - Charge from grid switch; turns charging the battery from the grid on and off
   - Charge Target (%) number; sets the battery charge target as a percentage of battery size (setting it needs app credentials)
   - Service to set charge target (`myenergi.myenergi_libbi_charge_target`): provide `chargetarget` in Wh (not kWh)
@@ -95,7 +95,18 @@ Common sensor entities may also include:
 - Serial number
 - Firmware version
 - Device priority; used for deciding which gets power first
-- Last update (diagnostic): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting.
+- Last seen (diagnostic, was "Last update"; existing installs keep the `..._last_update` entity ID): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting. A device that the cloud leaves out altogether shows as unavailable after 5 minutes; Last seen then still shows when it was last heard from.
+
+### CT clamp numbers
+
+A sensor such as `CT4 grid power` uses the number from the myenergi data, where a built-in clamp counts first. It can differ from the number in the device's **CT Config** menu:
+
+| Device | Built-in clamps in Home Assistant | CT1, CT2, CT3 in the device menu |
+| --- | --- | --- |
+| Zappi, single-phase | CT1 | CT2, CT3, CT4 |
+| Zappi, three-phase | CT1, CT2, CT3 | CT4, CT5, CT6 |
+| Eddi | CT1 | CT2, CT3 |
+| Harvi | none | CT1, CT2, CT3 |
 
 This Home Assistant integration talks to the myenergi API using the [pymyenergi python library](https://github.com/cjne/pymyenergi).
 
@@ -190,12 +201,14 @@ Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's se
 
 | Energy dashboard field | Sensor (kWh) |
 | --- | --- |
-| Electricity grid: energy imported from grid | Hub: `Grid import today` |
-| Electricity grid: energy exported to grid | Hub: `Grid export today` |
-| Solar panels | Hub: `Generated today` |
-| Home battery storage: energy charged into the battery | Libbi: `Battery charge today` |
-| Home battery storage: energy discharged from the battery | Libbi: `Battery discharge today` |
-| Individual devices | Zappi or Eddi: `Energy used today` |
+| Electricity grid: energy imported from grid | Hub: `Grid import energy today` |
+| Electricity grid: energy exported to grid | Hub: `Grid export energy today` |
+| Solar panels | Hub: `Solar generation energy today` |
+| Home battery storage: energy charged into the battery | Libbi: `Battery charge energy today` |
+| Home battery storage: energy discharged from the battery | Libbi: `Battery discharge energy today` |
+| Individual devices | Zappi or Eddi: `Consumed energy today` |
+
+Use each kind of energy once. The Libbi has grid and solar counters too, and `Internal load energy today` measures the same use as `Consumed energy today`; adding both counts it twice.
 
 Solar needs a generation CT clamp. The battery sensors have not been tested with a real Libbi.
 
@@ -205,14 +218,16 @@ Power sensors are optional. They show what is happening now and need Home Assist
 
 | Entry to edit | Field | Sensor (W) |
 | --- | --- | --- |
-| Grid connection | **Type of power measurement**: **Standard**, then **Power sensor** | Hub: `Power grid` |
-| Solar panels | **Solar production power** | Hub: `Power generation` |
-| Home battery | **Type of power measurement**: **Standard**, then **Battery power** | Hub: `Power battery` |
-| Individual device | **Device power consumption** | Zappi or Eddi: `power ct internal load` |
+| Grid connection | **Type of power measurement**: **Standard**, then **Power sensor** | Hub: `Grid power` |
+| Solar panels | **Solar production power** | Hub: `Solar generation power` |
+| Home battery | **Type of power measurement**: **Standard**, then **Battery power** | Hub: `Battery power` |
+| Individual device | **Device power consumption** | Zappi or Eddi: `Internal load power` |
 
-Then select **Save**. `Power grid` is positive when importing, which is what **Standard** expects. If you prefer **Two sensors**, use `Power import` and `Power export` instead.
+Then select **Save**. `Grid power` is positive when importing, which is what **Standard** expects. If you prefer **Two sensors**, use `Grid import power` and `Grid export power` instead.
 
-`Power battery` only exists if your system reports a battery CT, and has not been tested with a real Libbi. If charging shows as discharging, change the type to **Inverted**.
+The hub's `Home power` leaves out what your Zappi and Eddi use; the dashboard's own Home figure includes it.
+
+`Battery power` only exists if your system reports a battery CT, and has not been tested with a real Libbi. If charging shows as discharging, change the type to **Inverted**.
 
 To let the dashboard calculate costs from `Import price`, first set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff).
 
