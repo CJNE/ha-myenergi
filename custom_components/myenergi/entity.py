@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from pymyenergi.eddi import BOOST_TARGETS
@@ -28,28 +29,28 @@ def cannot_run(key: str, **placeholders: str) -> ServiceValidationError:
     )
 
 
-def hub_device_info(client) -> dict[str, Any]:
+def hub_device_info(client) -> DeviceInfo:
     """Describe the hub in the device registry."""
-    return {
-        "identifiers": {(DOMAIN, client.serial_number)},
-        "name": client.site_name,
-        "model": "Hub",
-        "manufacturer": "myenergi",
-    }
+    return DeviceInfo(
+        identifiers={(DOMAIN, client.serial_number)},
+        name=client.site_name,
+        model="Hub",
+        manufacturer="myenergi",
+    )
 
 
 def connected_via(
     hass: HomeAssistant, entry_id: str, identifier: tuple[str, Any]
-) -> dict[str, Any]:
+) -> DeviceInfo:
     """Link a device to the registered device it is connected through."""
     # Home Assistant before 2026.8 only knows "via_device"; 2027.8 removes it
     if not hasattr(dr, "async_get_device_id_by_identifier"):
-        return {"via_device": identifier}
-    return {
-        "via_device_id": dr.async_get_device_id_by_identifier(
+        return DeviceInfo(via_device=identifier)
+    return DeviceInfo(
+        via_device_id=dr.async_get_device_id_by_identifier(
             hass, identifier, config_entry_id=entry_id
         )
-    }
+    )
 
 
 class MyenergiEntity(CoordinatorEntity):
@@ -69,18 +70,18 @@ class MyenergiEntity(CoordinatorEntity):
 
     @property
     def device_info(self):
-        return {
-            "identifiers": {(DOMAIN, self.device.serial_number)},
-            "name": self.device.name,
-            "model": self.device.kind.capitalize(),
-            "manufacturer": "myenergi",
-            "sw_version": self.device.firmware_version,
+        return DeviceInfo(
+            identifiers={(DOMAIN, self.device.serial_number)},
+            name=self.device.name,
+            model=self.device.kind.capitalize(),
+            manufacturer="myenergi",
+            sw_version=self.device.firmware_version,
             **connected_via(
                 self.hass,
                 self.config_entry.entry_id,
                 (DOMAIN, self.coordinator.client.serial_number),
             ),
-        }
+        )
 
     @property
     def entity_category(self):
