@@ -289,7 +289,9 @@ ZAPPI_SENSORS = (
         icon="mdi:ev-station",
         device_class=SensorDeviceClass.ENUM,
         options=list(
-            dict.fromkeys([*ZSH_STATUS.values(), *ZSH_6_STATUS.values(), "Locked"])
+            dict.fromkeys(
+                [*ZSH_STATUS.values(), *ZSH_6_STATUS.values(), "zappi locked"]
+            )
         ),
     ),
     MyenergiSensorDescription(
