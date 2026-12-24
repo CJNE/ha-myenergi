@@ -35,8 +35,6 @@ from pymyenergi.exceptions import TimeoutException
 
 from custom_components.myenergi.const import DOMAIN
 
-from custom_components.myenergi.const import DOMAIN
-
 from . import create_mock_myenergi_config_entry
 from . import get_entity_id
 from . import next_poll
