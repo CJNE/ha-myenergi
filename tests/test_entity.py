@@ -35,7 +35,7 @@ async def test_friendly_name_is_device_name_plus_entity_name(
     hub_state = hass.states.get(get_entity_id(hass, *TEST_HUB_SENSOR_POWER_GRID))
 
     assert zappi_state.attributes[ATTR_FRIENDLY_NAME] == "Test Zappi 1 Charge Mode"
-    assert hub_state.attributes[ATTR_FRIENDLY_NAME] == "Test Site Power grid"
+    assert hub_state.attributes[ATTR_FRIENDLY_NAME] == "Test Site Grid power"
 
 
 @pytest.mark.usefixtures("init_integration")
@@ -86,7 +86,7 @@ async def test_switch_needs_app_login(
 async def test_tariff_sensor_names(
     hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
 ) -> None:
-    """Tariff sensors are named like the other hub sensors: site name, then what."""
+    """Tariff sensors are named after the account device: site name, account, what."""
     await set_up_with_app_login(hass)
 
     names = {
@@ -95,10 +95,70 @@ async def test_tariff_sensor_names(
     }
 
     assert names == {
-        "energy_supplier": "Test Site Energy supplier",
-        "energy_tariff": "Test Site Energy tariff",
-        "import_price": "Test Site Import price",
+        "energy_supplier": "Test Site account Energy supplier",
+        "energy_tariff": "Test Site account Energy tariff",
+        "import_price": "Test Site account Import price",
     }
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+@pytest.mark.parametrize(
+    ("key", "name"),
+    [
+        ("state_of_charge", "State of charge"),
+        ("grid_import", "Grid import energy today"),
+        ("grid_export", "Grid export energy today"),
+        ("battery_charge", "Battery charge energy today"),
+        ("battery_discharge", "Battery discharge energy today"),
+        ("charge_target", "Charge target energy"),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_libbi_sensor_names(hass: HomeAssistant, key: str, name: str) -> None:
+    """Libbi counters say what they count, in which direction and over what period."""
+    entry = er.async_get(hass).async_get(
+        get_entity_id(hass, "sensor", f"77889900ab-10000041-{key}")
+    )
+
+    assert entry.original_name == name
+
+
+@pytest.mark.parametrize(
+    ("key", "name"),
+    [
+        ("hub-test_username-power_grid", "Grid power"),
+        ("hub-test_username-voltage_grid", "Grid voltage"),
+        ("hub-test_username-frequency_grid", "Grid frequency"),
+        ("hub-test_username-power_import", "Grid import power"),
+        ("hub-test_username-power_export", "Grid export power"),
+        ("hub-test_username-consumption_home", "Home power"),
+        ("hub-test_username-power_generation", "Solar generation power"),
+        ("hub-test_username-energy_generated", "Solar generation energy today"),
+        ("hub-test_username-power_charging", "Total charging power"),
+        ("hub-test_username-energy_imported", "Grid import energy today"),
+        ("hub-test_username-energy_exported", "Grid export energy today"),
+        ("hub-test_username-energy_green", "Green energy today"),
+        ("hub-test_username-firmware_version", "Firmware"),
+        ("hub-test_username-serial_number", "Serial number"),
+        ("10000021-charge_added", "Charge added session"),
+        ("10000021-energy_total", "Consumed energy today"),
+        ("10000021-ct_grid", "Grid net energy today"),
+        ("10000021-ct_internal_load", "Internal load energy today"),
+        ("10000021-power-ct_internal_load", "Internal load power"),
+        ("10000021-ct1.power", "CT1 internal load power"),
+        ("10000001-consumed_session", "Consumed energy session"),
+        ("10000001-active_heater", "Active heater"),
+        ("10000002-temp_1", "Tank 2 temperature"),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_sensor_names(hass: HomeAssistant, key: str, name: str) -> None:
+    """Sensors have plain English names."""
+    entry = er.async_get(hass).async_get(
+        get_entity_id(hass, "sensor", f"77889900ab-{key}")
+    )
+
+    assert entry.original_name == name
 
 
 async def _select_charge_mode(hass: HomeAssistant, option: str) -> None:

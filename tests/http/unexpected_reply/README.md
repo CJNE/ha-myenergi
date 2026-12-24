@@ -21,7 +21,7 @@ pytest tests/http --no-cov -k test_unexpected_reply
 `test_unexpected_reply` makes the status fail for three polls, then answer
 again, and checks that:
 
-- the config entry stays loaded and the "Last update" sensor is unavailable;
+- the config entry stays loaded and the "Last seen" sensor is unavailable;
 - one line is logged, with the cause and no traceback;
 - the sensor shows the new time after the cloud answers again, and the log says
   the integration recovered.

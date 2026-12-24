@@ -154,7 +154,7 @@ jobs:
     # hacs.json's "homeassistant" changes, pin the
     # pytest-homeassistant-custom-component release for that version here
     # (HA's own pytest-homeassistant package starts at 2026.11).
-    name: Run tests (minimum Home Assistant 2024.12.0)
+    name: Run tests (minimum Home Assistant 2025.10.2)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     steps:
@@ -172,12 +172,11 @@ jobs:
           cache-dependency-glob: .github/workflows/tests.yaml
 
       - name: Install requirements
-        # 0.13.190 is Home Assistant 2024.12.0, which runs on Python 3.12 and
-        # 3.13 but not 3.14; 3.13 is the newest it supports. josepy 2 removed
-        # an API that this Home Assistant release still imports.
+        # 0.13.287 is Home Assistant 2025.10.2, which runs on Python 3.13.
+        # pycares 5 removed an API that this Home Assistant release still uses.
         run: |
           uv venv
-          uv pip install "pytest-homeassistant-custom-component==0.13.190" "pymyenergi==0.3.2" "josepy<2"
+          uv pip install "pytest-homeassistant-custom-component==0.13.287" "pymyenergi==0.3.3" "pycares<5"
 
       - name: Tests suite
         # Coverage is enforced by the main test job.

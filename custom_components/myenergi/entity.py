@@ -2,12 +2,14 @@
 
 import logging
 from collections.abc import Awaitable
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 from pymyenergi.eddi import BOOST_TARGETS
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
@@ -15,6 +17,9 @@ from pymyenergi.exceptions import TimeoutException
 from .const import DOMAIN
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
+
+# A device may miss a reply; after this long its old values are not shown
+MISSING_DEVICE_GRACE = timedelta(minutes=5)
 
 
 def cannot_run(key: str, **placeholders: str) -> ServiceValidationError:
@@ -41,21 +46,6 @@ class MyenergiEntity(CoordinatorEntity):
             if self.meta.get("category", None) is not None:
                 self.meta["category"] = EntityCategory(self.meta["category"])
 
-    #    async def async_added_to_hass(self):
-    #        """Run when about to be added to hass."""
-    #        async_dispatcher_connect(
-    #            # The Hass Object
-    #            self.hass,
-    #            # The Signal to listen for.
-    #            # Try to make it unique per entity instance
-    #            # so include something like entity_id
-    #            # or other unique data from the service call
-    #            self.entity_id,
-    #            # Function handle to call when signal is received
-    #            self.libbi_set_charge_target
-    #        )
-    #        _LOGGER.debug("registered signal with HA")
-    #
     @property
     def device_info(self):
         return {
@@ -65,6 +55,14 @@ class MyenergiEntity(CoordinatorEntity):
             "manufacturer": "myenergi",
             "sw_version": self.device.firmware_version,
         }
+
+    @property
+    def available(self) -> bool:
+        """Unavailable once the hub's replies have left the device out too long."""
+        since = self.device.missing_since
+        return super().available and (
+            since is None or dt_util.utcnow() - since < MISSING_DEVICE_GRACE
+        )
 
     @property
     def entity_category(self):
