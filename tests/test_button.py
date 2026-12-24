@@ -62,14 +62,14 @@ async def test_last_error_stays_after_the_fault(
     assert last_error(hass) == "No error"
 
     await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
-    assert last_error(hass) == "RCD tripped"
+    assert last_error(hass) == "rcd tripped"
     assert last_error(hass, OTHER_ZAPPI) == "No error"
 
     await set_device_field(ZAPPI, "zsh", DISCONNECTED)
-    assert last_error(hass) == "RCD tripped"
+    assert last_error(hass) == "rcd tripped"
 
     await set_device_field(ZAPPI, "zsh", LOCK_FAULT)
-    assert last_error(hass) == "Lock fault"
+    assert last_error(hass) == "lock fault"
 
 
 async def test_last_error_survives_a_restart(
@@ -82,7 +82,7 @@ async def test_last_error_survives_a_restart(
     await hass.config_entries.async_reload(init_integration.entry_id)
     await hass.async_block_till_done()
 
-    assert last_error(hass) == "RCD tripped"
+    assert last_error(hass) == "rcd tripped"
 
 
 @pytest.mark.usefixtures("init_integration")
@@ -95,7 +95,7 @@ async def test_clear_last_error(hass: HomeAssistant, set_device_field) -> None:
     await press_clear(hass)
 
     assert last_error(hass) == "No error"
-    assert last_error(hass, OTHER_ZAPPI) == "RCD tripped"
+    assert last_error(hass, OTHER_ZAPPI) == "rcd tripped"
 
 
 @pytest.mark.usefixtures("init_integration")
@@ -106,7 +106,7 @@ async def test_clear_during_a_fault(hass: HomeAssistant, set_device_field) -> No
     assert last_error(hass) == "No error"
 
     await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
-    assert last_error(hass) == "RCD tripped"
+    assert last_error(hass) == "rcd tripped"
 
 
 async def test_last_error_tells_when_the_fault_appeared(
