@@ -34,7 +34,7 @@ async def test_friendly_name_is_device_name_plus_entity_name(
     zappi_state = hass.states.get(get_entity_id(hass, *TEST_ZAPPI_SELECT_CHARGE_MODE))
     hub_state = hass.states.get(get_entity_id(hass, *TEST_HUB_SENSOR_POWER_GRID))
 
-    assert zappi_state.attributes[ATTR_FRIENDLY_NAME] == "Test Zappi 1 Charge mode"
+    assert zappi_state.attributes[ATTR_FRIENDLY_NAME] == "Test Zappi 1 Charging mode"
     assert hub_state.attributes[ATTR_FRIENDLY_NAME] == "Test Site Grid power"
 
 
@@ -45,7 +45,7 @@ async def test_new_entity_id_does_not_repeat_device_name(
     """A new install gets an entity_id with the device name only once."""
     entity_id = get_entity_id(hass, *TEST_ZAPPI_SELECT_CHARGE_MODE)
 
-    assert entity_id == "select.test_zappi_1_charge_mode"
+    assert entity_id == "select.test_zappi_1_charging_mode"
 
 
 @pytest.mark.usefixtures("mock_myenergi")
@@ -67,7 +67,7 @@ async def test_existing_entity_id_is_kept(
     entity_id = get_entity_id(hass, *TEST_ZAPPI_SELECT_CHARGE_MODE)
     assert entity_id == "select.myenergi_test_zappi_1_charge_mode"
     state = hass.states.get(entity_id)
-    assert state.attributes[ATTR_FRIENDLY_NAME] == "Test Zappi 1 Charge mode"
+    assert state.attributes[ATTR_FRIENDLY_NAME] == "Test Zappi 1 Charging mode"
 
 
 @pytest.mark.parametrize("site", ["libbi1"])
@@ -256,12 +256,12 @@ async def test_unload_cancels_the_polls_after_a_command(
 @pytest.mark.parametrize(
     ("site", "domain", "key", "name"),
     [
-        ("eddi2_harvi2_zappi2", "select", "10000021-charge_mode", "Charge mode"),
+        ("eddi2_harvi2_zappi2", "select", "10000021-charge_mode", "Charging mode"),
         (
             "eddi2_harvi2_zappi2",
             "select",
             "10000021-phase_setting_select",
-            "Phase setting",
+            "Phase switching",
         ),
         ("eddi2_harvi2_zappi2", "select", "10000001-operating_mode", "Operating mode"),
         (
@@ -283,6 +283,7 @@ async def test_unload_cancels_the_polls_after_a_command(
             "Heater priority",
         ),
         ("eddi2_harvi2_zappi2", "binary_sensor", "10000021-bsm", "Manual boost"),
+        ("libbi1", "switch", "10000041-charge_from_grid", "Charging from the grid"),
         (
             "eddi2_harvi2_zappi2",
             "binary_sensor",

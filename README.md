@@ -36,8 +36,8 @@ It will create HA devices depending on what you have installed:
 
 - Zappi
 
-  - Charge mode selector (Stopped, Fast, Eco and Eco+)
-  - Phase setting (Automatic, 1 phase, 3 phase); Used in Eco+ charge mode
+  - Charging mode selector (Stopped, Fast, Eco and Eco+)
+  - Phase switching (Automatic, 1 phase, 3 phase); Used in Eco+ charging mode
   - Charge added this session sensor (kWh)
   - Energy consumed today sensor (kWh)
   - Energy diverted today sensor (kWh)
@@ -86,7 +86,7 @@ It will create HA devices depending on what you have installed:
   - With the myenergi app login
     - Battery charge energy today (kWh)
     - Charge target energy (kWh)
-  - Charge from grid switch; turns charging the battery from the grid on and off
+  - Charging from the grid switch; turns charging the battery from the grid on and off
   - Charge target number (%); sets the battery charge target as a percentage of battery size (setting it needs app credentials)
   - Service to set charge target (`myenergi.myenergi_libbi_charge_target`): provide `chargetarget` in Wh (not kWh)
 
@@ -305,7 +305,7 @@ data:
 ```
 
 Writing a cheap price band is what makes a Libbi charge from the grid during an
-ad-hoc cheap import period, since the app's charge mode cannot be set directly.
+ad-hoc cheap import period, since the app's charging mode cannot be set directly.
 
 Changing to a *genuinely different* supplier or tariff is not well tested and
 may discard the price schedule; re-sending the current supplier and tariff is
@@ -390,7 +390,7 @@ The integration reads your devices every 60 seconds, and the "today" energy tota
 
 After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds.
 
-Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charge mode**.
+Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charging mode**.
 
 | Action | Device | Fields |
 | --- | --- | --- |
