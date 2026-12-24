@@ -26,7 +26,7 @@
     'name_by_user': None,
     'serial_number': None,
     'sw_version': '3200S5.402',
-    'via_device_id': None,
+    'via_device_id': <DeviceEntry identifiers=[('myenergi', 'test_username')]>,
   })
 # ---
 # name: test_devices[Test Eddi 2]
@@ -56,7 +56,7 @@
     'name_by_user': None,
     'serial_number': None,
     'sw_version': '3202S5.408',
-    'via_device_id': None,
+    'via_device_id': <DeviceEntry identifiers=[('myenergi', 'test_username')]>,
   })
 # ---
 # name: test_devices[Test Harvi 1]
@@ -86,7 +86,7 @@
     'name_by_user': None,
     'serial_number': None,
     'sw_version': '3170S0.000',
-    'via_device_id': None,
+    'via_device_id': <DeviceEntry identifiers=[('myenergi', 'test_username')]>,
   })
 # ---
 # name: test_devices[Test Harvi 2]
@@ -116,7 +116,7 @@
     'name_by_user': None,
     'serial_number': None,
     'sw_version': '3170S0.000',
-    'via_device_id': None,
+    'via_device_id': <DeviceEntry identifiers=[('myenergi', 'test_username')]>,
   })
 # ---
 # name: test_devices[Test Site]
@@ -176,7 +176,7 @@
     'name_by_user': None,
     'serial_number': None,
     'sw_version': '3560S5.402',
-    'via_device_id': None,
+    'via_device_id': <DeviceEntry identifiers=[('myenergi', 'test_username')]>,
   })
 # ---
 # name: test_devices[Test Zappi 2]
@@ -206,6 +206,6 @@
     'name_by_user': None,
     'serial_number': None,
     'sw_version': '3560S5.418',
-    'via_device_id': None,
+    'via_device_id': <DeviceEntry identifiers=[('myenergi', 'test_username')]>,
   })
 # ---

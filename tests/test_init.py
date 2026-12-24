@@ -136,6 +136,28 @@ async def test_devices(
         assert device == snapshot(name=device.name)
 
 
+async def test_devices_are_linked_to_the_hub(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    device_registry: dr.DeviceRegistry,
+    init_integration: ConfigEntry,
+) -> None:
+    """Home Assistant shows that every device is connected through the hub."""
+    hub = find_hub_device(hass, init_integration, MOCK_CONFIG[CONF_USERNAME])
+    others = [
+        device
+        for device in dr.async_entries_for_config_entry(
+            device_registry, init_integration.entry_id
+        )
+        if device.id != hub.id
+    ]
+
+    assert len(others) == 6
+    assert {device.via_device_id for device in others} == {hub.id}
+    assert hub.via_device_id is None
+    assert "via_device" not in caplog.text
+
+
 async def test_tariff_sensors_move_to_the_account_device(
     hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
 ) -> None:

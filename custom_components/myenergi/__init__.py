@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.core_config import Config
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.httpx_client import get_async_client
 from pymyenergi.client import MyenergiClient
@@ -27,6 +28,7 @@ from .coordinator import MIN_SCAN_INTERVAL
 from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
 from .coordinator import MyenergiTariffDataUpdateCoordinator
+from .entity import hub_device_info
 from .services import async_setup_services
 
 # Set up from the UI only; there is no YAML configuration.
@@ -108,6 +110,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: MyenergiConfigEntry):
     await coordinator.async_config_entry_first_refresh()
 
     entry.runtime_data = coordinator
+
+    # The other devices are linked to the hub, so it has to be there first
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, **hub_device_info(client)
+    )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
