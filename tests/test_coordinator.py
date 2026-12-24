@@ -545,12 +545,12 @@ async def test_device_gone_from_the_reply_is_unavailable_after_five_minutes(
     full_site = load_diagnostics("eddi2_harvi2_zappi2")
     without_eddi = without_devices(full_site, "eddi")
     eddi_mode = get_entity_id(hass, "select", "77889900ab-10000001-operating_mode")
-    last_update = get_entity_id(
+    last_seen = get_entity_id(
         hass, "sensor", "77889900ab-10000001-device_data_timestamp"
     )
     zappi = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
     mode_before = hass.states.get(eddi_mode).state
-    seen_before = hass.states.get(last_update).state
+    seen_before = hass.states.get(last_seen).state
 
     await poll_changed_site(hass, freezer, without_eddi)
     with cloud_sends(without_eddi):
@@ -559,7 +559,7 @@ async def test_device_gone_from_the_reply_is_unavailable_after_five_minutes(
 
         await next_poll(hass, freezer)
         assert hass.states.get(eddi_mode).state == STATE_UNAVAILABLE
-        assert hass.states.get(last_update).state == seen_before
+        assert hass.states.get(last_seen).state == seen_before
         assert hass.states.get(zappi).state != STATE_UNAVAILABLE
 
     await poll_changed_site(hass, freezer, full_site)

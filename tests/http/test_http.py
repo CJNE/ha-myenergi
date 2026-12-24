@@ -36,8 +36,8 @@ SERVER = "s99.myenergi.net"  # the server the captured director names
 ZAPPI = "10000002"
 
 # The captured status says the Zappi last reported at 19:37:58 UTC.
-LAST_UPDATE = "2026-12-18T19:37:58+00:00"
-LAST_UPDATE_A_MINUTE_LATER = "2026-12-18T19:38:58+00:00"
+LAST_SEEN = "2026-12-18T19:37:58+00:00"
+LAST_SEEN_A_MINUTE_LATER = "2026-12-18T19:38:58+00:00"
 
 
 def _body(file: str) -> str:
@@ -139,7 +139,7 @@ def _entity_id(hass: HomeAssistant, domain: str, entry: ConfigEntry, key: str) -
     return er.async_get(hass).async_get_entity_id(domain, DOMAIN, unique_id)
 
 
-def _last_update(hass: HomeAssistant, entry: ConfigEntry) -> str:
+def _last_seen(hass: HomeAssistant, entry: ConfigEntry) -> str:
     """Return the state of the Zappi's "Last seen" sensor."""
     entity_id = _entity_id(hass, "sensor", entry, "device_data_timestamp")
     return hass.states.get(entity_id).state
@@ -190,7 +190,7 @@ async def test_read(
     # The entry loads, the sensor shows the time in the captured status, and
     # nothing wrong is logged.
     assert mock_config_entry.state is ConfigEntryState.LOADED
-    assert _last_update(hass, mock_config_entry) == LAST_UPDATE
+    assert _last_seen(hass, mock_config_entry) == LAST_SEEN
     assert _problems(caplog) == []
 
     # The integration asked the director which server to use, then that server
@@ -324,7 +324,7 @@ async def _assert_outage_and_recovery(
     # The entry stays loaded and the sensor unavailable. One line is logged, with
     # the cause and no traceback, however many polls fail.
     assert entry.state is ConfigEntryState.LOADED
-    assert _last_update(hass, entry) == STATE_UNAVAILABLE
+    assert _last_seen(hass, entry) == STATE_UNAVAILABLE
     problems = _problems(caplog)
     assert len(problems) == 1
     assert problems[0].exc_info is None
@@ -337,7 +337,7 @@ async def _assert_outage_and_recovery(
     await _next_update(hass, entry)
 
     # The sensor shows the new time and the log says the integration recovered.
-    assert _last_update(hass, entry) == LAST_UPDATE_A_MINUTE_LATER
+    assert _last_seen(hass, entry) == LAST_SEEN_A_MINUTE_LATER
     assert any(
         "recovered" in r.getMessage()
         for r in caplog.records
@@ -448,7 +448,7 @@ async def test_server_unavailable_asks_the_director_again(
     # The server fails once.
     cloud["status"].mock(**_error(503))
     await _next_update(hass, cloud_integration)
-    assert _last_update(hass, cloud_integration) == STATE_UNAVAILABLE
+    assert _last_seen(hass, cloud_integration) == STATE_UNAVAILABLE
 
     # The director now names another server, and the cloud answers again.
     cloud["director"].mock(
@@ -459,4 +459,4 @@ async def test_server_unavailable_asks_the_director_again(
 
     # The poll went to the new server.
     assert cloud["status"].calls.last.request.url.host == "s19.myenergi.net"
-    assert _last_update(hass, cloud_integration) == LAST_UPDATE
+    assert _last_seen(hass, cloud_integration) == LAST_SEEN
