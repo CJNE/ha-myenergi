@@ -51,7 +51,7 @@ ZAPPIS = [10000021, 10000321]
 async def test_zappi_charge_mode(
     hass: HomeAssistant, caplog, set_device_field, zmo, expected: str
 ) -> None:
-    """The Zappi Charge mode select shows the mode for each `zmo` code.
+    """The Zappi Charging mode select shows the mode for each `zmo` code.
 
     Code 0 ("None") is not one of the options, so Home Assistant shows unknown.
     """

@@ -191,7 +191,7 @@ class MinimumGreenLevelNumber(MyenergiEntity, NumberEntity):
 
 
 class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
-    """Charge Target"""
+    """Charge target of the Libbi battery"""
 
     _attr_native_unit_of_measurement = PERCENTAGE
 
