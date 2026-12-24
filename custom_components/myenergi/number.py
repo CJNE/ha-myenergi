@@ -167,7 +167,9 @@ class MinimumGreenLevelNumber(MyenergiEntity, NumberEntity):
     @property
     def native_value(self):
         """Return the state of the sensor."""
-        return self.device.minimum_green_level
+        level = self.device.minimum_green_level
+        # pymyenergi gives -1 when the Zappi sends no level
+        return None if level == -1 else level
 
     async def async_set_native_value(self, value: float) -> None:
         """Change the selected option."""
@@ -211,7 +213,7 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
     @property
     def _usable_wh(self):
         """Return the usable battery capacity in Wh, or 0 when unknown."""
-        return self.device.battery_size * 1000 * LIBBI_USABLE_CAPACITY_FACTOR
+        return (self.device.battery_size or 0) * 1000 * LIBBI_USABLE_CAPACITY_FACTOR
 
     @property
     def native_value(self):
