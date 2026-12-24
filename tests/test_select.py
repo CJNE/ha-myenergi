@@ -80,6 +80,17 @@ async def test_eddi_operating_mode(
     assert state == expected
 
 
+@pytest.mark.parametrize("sta", [0, 2, 99, None, REMOVED])
+async def test_eddi_operating_mode_is_unknown_for_an_unknown_status(
+    hass: HomeAssistant, set_device_field, sta
+) -> None:
+    """A status without a name does not say the Eddi is in Normal mode."""
+    await set_device_field(EDDI, "sta", sta)
+
+    entity_id = get_entity_id(hass, "select", f"77889900ab-{EDDI}-operating_mode")
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+
 SELECT_COMMANDS = [
     (
         ZAPPIS,

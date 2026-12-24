@@ -168,7 +168,9 @@ class MinimumGreenLevelNumber(MyenergiEntity, NumberEntity):
     @property
     def native_value(self):
         """Return the state of the sensor."""
-        return self.device.minimum_green_level
+        level = self.device.minimum_green_level
+        # pymyenergi gives -1 when the Zappi sends no level
+        return None if level == -1 else level
 
     async def async_set_native_value(self, value: float) -> None:
         """Change the selected option."""
