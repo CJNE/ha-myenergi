@@ -51,7 +51,7 @@ ZAPPIS = [10000021, 10000321]
 async def test_zappi_charge_mode(
     hass: HomeAssistant, caplog, set_device_field, zmo, expected: str
 ) -> None:
-    """The Zappi Charge Mode select shows the mode for each `zmo` code.
+    """The Zappi Charging mode select shows the mode for each `zmo` code.
 
     Code 0 ("None") is not one of the options, so Home Assistant shows unknown.
     """
@@ -73,7 +73,7 @@ async def test_zappi_charge_mode(
 async def test_eddi_operating_mode(
     hass: HomeAssistant, caplog, set_device_field, sta, expected: str
 ) -> None:
-    """The Eddi Operating Mode select shows Stopped only for status code 6."""
+    """The Eddi Operating mode select shows Stopped only for status code 6."""
     state = await state_after_change(
         hass, caplog, set_device_field, "select", EDDI, "operating_mode", "sta", sta
     )
@@ -218,3 +218,11 @@ async def test_entities(
     await snapshot_entities(
         hass, entity_registry, snapshot, mock_config_entry, Platform.SELECT
     )
+
+
+async def test_charge_mode_does_not_use_phase_translations(
+    hass: HomeAssistant, init_integration
+) -> None:
+    """The charge mode select must not borrow the phase setting's translations."""
+    entity_id = get_entity_id(hass, "select", f"77889900ab-{ZAPPI}-charge_mode")
+    assert er.async_get(hass).async_get(entity_id).translation_key is None

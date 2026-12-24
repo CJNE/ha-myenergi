@@ -56,6 +56,9 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         # Set during setup when the entry has an app login
         self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
         self._history_read_at: datetime | None = None
+        self._history_failed = False
+        # Start of the day that the energy history counts from
+        self.history_start: datetime | None = None
 
         scan_interval = timedelta(
             seconds=entry.options.get(
@@ -76,10 +79,34 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         """Whether today's energy history needs to be read on this poll."""
         if self._history_read_at is None or self._history_read_at < start_of_day:
             return True
-        # Read on every poll just before midnight, so little of the day is lost
-        if now >= start_of_day + timedelta(days=1) - HISTORY_INTERVAL:
+        # Read on every poll just before midnight, so little of the day is lost.
+        # Not after a failed read: that one waits the normal interval.
+        before_midnight = now >= start_of_day + timedelta(days=1) - HISTORY_INTERVAL
+        if before_midnight and not self._history_failed:
             return True
         return now - self._history_read_at >= HISTORY_INTERVAL
+
+    async def _async_refresh_history(self, now: datetime, start_of_day: datetime):
+        """Read today's energy totals. A failure keeps the totals read before."""
+        _LOGGER.debug("Refresh history, start of day in UTC %s", start_of_day)
+        try:
+            await self.client.refresh_history(start_of_day, 24, "hour")
+        except WrongCredentials:
+            raise
+        except Exception as exception:
+            # Without any totals yet, fail the update so setup is retried
+            if self._history_read_at is None:
+                raise
+            if not self._history_failed:
+                _LOGGER.warning(
+                    "Could not read today's energy totals, keeping the last ones: %s",
+                    str(exception) or type(exception).__name__,
+                )
+            self._history_failed = True
+        else:
+            self._history_failed = False
+            self.history_start = start_of_day
+        self._history_read_at = now
 
     async def _async_update_data(self):
         """Update data via library."""
@@ -90,9 +117,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         try:
             await self.client.refresh()
             if self._history_is_due(now, utc_today):
-                _LOGGER.debug("Refresh history, start of day in UTC %s", utc_today)
-                await self.client.refresh_history(utc_today, 24, "hour")
-                self._history_read_at = now
+                await self._async_refresh_history(now, utc_today)
         except Exception as exception:
             # Name the cause (timeout, HTTP error, auth failure) in the HA log.
             # pymyenergi raises its exceptions without a message, so fall back

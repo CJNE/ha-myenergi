@@ -29,7 +29,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     device,
                     entry,
                     {
-                        "name": "Charge from grid",
+                        "name": "Charging from the grid",
                         "prop_name": "charge_from_grid",
                         "icon": "mdi:transmission-tower-import",
                         "update_func": "set_charge_from_grid",
