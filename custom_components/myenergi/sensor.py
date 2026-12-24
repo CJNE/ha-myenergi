@@ -178,6 +178,20 @@ def _status(
     )
 
 
+# The states the Zappi Status sensor has always had
+ZAPPI_STATUS_OPTIONS = [text for text in ZAPPI_STATES if not text.startswith("Unkn")]
+
+
+def _zappi_status(zappi) -> str | None:
+    """The `sta` text, "Paused" without a car or for a code without a text."""
+    if zappi.data.get("sta") is None:
+        return None
+    text = zappi.status
+    if zappi.plug_status == "EV Disconnected" or text not in ZAPPI_STATUS_OPTIONS:
+        return "Paused"
+    return text
+
+
 def _temperature(number: int) -> MyenergiSensorDescription:
     """An Eddi temperature probe; the cloud sends -1 when there is none."""
     return MyenergiSensorDescription(
@@ -392,7 +406,21 @@ ZAPPI_SENSORS = (
         # pymyenergi gives an empty text for a missing or unknown setting
         value_fn=lambda device: device.num_phases or None,
     ),
-    _status("sta", ZAPPI_STATES, icon="mdi:ev-station"),
+    MyenergiSensorDescription(
+        key="status",
+        name="Status",
+        icon="mdi:ev-station",
+        device_class=SensorDeviceClass.ENUM,
+        options=ZAPPI_STATUS_OPTIONS,
+        value_fn=_zappi_status,
+    ),
+    MyenergiSensorDescription(
+        key="sta",
+        name="Status code",
+        icon="mdi:ev-station",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=lambda device: device.data.get("sta"),
+    ),
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
     ),

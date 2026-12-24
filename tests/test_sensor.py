@@ -243,11 +243,48 @@ async def test_no_hub_battery_power_without_a_battery_clamp(
 async def test_zappi_status(
     hass: HomeAssistant, caplog, set_device_field, sta, expected: str
 ) -> None:
-    """The Zappi Status sensor shows the text for each `sta` code."""
+    """With a car plugged in, the Zappi Status shows the text for each `sta` code."""
+    await set_device_field(ZAPPI, "pst", "C2")
     state = await state_after_change(
         hass, caplog, set_device_field, "sensor", ZAPPI, "status", "sta", sta
     )
     assert state == expected
+
+
+@pytest.mark.parametrize(
+    ("pst", "sta", "expected"),
+    [
+        pytest.param("A", 3, "Paused", id="unplugged-charging"),
+        pytest.param("A", 4, "Paused", id="unplugged-boosting"),
+        pytest.param("A", 5, "Paused", id="unplugged-completed"),
+        pytest.param("B1", 0, "Paused", id="unknown-0"),
+        pytest.param("B1", 2, "Paused", id="unknown-2"),
+        pytest.param("B1", 21, "Paused", id="unknown-21"),
+        pytest.param("X", 5, "Completed", id="unknown-plug-code"),
+    ],
+)
+async def test_zappi_status_is_paused_when_unplugged_or_unknown(
+    hass: HomeAssistant, set_device_field, pst: str, sta: int, expected: str
+) -> None:
+    """Status reads "Paused" without a car and for a code without a text."""
+    await set_device_field(ZAPPI, "pst", pst)
+    await set_device_field(ZAPPI, "sta", sta)
+
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-status")
+    assert hass.states.get(entity_id).state == expected
+
+
+@pytest.mark.parametrize(
+    ("sta", "expected"), [(3, "3"), (21, "21"), (REMOVED, STATE_UNKNOWN)]
+)
+async def test_zappi_status_code(
+    hass: HomeAssistant, set_device_field, sta, expected: str
+) -> None:
+    """The Status code sensor shows `sta` as myenergi sends it."""
+    await set_device_field(ZAPPI, "sta", sta)
+
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-sta")
+    assert hass.states.get(entity_id).state == expected
 
 
 @pytest.mark.parametrize(
@@ -339,9 +376,6 @@ async def test_eddi_status(
 @pytest.mark.parametrize(
     ("serial", "key", "field", "value", "expected"),
     [
-        pytest.param(ZAPPI, "status", "sta", 0, STATE_UNKNOWN, id="zappi-sta-0"),
-        pytest.param(ZAPPI, "status", "sta", 2, STATE_UNKNOWN, id="zappi-sta-2"),
-        pytest.param(ZAPPI, "status", "sta", 21, STATE_UNKNOWN, id="zappi-sta-21"),
         pytest.param(ZAPPI, "plug_status", "pst", "X", STATE_UNKNOWN, id="zappi-pst"),
         pytest.param(
             ZAPPI,
