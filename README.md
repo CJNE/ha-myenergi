@@ -26,33 +26,33 @@ It will create HA devices depending on what you have installed:
   - Grid power sensor (W)
   - Grid voltage sensor (V)
   - Grid frequency sensor (Hz)
-  - Generation power sensor (W)
+  - Solar generation power sensor (W)
   - Total charging power sensor (W); car charging and Eddi heating together
   - Home power sensor (W); consumed power that is not charging, heating, generation and export
-  - Energy generated today sensor (kWh)
-  - Energy exported today sensor (kWh)
-  - Energy imported today sensor (kWh)
+  - Solar generation energy today sensor (kWh)
+  - Grid export energy today sensor (kWh)
+  - Grid import energy today sensor (kWh)
   - Green energy today sensor (kWh); this is the amount of generated energy that was used for charging or heating instead of being exported
 
 - Zappi
 
   - Charging mode selector (Stopped, Fast, Eco and Eco+)
   - Phase switching (Automatic, 1 phase, 3 phase); Used in Eco+ charging mode
-  - Charge added this session sensor (kWh)
-  - Energy consumed today sensor (kWh)
-  - Energy diverted today sensor (kWh)
+  - Charge added session sensor (kWh)
+  - Consumed energy today sensor (kWh)
+  - Green energy today sensor (kWh)
   - Power sensors for internal CT clamps (W)
   - Plug status sensor (EV Connected, Waiting for EV, Charging, EV Disconnected)
-  - Charger status sensor (Paused, Charging, Boosting, Completed)
+  - Status sensor (Paused, Charging, Boosting, Completed)
   - Minimum green level number input (%); how much power must be sourced from green sources (local generation) to do diversion charging
   - Service to start boost (provide boost amount in kWh as parameter)
   - Service to start smart boost (provide boost amount in kWh and desired finished time as parameters)
   - Service to stop boost
   - Service to unlock the Zappi
-  - Sensor for PIN Lock Status (This is not very useful in the real world)
-  - Sensor for Charge when Locked Status (This is the sensor that relates to the "unlock" service call and is the one you will want to use)
-  - Sensor for lock when plugged in status
-  - Sensor for lock when unplugged status
+  - Locked sensor (this is not very useful in the real world)
+  - Charge when locked sensor (this is the sensor that relates to the "unlock" service call and is the one you will want to use)
+  - Lock when plugged in sensor
+  - Lock when unplugged sensor
 
 - Eddi
 
@@ -73,10 +73,10 @@ It will create HA devices depending on what you have installed:
 - Libbi
   - With API Key only
     - Battery discharge energy today (kWh)
-    - Battery size (kW)
+    - Battery size (kWh)
     - Frequency (Hz)
     - CT1 internal load power (W)
-    - Inverter size
+    - Inverter size (kW)
     - Operating mode
     - DCPV power (W)
     - Internal load power (W)
