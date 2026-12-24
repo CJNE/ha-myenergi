@@ -56,6 +56,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         # Set during setup when the entry has an app login
         self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
         self._history_read_at: datetime | None = None
+        self._history_failed = False
 
         scan_interval = timedelta(
             seconds=entry.options.get(
@@ -81,6 +82,27 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             return True
         return now - self._history_read_at >= HISTORY_INTERVAL
 
+    async def _async_refresh_history(self, now: datetime, start_of_day: datetime):
+        """Read today's energy totals. A failure keeps the totals read before."""
+        _LOGGER.debug("Refresh history, start of day in UTC %s", start_of_day)
+        try:
+            await self.client.refresh_history(start_of_day, 24, "hour")
+        except WrongCredentials:
+            raise
+        except Exception as exception:
+            # Without any totals yet, fail the update so setup is retried
+            if self._history_read_at is None:
+                raise
+            if not self._history_failed:
+                _LOGGER.warning(
+                    "Could not read today's energy totals, keeping the last ones: %s",
+                    str(exception) or type(exception).__name__,
+                )
+            self._history_failed = True
+        else:
+            self._history_failed = False
+        self._history_read_at = now
+
     async def _async_update_data(self):
         """Update data via library."""
         today = dt_util.now()
@@ -90,9 +112,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         try:
             await self.client.refresh()
             if self._history_is_due(now, utc_today):
-                _LOGGER.debug("Refresh history, start of day in UTC %s", utc_today)
-                await self.client.refresh_history(utc_today, 24, "hour")
-                self._history_read_at = now
+                await self._async_refresh_history(now, utc_today)
         except Exception as exception:
             # Name the cause (timeout, HTTP error, auth failure) in the HA log.
             # pymyenergi raises its exceptions without a message, so fall back
