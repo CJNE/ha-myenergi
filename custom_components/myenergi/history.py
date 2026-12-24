@@ -25,6 +25,8 @@ IGNORED_FIELDS = {
     "vol",
     "frq",
     "che",
+    "rac",
+    "rrac",
     *(f"ectp{number}" for number in range(1, 7)),
 }
 

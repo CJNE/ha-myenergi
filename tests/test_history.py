@@ -39,6 +39,9 @@ async def test_measurements_alone_are_not_recorded(
     """Values that move on every poll would hide the changes that matter."""
     await set_device_field(ZAPPI, "vol", 2400)
     await set_device_field(ZAPPI, "grd", -1400)
+    # Seen flipping between 4 and 8 all night on a real Zappi
+    await set_device_field(ZAPPI, "rac", 8)
+    await set_device_field(ZAPPI, "rrac", -8)
 
     assert await history(hass, init_integration) == []
 
