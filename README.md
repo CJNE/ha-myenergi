@@ -182,7 +182,7 @@ To change the API key, or to add, change or remove the app login later, see [Cha
 | Enter both the app email and the app password, or leave both empty | Fill in both fields, or clear both to continue without the app login |
 | Could not connect to myenergi / Connection timed out | Try again later |
 
-If the app login stops working later, your devices keep working. Only the tariff and the Libbi app settings are unavailable until it works again.
+If the app login stops working later, your devices keep working. Only the tariff and the Libbi app settings are unavailable until it works again. If myenergi refuses the app password, Home Assistant asks for the new one.
 
 ## Energy dashboard
 
@@ -223,7 +223,7 @@ integration's configuration, and in its options afterwards) adds the account
 electricity tariff. These need the app login specifically; the serial number and
 API key alone are not enough.
 
-Three extra sensors appear on the hub device:
+Three extra sensors appear on a separate device, named after your site with "account" added:
 
 | Sensor            | Value                                                              |
 | ----------------- | ------------------------------------------------------------------ |
@@ -370,7 +370,7 @@ Restart Home Assistant after the update.
 
 ### Changing a login
 
-Open the integration under Settings > Devices & services, open the three-dot menu of the entry and choose **Reconfigure**. Then choose **Hub API key**, **myenergi app login** or **I replaced my hub or gateway**. To remove the app login, clear both fields. Your entities, history and automations stay as they are.
+Open the integration under Settings > Devices & services, open the three-dot menu of the entry and choose **Reconfigure**. Then choose **Hub API key**, **myenergi app login** or **I replaced my hub or gateway**. To remove the app login, clear both fields. Your entities, history and automations stay as they are. The tariff sensors then stay unavailable; if you no longer want them, delete the account device from its device page.
 
 If the hub or gateway is changed or replaced, create a new API key on the new one and choose **I replaced my hub or gateway**. Do not remove the integration first: that loses your entity settings.
 

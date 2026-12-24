@@ -20,6 +20,8 @@ from homeassistant.const import UnitOfFrequency
 from homeassistant.const import UnitOfPower
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import callback
+from homeassistant.helpers.device_registry import DeviceEntryType
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from pymyenergi import CT_BATTERY
@@ -487,13 +489,15 @@ class MyenergiTariffSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def device_info(self):
-        """Group these under the existing hub device."""
-        return {
-            "identifiers": {(DOMAIN, self._hub_serial)},
-            "name": self._site_name,
-            "model": "Hub",
-            "manufacturer": "myenergi",
-        }
+        """The myenergi account: its data needs the app login, not the hub."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, f"{self.config_entry.entry_id}-account")},
+            translation_key="account",
+            translation_placeholders={"site": self._site_name},
+            model="Account",
+            manufacturer="myenergi",
+            entry_type=DeviceEntryType.SERVICE,
+        )
 
     @property
     def available(self):
