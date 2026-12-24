@@ -73,7 +73,10 @@ def mock_myenergi(site_data: dict):
             "pymyenergi.eddi.Eddi.fetch_history_data",
             return_value=load_fixture_json("history_eddi"),
         ),
-        patch("pymyenergi.libbi.Libbi.fetch_history_data", return_value={}),
+        patch(
+            "pymyenergi.libbi.Libbi.fetch_history_data",
+            return_value=load_fixture_json("history_libbi"),
+        ),
         # Libbi reads its charge target from the app API, which needs a login.
         patch("pymyenergi.libbi.Libbi.refresh_extra"),
         # A Zappi reads its export margin from the app API, which needs a login.

@@ -29,7 +29,7 @@ pytest tests/http --no-cov -k test_read
 
 `test_read` sets up the integration with these replies and checks that:
 
-- the config entry loads and the "Last update" sensor shows the time in
+- the config entry loads and the "Last seen" sensor shows the time in
   `status.txt`;
 - nothing wrong is logged;
 - the integration asked the director first, then the server for the keys, the

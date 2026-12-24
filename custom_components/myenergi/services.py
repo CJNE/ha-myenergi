@@ -86,6 +86,24 @@ DEVICE_ACTIONS = (
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 
+def _once_per_device(method: str, fields: list[str]):
+    """Return the handler of a device action.
+
+    A Zappi has two selects, so an action on the whole device reaches both.
+    Home Assistant gives both the same call object, and only the first sends.
+    """
+    last_call: dict = {}
+
+    async def handle(entity, call: ServiceCall) -> None:
+        serial = entity.device.serial_number
+        if last_call.get(serial) is call:
+            return
+        last_call[serial] = call
+        await getattr(entity, method)(**{field: call.data[field] for field in fields})
+
+    return handle
+
+
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register every action of the integration."""
@@ -96,7 +114,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             action,
             entity_domain=SELECT_DOMAIN,
             schema=schema,
-            func=method,
+            func=_once_per_device(method, [str(field) for field in schema]),
         )
     _async_setup_tariff_services(hass)
 
