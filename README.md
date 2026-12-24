@@ -71,10 +71,10 @@ It will create HA devices depending on what you have installed:
     - Battery discharge energy today (kWh)
     - Battery size (kW)
     - Frequency (Hz)
-    - CT2 grid power (W)
+    - Grid power CT2 (W)
     - Grid export energy today (kWh)
     - Grid import energy today (kWh)
-    - CT1 internal load power (W)
+    - Internal load power CT1 (W)
     - Inverter size
     - Operating Mode
     - DCPV power (W)
