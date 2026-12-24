@@ -21,6 +21,7 @@ from homeassistant.helpers import entity_registry as er
 from syrupy.assertion import SnapshotAssertion
 
 from . import COMMAND_ERRORS
+from . import REMOVED
 from . import assert_command_reaches_device
 from . import assert_failed_command
 from . import get_entity_id
@@ -29,6 +30,26 @@ from . import snapshot_entities
 ENTRY = "77889900ab"
 EDDIS = [10000001, 10000002]
 ZAPPIS = [10000021, 10000321]
+
+
+@pytest.mark.parametrize(
+    ("level", "expected"),
+    [
+        pytest.param(0, "0", id="zero"),
+        pytest.param(58, "58", id="level"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
+    ],
+)
+async def test_minimum_green_level(
+    hass: HomeAssistant, set_device_field, level, expected: str
+) -> None:
+    """The level the Zappi sends, and unknown (not -1) when it sends none."""
+    await set_device_field(ZAPPIS[0], "mgl", level)
+
+    entity_id = get_entity_id(
+        hass, "number", f"{ENTRY}-{ZAPPIS[0]}-minimum_green_level"
+    )
+    assert hass.states.get(entity_id).state == expected
 
 
 NUMBER_COMMANDS = [
