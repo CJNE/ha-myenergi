@@ -62,8 +62,8 @@ body:
       label: Diagnostics file (for a problem)
       description: >-
         Open **Settings** > **Devices & services** > **myenergi**, then the three-dot menu of the entry
-        and **Download diagnostics**. Serial numbers are replaced. Check the file before you attach it,
-        as this issue is public.
+        and **Download diagnostics**, before you restart Home Assistant. Serial numbers are replaced.
+        Check the file before you attach it, as this issue is public.
     validations:
       accept: ".json"
 
@@ -73,4 +73,5 @@ body:
       label: Logs (for a problem)
       description: >-
         Anything about myenergi in your Home Assistant logs. Remove serial numbers and other private details.
+        [How to capture a debug log](https://github.com/CJNE/ha-myenergi#send-us-debug-information).
       render: plain text
