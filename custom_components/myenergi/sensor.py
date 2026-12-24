@@ -208,6 +208,40 @@ def _zappi_overall_status(zappi) -> str | None:
     return "Paused" if charger in ZAPPI_STATES and "Unkn" not in charger else None
 
 
+# The Libbi's `sta` names, summed up
+LIBBI_OVERALL = {
+    "Charging": ("Charging", "Duration Charging", "Target Charge", "Boosting"),
+    "Discharging": ("Discharging", "Duration Drain"),
+    "Idle": ("On", "Idle"),
+    "Stopped": ("Off", "Stopped"),
+    "Full": ("Battery Full", "Full"),
+    "Empty": ("Battery Empty",),
+    "Maintenance": (
+        "BMS Calibrating",
+        "SoC Recovery",
+        "Calibration Charge",
+        "Upgrading DSP",
+        "Upgrading ARM",
+        "BMS Upgrading",
+    ),
+}
+LIBBI_OVERALL_OPTIONS = [*LIBBI_OVERALL, "Fault"]
+# The `sta` codes that are faults
+LIBBI_FAULTS = {58, 106, 107, *range(151, 188), *range(201, 233)}
+
+
+def _libbi_overall_status(libbi) -> str | None:
+    """Sum up `sta`; None when it is missing or has no name."""
+    sta = libbi.data.get("sta")
+    if sta is None or (name := libbi.status) is None:
+        return None
+    if sta in LIBBI_FAULTS:
+        return "Fault"
+    return next(
+        (state for state, names in LIBBI_OVERALL.items() if name in names), None
+    )
+
+
 def _temperature(number: int) -> MyenergiSensorDescription:
     """An Eddi temperature probe; the cloud sends -1 when there is none."""
     return MyenergiSensorDescription(
@@ -454,7 +488,7 @@ ZAPPI_SENSORS = (
         "pst",
         PLUG_STATES.values(),
         key="plug_status",
-        name="Plug status",
+        name="EV status",
         icon="mdi:ev-plug-type2",
     ),
     _boost_amount("smart_boost_amount", "Smart boost amount"),
@@ -522,7 +556,21 @@ LIBBI_SENSORS = (
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:flash",
     ),
-    _status("sta", LIBBI_STATES.values(), icon="mdi:home-battery"),
+    MyenergiSensorDescription(
+        key="overall_status",
+        name="Status",
+        icon="mdi:home-battery",
+        device_class=SensorDeviceClass.ENUM,
+        options=LIBBI_OVERALL_OPTIONS,
+        value_fn=_libbi_overall_status,
+    ),
+    _status(
+        "sta",
+        LIBBI_STATES.values(),
+        name="Status detailed",
+        icon="mdi:home-battery",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
     _energy("grid_import", "Grid import energy today"),
     _energy("grid_export", "Grid export energy today"),
     _energy("battery_charge", "Battery charge energy today"),
