@@ -1,8 +1,8 @@
 # rejected_write
 
 The cloud refuses a charge mode command. It answers HTTP **200** with
-`{"status":"-12"}`, and pymyenergi counts every 200 as success. That is a known
-bug: the select shows the new mode and the user gets no error.
+`{"status":"-12"}`. pymyenergi checks the status, so the user gets an error and
+the select keeps its mode.
 
 | File | Request | Reply |
 | --- | --- | --- |
@@ -26,11 +26,7 @@ The API key is never saved. Your serials become `10000001` and `10000002`.
 pytest tests/http --no-cov -k test_rejected_write
 ```
 
-`test_rejected_write` sends this reply to the Zappi's own command and records
-today's behaviour:
+`test_rejected_write` sends this reply to the Zappi's own command and checks:
 
-- the select shows Eco;
-- no error is shown or logged.
-
-When pymyenergi checks the status, the test changes: the user gets an error and
-the select keeps its mode.
+- the select keeps the old mode;
+- the user gets an error.

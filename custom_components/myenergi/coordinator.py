@@ -1,27 +1,44 @@
 """Data update coordinators for myenergi."""
 
 import logging
+from datetime import datetime
 from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
+from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from pymyenergi.client import MyenergiClient
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
+from pymyenergi.hub import Hub
 
 from .const import CONF_SCAN_INTERVAL
 from .const import DOMAIN
+from .const import REAUTH_APP_LOGIN
 from .tariff import pick_hub
+from .tariff import redact
 from .tariff import round_trip_matches
 from .tariff import safe_hub
 
+# The cloud takes a moment to report the result of a command
+REFRESH_AFTER_COMMAND = (
+    timedelta(seconds=5),
+    timedelta(seconds=10),
+    timedelta(seconds=15),
+)
 SCAN_INTERVAL = timedelta(seconds=60)
+# Polling faster than this only loads the myenergi cloud
+MIN_SCAN_INTERVAL = timedelta(seconds=10)
 # Tariffs change rarely, so this is polled far more slowly than the devices.
 TARIFF_SCAN_INTERVAL = timedelta(minutes=60)
+# Today's energy totals change slowly and are a full day of data per device
+HISTORY_INTERVAL = timedelta(minutes=5)
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -34,8 +51,11 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
     def __init__(self, hass: HomeAssistant, client: MyenergiClient, entry) -> None:
         """Initialize."""
         self.client = client
+        self._cancel_command_refreshes: list = []
+        entry.async_on_unload(self._async_cancel_command_refreshes)
         # Set during setup when the entry has an app login
         self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
+        self._history_read_at: datetime | None = None
 
         scan_interval = timedelta(
             seconds=entry.options.get(
@@ -52,20 +72,27 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=scan_interval,
         )
 
+    def _history_is_due(self, now: datetime, start_of_day: datetime) -> bool:
+        """Whether today's energy history needs to be read on this poll."""
+        if self._history_read_at is None or self._history_read_at < start_of_day:
+            return True
+        # Read on every poll just before midnight, so little of the day is lost
+        if now >= start_of_day + timedelta(days=1) - HISTORY_INTERVAL:
+            return True
+        return now - self._history_read_at >= HISTORY_INTERVAL
+
     async def _async_update_data(self):
         """Update data via library."""
         today = dt_util.now()
         today = today.replace(hour=0, minute=0, second=0, microsecond=0)
         utc_today = dt_util.as_utc(today)
-        _LOGGER.debug(
-            f"Refresh history local start of day in UTC {utc_today} {utc_today.tzinfo}"
-        )
+        now = dt_util.utcnow()
         try:
-            await self.hass.async_add_executor_job(
-                self.client._connection.checkAndUpdateToken
-            )
             await self.client.refresh()
-            await self.client.refresh_history(utc_today, 24, "hour")
+            if self._history_is_due(now, utc_today):
+                _LOGGER.debug("Refresh history, start of day in UTC %s", utc_today)
+                await self.client.refresh_history(utc_today, 24, "hour")
+                self._history_read_at = now
         except Exception as exception:
             # Name the cause (timeout, HTTP error, auth failure) in the HA log.
             # pymyenergi raises its exceptions without a message, so fall back
@@ -80,10 +107,42 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             if isinstance(exception, WrongCredentials) and not isinstance(
                 exception, WrongAppCredentials
             ):
+                self._async_abort_app_reauth()
                 raise ConfigEntryAuthFailed(
                     f"myenergi refused the API key: {reason}"
                 ) from exception
             raise UpdateFailed(f"myenergi update failed: {reason}") from exception
+
+    @callback
+    def _async_abort_app_reauth(self) -> None:
+        """Make room for the API key question.
+
+        Home Assistant asks for one login at a time, and the devices need the
+        API key. The app password is asked for again at a later tariff poll.
+        """
+        for flow in self.config_entry.async_get_active_flows(
+            self.hass, {SOURCE_REAUTH}
+        ):
+            if flow.get("step_id") == "reauth_app":
+                self.hass.config_entries.flow.async_abort(flow["flow_id"])
+
+    @callback
+    def async_refresh_after_command(self) -> None:
+        """Poll a few seconds from now, to show what a command did."""
+        self._async_cancel_command_refreshes()
+        self._cancel_command_refreshes = [
+            async_call_later(self.hass, delay, self._async_refresh_after_delay)
+            for delay in REFRESH_AFTER_COMMAND
+        ]
+
+    @callback
+    def _async_cancel_command_refreshes(self) -> None:
+        for cancel in self._cancel_command_refreshes:
+            cancel()
+        self._cancel_command_refreshes = []
+
+    async def _async_refresh_after_delay(self, now) -> None:
+        await self.async_refresh()
 
 
 class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
@@ -93,11 +152,12 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
     host rather than the director, and the data changes rarely.
     """
 
-    def __init__(self, hass: HomeAssistant, api, connection, hub_serial, entry) -> None:
+    def __init__(self, hass: HomeAssistant, connection, hub_serial, entry) -> None:
         """Initialize."""
-        self.api = api
+        self.api = Hub(connection)
         self._connection = connection
         self._hub_serial = hub_serial
+        self._location_known = False
         # Half-hour prices last read, per day, and the tariff they belong to
         self._prices: dict = {}
         self._prices_tariff: tuple | None = None
@@ -110,12 +170,22 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             update_interval=TARIFF_SCAN_INTERVAL,
         )
 
+    async def async_sign_in(self) -> None:
+        """Sign in or renew the app token, and find the account's location.
+
+        A guest account needs its location for every other app request.
+        """
+        # pycognito is blocking, so it runs off the event loop.
+        await self.hass.async_add_executor_job(self._connection.checkAndUpdateToken)
+        if not self._location_known:
+            await self._connection.discoverLocations()
+            self._location_known = True
+
     async def _async_update_data(self):
         """Read the current supplier, tariff and price schedule."""
         try:
-            # pycognito is blocking, so refresh the token off the event loop.
-            await self.hass.async_add_executor_job(self._connection.checkAndUpdateToken)
-            hubs = await self.api.hubs()
+            await self.async_sign_in()
+            hubs = await self.api.account_hubs()
             hub = pick_hub(hubs, self._hub_serial)
             if hub is None:
                 raise UpdateFailed("The myenergi account returned no hubs")
@@ -143,14 +213,22 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
                     self._prices = {}
                     self._prices_tariff = tariff
                 prices = await self._async_half_hour_prices(hub["hubId"])
-            return {
+            data = {
                 "hub": hub,
                 "provider": provider,
                 "schedules": schedules,
                 "prices": prices,
             }
+            _LOGGER.debug("myenergi tariff read: %s", redact(data))
+            return data
         except UpdateFailed:
             raise
+        except WrongCredentials as exception:
+            # Not ConfigEntryAuthFailed: that would ask for the API key
+            self.config_entry.async_start_reauth(
+                self.hass, data={REAUTH_APP_LOGIN: True}
+            )
+            raise UpdateFailed("myenergi refused the app login") from exception
         except Exception as exception:
             _LOGGER.debug("myenergi tariff refresh failed: %s", exception)
             raise UpdateFailed(
@@ -168,7 +246,8 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         prices = {}
         for day in (today, today + timedelta(days=1)):
             try:
-                found = await self.api.price_intervals(hub_id, day)
+                reply = await self.api.price_intervals(hub_id, day)
+                found = reply.get("energyPrices") or []
             except Exception as exception:
                 _LOGGER.debug("myenergi prices for %s failed: %s", day, exception)
                 found = []

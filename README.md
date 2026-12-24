@@ -68,24 +68,24 @@ It will create HA devices depending on what you have installed:
 
 - Libbi
   - With API Key only
-    - Battery discharge today (kWh)
+    - Battery discharge energy today (kWh)
     - Battery size (kW)
     - Frequency (Hz)
-    - Grid CT2
-    - Grid export today (kWh)
-    - Grid import today (kWh)
-    - Internal Load CT1
+    - CT2 grid power (W)
+    - Grid export energy today (kWh)
+    - Grid import energy today (kWh)
+    - CT1 internal load power (W)
     - Inverter size
     - Operating Mode
-    - power ct dcpv (W)
-    - power ct internal load (W)
-    - SoC (State of Charge) (%)
-    - Solar generation today (kWh)
+    - DCPV power (W)
+    - Internal load power (W)
+    - State of charge (%)
+    - Solar generation energy today (kWh)
     - Status
     - Voltage (V)
   - With the myenergi app login
-    - Battery charge today (kWh)
-    - Charge target (kWh)
+    - Battery charge energy today (kWh)
+    - Charge target energy (kWh)
   - Charge from grid switch; turns charging the battery from the grid on and off
   - Charge Target (%) number; sets the battery charge target as a percentage of battery size (setting it needs app credentials)
   - Service to set charge target (`myenergi.myenergi_libbi_charge_target`): provide `chargetarget` in Wh (not kWh)
@@ -182,6 +182,44 @@ To change the API key, or to add, change or remove the app login later, see [Cha
 | Enter both the app email and the app password, or leave both empty | Fill in both fields, or clear both to continue without the app login |
 | Could not connect to myenergi / Connection timed out | Try again later |
 
+If the app login stops working later, your devices keep working. Only the tariff and the Libbi app settings are unavailable until it works again. If myenergi refuses the app password, Home Assistant asks for the new one.
+
+## Energy dashboard
+
+Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's sensors are on the device named after your myenergi site.
+
+| Energy dashboard field | Sensor (kWh) |
+| --- | --- |
+| Electricity grid: energy imported from grid | Hub: `Grid import energy today` |
+| Electricity grid: energy exported to grid | Hub: `Grid export energy today` |
+| Solar panels | Hub: `Solar generation energy today` |
+| Home battery storage: energy charged into the battery | Libbi: `Battery charge energy today` |
+| Home battery storage: energy discharged from the battery | Libbi: `Battery discharge energy today` |
+| Individual devices | Zappi or Eddi: `Consumed energy today` |
+
+Use each kind of energy once. The Libbi has grid and solar counters too, and `Internal load energy today` measures the same use as `Consumed energy today`; adding both counts it twice.
+
+Solar needs a generation CT clamp. The battery sensors have not been tested with a real Libbi.
+
+### Power sensors (live view)
+
+Power sensors are optional. They show what is happening now and need Home Assistant 2025.12 or newer. The names below are from the latest release; older ones lay out these dialogs differently. On the same **Energy** settings page, edit the entry you added above and pick the sensor:
+
+| Entry to edit | Field | Sensor (W) |
+| --- | --- | --- |
+| Grid connection | **Type of power measurement**: **Standard**, then **Power sensor** | Hub: `Grid power` |
+| Solar panels | **Solar production power** | Hub: `Solar generation power` |
+| Home battery | **Type of power measurement**: **Standard**, then **Battery power** | Hub: `Battery power` |
+| Individual device | **Device power consumption** | Zappi or Eddi: `Internal load power` |
+
+Then select **Save**. `Grid power` is positive when importing, which is what **Standard** expects. If you prefer **Two sensors**, use `Grid import power` and `Grid export power` instead.
+
+The hub's `Home power` leaves out what your Zappi and Eddi use; the dashboard's own Home figure includes it.
+
+`Battery power` only exists if your system reports a battery CT, and has not been tested with a real Libbi. If charging shows as discharging, change the type to **Inverted**.
+
+To let the dashboard calculate costs from `Import price`, first set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff).
+
 ## Account electricity tariff
 
 Entering your myenergi **app email and password** (the optional fields in the
@@ -189,7 +227,7 @@ integration's configuration, and in its options afterwards) adds the account
 electricity tariff. These need the app login specifically; the serial number and
 API key alone are not enough.
 
-Three extra sensors appear on the hub device:
+Three extra sensors appear on a separate device, named after your site with "account" added:
 
 | Sensor            | Value                                                              |
 | ----------------- | ------------------------------------------------------------------ |
@@ -336,7 +374,7 @@ Restart Home Assistant after the update.
 
 ### Changing a login
 
-Open the integration under Settings > Devices & services, open the three-dot menu of the entry and choose **Reconfigure**. Then choose **Hub API key**, **myenergi app login** or **I replaced my hub or gateway**. To remove the app login, clear both fields. Your entities, history and automations stay as they are.
+Open the integration under Settings > Devices & services, open the three-dot menu of the entry and choose **Reconfigure**. Then choose **Hub API key**, **myenergi app login** or **I replaced my hub or gateway**. To remove the app login, clear both fields. Your entities, history and automations stay as they are. The tariff sensors then stay unavailable; if you no longer want them, delete the account device from its device page.
 
 If the hub or gateway is changed or replaced, create a new API key on the new one and choose **I replaced my hub or gateway**. Do not remove the integration first: that loses your entity settings.
 
@@ -346,9 +384,11 @@ This integration is incompatible with Octopus. If Octopus controls your devices,
 
 ### Update interval
 
-The integration reads your devices every 60 seconds. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour.
+The integration reads your devices every 60 seconds, and the "today" energy totals every 5 minutes. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour.
 
 ### Actions
+
+After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds.
 
 Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charge Mode**.
 

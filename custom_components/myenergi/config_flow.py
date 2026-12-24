@@ -4,8 +4,6 @@ import logging
 
 import httpx
 import voluptuous as vol
-from botocore.exceptions import BotoCoreError
-from botocore.exceptions import ClientError
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
@@ -35,18 +33,12 @@ from .const import DOCS_URL
 from .const import DOMAIN
 from .const import PRICE_UNIT_CENTS
 from .const import PRICE_UNIT_MAIN
+from .const import REAUTH_APP_LOGIN
+from .coordinator import MIN_SCAN_INTERVAL
 from .coordinator import SCAN_INTERVAL
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 _LOGGER: logging.Logger = logging.getLogger(__package__)
-
-# Cognito error codes that mean the app login itself needs the user's attention
-APP_LOGIN_REFUSED = (
-    "NotAuthorizedException",
-    "PasswordResetRequiredException",
-    "UserNotConfirmedException",
-    "UserNotFoundException",
-)
 
 PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 EMAIL_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL))
@@ -69,7 +61,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     """Config flow for myenergi."""
 
     VERSION = 1
-    MINOR_VERSION = 2
+    MINOR_VERSION = 3
 
     def __init__(self):
         """Initialize."""
@@ -133,13 +125,21 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_reauth(self, entry_data):
-        """Start asking for a new API key after the hub rejected the old one."""
+        """Ask for the login that myenergi rejected: the API key or the app login."""
+        if entry_data.get(REAUTH_APP_LOGIN):
+            return await self.async_step_reauth_app()
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(self, user_input=None):
         """Ask for a new API key after the hub rejected the old one."""
         return await self._async_step_new_api_key(
             self._get_reauth_entry(), "reauth_confirm", user_input
+        )
+
+    async def async_step_reauth_app(self, user_input=None):
+        """Ask for the app password again. Clearing both fields removes the login."""
+        return await self._async_step_app_login(
+            self._get_reauth_entry(), "reauth_app", user_input
         )
 
     async def async_step_reconfigure(self, user_input=None):
@@ -161,7 +161,12 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_reconfigure_app(self, user_input=None):
         """Let the user add, change or remove the app login."""
-        entry = self._get_reconfigure_entry()
+        return await self._async_step_app_login(
+            self._get_reconfigure_entry(), "reconfigure_app", user_input
+        )
+
+    async def _async_step_app_login(self, entry, step_id, user_input):
+        """Check what was typed for the app login, and store it."""
         errors = {}
 
         if user_input is not None:
@@ -169,9 +174,12 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             app_password = user_input.get(CONF_APP_PASSWORD, "")
             error = await self._check_app_login(entry.data, app_email, app_password)
             if not error:
-                return self._update_and_reload(
+                return self.async_update_reload_and_abort(
                     entry,
-                    {CONF_APP_EMAIL: app_email, CONF_APP_PASSWORD: app_password},
+                    data_updates={
+                        CONF_APP_EMAIL: app_email,
+                        CONF_APP_PASSWORD: app_password,
+                    },
                 )
             errors["base"] = error
 
@@ -179,7 +187,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         typed = entry.data if user_input is None else user_input
         suggested = {CONF_APP_EMAIL: typed.get(CONF_APP_EMAIL, "")}
         return self.async_show_form(
-            step_id="reconfigure_app",
+            step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(APP_SCHEMA, suggested),
             errors=errors,
         )
@@ -204,7 +212,9 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 error = "no_known_devices"
             if not error:
                 self._move_hub_entities(entry, new_serial)
-                return self._update_and_reload(entry, user_input, new_serial)
+                return self.async_update_reload_and_abort(
+                    entry, unique_id=new_serial, data_updates=user_input
+                )
             errors["base"] = error
 
         return self.async_show_form(
@@ -252,25 +262,6 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if hub:
             devices.async_update_device(hub.id, new_identifiers={(DOMAIN, new_serial)})
 
-    @callback
-    def _update_and_reload(self, entry, data_updates, unique_id=None):
-        """Store a changed login, reload the entry once and end the flow."""
-        # Look before saving: the listener starts at once and unloading drops it.
-        reloads_itself = bool(entry.update_listeners)
-        changed = self.hass.config_entries.async_update_entry(
-            entry,
-            unique_id=unique_id or entry.unique_id,
-            data={**entry.data, **data_updates},
-        )
-        # A loaded entry reloads itself on a change (async_reload_entry). One that
-        # failed to set up, or got the same login again, needs it asked for.
-        if not (changed and reloads_itself):
-            self.hass.config_entries.async_schedule_reload(entry.entry_id)
-        reason = "reauth_successful"
-        if self.source == config_entries.SOURCE_RECONFIGURE:
-            reason = "reconfigure_successful"
-        return self.async_abort(reason=reason)
-
     async def _check_app_login(self, hub_data, app_email, app_password):
         """Check what was typed for the app login. Both empty means no app login."""
         if app_email and app_password:
@@ -290,8 +281,8 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 entry.data[CONF_USERNAME], user_input[CONF_PASSWORD]
             )
             if not error:
-                return self._update_and_reload(
-                    entry, {CONF_PASSWORD: user_input[CONF_PASSWORD]}
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
                 )
             errors["base"] = error
 
@@ -353,14 +344,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             return "app_auth"
         except TimeoutException:
             return "timeout_connect"
-        except (MyenergiException, BotoCoreError, httpx.HTTPError) as ex:
-            # pymyenergi wraps Cognito errors; some still mean the login is refused
-            cause = ex.__cause__
-            if (
-                isinstance(cause, ClientError)
-                and cause.response.get("Error", {}).get("Code") in APP_LOGIN_REFUSED
-            ):
-                return "app_auth"
+        except (MyenergiException, httpx.HTTPError) as ex:
             _LOGGER.debug("Cannot connect to the myenergi app login: %s", ex)
             return "cannot_connect"
         except Exception:  # pylint: disable=broad-except
@@ -369,7 +353,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         return None
 
 
-class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
+class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
     """Config flow options handler for myenergi."""
 
     async def async_step_init(self, user_input=None):  # pylint: disable=unused-argument
@@ -383,8 +367,13 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
                 data={**self.config_entry.options, **user_input}
             )
 
+        min_interval = MIN_SCAN_INTERVAL.total_seconds()
+        # Very old entries have the interval in data, as the coordinator reads it
         scan_interval = self.config_entry.options.get(
-            CONF_SCAN_INTERVAL, SCAN_INTERVAL.total_seconds()
+            CONF_SCAN_INTERVAL,
+            self.config_entry.data.get(
+                CONF_SCAN_INTERVAL, SCAN_INTERVAL.total_seconds()
+            ),
         )
         price_unit = self.config_entry.options.get(CONF_PRICE_UNIT, PRICE_UNIT_CENTS)
         return self.async_show_form(
@@ -394,7 +383,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlow):
                     vol.Required(
                         CONF_SCAN_INTERVAL, default=scan_interval
                     ): NumberSelector(
-                        NumberSelectorConfig(min=1, max=300, step=1),
+                        NumberSelectorConfig(min=min_interval, max=300, step=1),
                     ),
                     vol.Required(CONF_PRICE_UNIT, default=price_unit): SelectSelector(
                         SelectSelectorConfig(
