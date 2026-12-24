@@ -106,8 +106,6 @@ async def test_tariff_sensor_names(
     ("key", "name"),
     [
         ("state_of_charge", "State of charge"),
-        ("grid_import", "Grid import energy today"),
-        ("grid_export", "Grid export energy today"),
         ("battery_charge", "Battery charge energy today"),
         ("battery_discharge", "Battery discharge energy today"),
         ("charge_target", "Charge target energy"),
@@ -142,7 +140,6 @@ async def test_libbi_sensor_names(hass: HomeAssistant, key: str, name: str) -> N
         ("hub-test_username-serial_number", "Serial number"),
         ("10000021-charge_added", "Charge added session"),
         ("10000021-energy_total", "Consumed energy today"),
-        ("10000021-ct_grid", "Grid net energy today"),
         ("10000021-ct_internal_load", "Internal load energy today"),
         ("10000021-power-ct_internal_load", "Internal load power"),
         ("10000021-ct1.power", "CT1 internal load power"),

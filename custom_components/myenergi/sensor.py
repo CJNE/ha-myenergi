@@ -397,6 +397,33 @@ LIBBI_SENSORS = (
 )
 
 
+# Figures about the whole house, which the hub already has. Older versions also
+# created them on every device; existing ones are kept.
+ON_HUB_KEYS = (
+    "power-ct_grid",
+    "power-ct_generation",
+    "power-ct_ac_battery",
+    "ct_grid",
+    "ct_generation",
+    "grid_import",
+    "grid_export",
+    "generated",
+)
+
+
+def _has_sensor(
+    device, description: MyenergiSensorDescription, existing_keys: set[str]
+) -> bool:
+    """Whether the device gets this sensor."""
+    is_existing = description.key in existing_keys
+    # Measuring is all a Harvi does, so it keeps its totals
+    if description.key in ON_HUB_KEYS and device.kind != HARVI:
+        return is_existing
+    if description.exists_fn(device):
+        return True
+    return description.keep_existing and is_existing
+
+
 def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescription]:
     """Return the sensors of one device.
 
@@ -422,8 +449,7 @@ def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescr
     return [
         description
         for description in descriptions
-        if description.exists_fn(device)
-        or (description.keep_existing and description.key in existing_keys)
+        if _has_sensor(device, description, existing_keys)
     ]
 
 

@@ -27,9 +27,12 @@ from homeassistant.components.recorder.tasks import StatisticsTask
 from homeassistant.components.recorder.util import session_scope
 from homeassistant.components.sensor.recorder import update_statistics_issues
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+
+from custom_components.myenergi.const import DOMAIN
 
 from . import create_mock_myenergi_config_entry
 from . import get_entity_id
@@ -424,6 +427,10 @@ async def test_net_counter_can_go_down(
     # Tests run in the US/Pacific time zone: a new day starts at 08:00 UTC
     freezer.move_to("2026-12-24 07:30:30+00:00")
     entry = create_mock_myenergi_config_entry(hass)
+    # New installs do not get this sensor; older ones keep it
+    er.async_get(hass).async_get_or_create(
+        "sensor", DOMAIN, "77889900ab-10000021-ct_grid", config_entry=entry
+    )
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     net = _sensor(hass, "77889900ab-10000021-ct_grid")

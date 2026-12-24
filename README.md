@@ -72,15 +72,12 @@ It will create HA devices depending on what you have installed:
     - Battery size (kW)
     - Frequency (Hz)
     - CT2 grid power (W)
-    - Grid export energy today (kWh)
-    - Grid import energy today (kWh)
     - CT1 internal load power (W)
     - Inverter size
     - Operating Mode
     - DCPV power (W)
     - Internal load power (W)
     - State of charge (%)
-    - Solar generation energy today (kWh)
     - Status
     - Voltage (V)
   - With the myenergi app login
@@ -197,7 +194,7 @@ Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's se
 | Home battery storage: energy discharged from the battery | Libbi: `Battery discharge energy today` |
 | Individual devices | Zappi or Eddi: `Consumed energy today` |
 
-Use each kind of energy once. The Libbi has grid and solar counters too, and `Internal load energy today` measures the same use as `Consumed energy today`; adding both counts it twice.
+Use each kind of energy once. Installs from before 0.4.0 can have grid and solar counters on the Zappi, Eddi or Libbi too; they measure the same as the hub's. `Internal load energy today` measures the same use as `Consumed energy today`; adding both counts it twice.
 
 Solar needs a generation CT clamp. The battery sensors have not been tested with a real Libbi.
 

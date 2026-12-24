@@ -749,3 +749,57 @@ async def test_existing_sensor_of_an_unused_clamp_stays(
     entity_id = get_entity_id(hass, "sensor", unique_id)
     assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
     assert er.async_get(hass).async_get(entity_id).original_name == "CT2 power"
+
+
+# Figures about the whole house: every device sends the same ones as the hub
+HOUSE_SENSORS = {
+    "eddi2_harvi2_zappi2": {
+        "10000021-power-ct_grid": "Grid power",
+        "10000021-ct_grid": "Grid net energy today",
+    },
+    "libbi1": {
+        "10000041-grid_import": "Grid import energy today",
+        "10000041-grid_export": "Grid export energy today",
+        "10000041-generated": "Solar generation energy today",
+    },
+}
+
+
+@pytest.mark.parametrize("site", HOUSE_SENSORS)
+async def test_house_figures_are_only_on_the_hub(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None, site: str
+) -> None:
+    """A new install gets no second grid or solar sensor on a device."""
+    await set_up(hass, mock_config_entry, load_diagnostics(site))
+
+    ids = unique_ids(hass, mock_config_entry)
+    assert "77889900ab-hub-test_username-power_grid" in ids
+    assert "77889900ab-hub-test_username-energy_imported" in ids
+    assert ids.isdisjoint(f"77889900ab-{key}" for key in HOUSE_SENSORS[site])
+
+
+@pytest.mark.parametrize("site", HOUSE_SENSORS)
+async def test_existing_house_sensors_on_a_device_stay(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None, site: str
+) -> None:
+    """An install that already has these sensors keeps them, as they may be in use."""
+    registry = er.async_get(hass)
+    for key in HOUSE_SENSORS[site]:
+        registry.async_get_or_create(
+            "sensor", DOMAIN, f"77889900ab-{key}", config_entry=mock_config_entry
+        )
+
+    await set_up(hass, mock_config_entry, load_diagnostics(site))
+
+    for key, name in HOUSE_SENSORS[site].items():
+        entity_id = get_entity_id(hass, "sensor", f"77889900ab-{key}")
+        assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
+        assert registry.async_get(entity_id).original_name == name
+
+
+async def test_harvi_keeps_its_totals(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """Measuring is all a Harvi does, so its solar total stays on the Harvi."""
+    ids = unique_ids(hass, init_integration)
+    assert "77889900ab-10000111-power-ct_generation" in ids
