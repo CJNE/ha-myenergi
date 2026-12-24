@@ -40,6 +40,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pymyenergi.exceptions import MyenergiException
+from pymyenergi.zappi import ZSH_6_STATUS
+from pymyenergi.zappi import ZSH_STATUS
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
@@ -721,7 +723,7 @@ async def test_import_price_drops_known_prices_when_the_tariff_changes(
         (4, "Waiting for surplus"),
         (10, "EV is full"),
         (52, "Phase switching in progress"),
-        (999, "Unknown: 999"),
+        (999, STATE_UNKNOWN),
     ],
 )
 @pytest.mark.usefixtures("init_integration")
@@ -759,3 +761,15 @@ async def test_zappi_detailed_status_without_zsh(
 
     entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-app_status")
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_detailed_status_is_an_enum(hass: HomeAssistant) -> None:
+    """Home Assistant knows every status the sensor can have, each once."""
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-app_status")
+    attributes = hass.states.get(entity_id).attributes
+
+    options = attributes["options"]
+    assert attributes["device_class"] == "enum"
+    assert len(options) == len(set(options))
+    assert {*ZSH_STATUS.values(), *ZSH_6_STATUS.values(), "Locked"} <= set(options)

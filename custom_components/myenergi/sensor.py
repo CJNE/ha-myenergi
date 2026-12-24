@@ -30,6 +30,8 @@ from pymyenergi import EDDI
 from pymyenergi import HARVI
 from pymyenergi import LIBBI
 from pymyenergi import ZAPPI
+from pymyenergi.zappi import ZSH_6_STATUS
+from pymyenergi.zappi import ZSH_STATUS
 
 from .const import CONF_PRICE_UNIT
 from .const import DOMAIN
@@ -269,14 +271,6 @@ COMMON_SENSORS = (
 )
 
 
-def _detailed_status(zappi) -> str | None:
-    """Return the app's status text, or the raw `zsh` when it has no text."""
-    status = zappi.app_status
-    if status is None and zappi.zsh is not None:
-        return f"Unknown: {zappi.zsh}"
-    return status
-
-
 ZAPPI_EDDI_SENSORS = (
     _energy(
         "energy_total", "Energy used today", entity_category=EntityCategory.DIAGNOSTIC
@@ -293,7 +287,10 @@ ZAPPI_SENSORS = (
         key="app_status",
         name="Detailed status",
         icon="mdi:ev-station",
-        value_fn=_detailed_status,
+        device_class=SensorDeviceClass.ENUM,
+        options=list(
+            dict.fromkeys([*ZSH_STATUS.values(), *ZSH_6_STATUS.values(), "Locked"])
+        ),
     ),
     MyenergiSensorDescription(
         key="active_boost",
