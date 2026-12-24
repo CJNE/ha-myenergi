@@ -134,7 +134,7 @@ async def test_libbi_sensor_names(hass: HomeAssistant, key: str, name: str) -> N
         ("hub-test_username-consumption_home", "Home power"),
         ("hub-test_username-power_generation", "Solar generation power"),
         ("hub-test_username-energy_generated", "Solar generation energy today"),
-        ("hub-test_username-power_charging", "Charging and heating power"),
+        ("hub-test_username-power_charging", "Total charging power"),
         ("hub-test_username-energy_imported", "Grid import energy today"),
         ("hub-test_username-energy_exported", "Grid export energy today"),
         ("hub-test_username-energy_green", "Green energy today"),
