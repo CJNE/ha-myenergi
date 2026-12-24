@@ -276,6 +276,7 @@ async def test_zappi_boost_amounts_have_no_state_class(
         pytest.param("U", STATE_UNKNOWN, id="U"),
         pytest.param(None, STATE_UNKNOWN, id="None"),
         pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
+        pytest.param("", STATE_UNKNOWN, id="empty"),
     ],
 )
 async def test_zappi_plug_status(

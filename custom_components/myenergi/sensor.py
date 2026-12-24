@@ -275,7 +275,7 @@ def _or_unknown(
 
     def value(device):
         code = device.data.get(field)
-        if code in (None, "U"):
+        if code in (None, "", "U"):
             return None
         name = value_fn(device)
         if not name or name.startswith("Unkn"):
