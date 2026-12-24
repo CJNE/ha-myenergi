@@ -46,6 +46,7 @@ It will create HA devices depending on what you have installed:
   - Status sensor (Paused, Charging, Boosting, Completed)
   - Manual boost, Smart boost and Timed boost binary sensors
   - Smart boost ready by sensor: the time a smart boost must be finished
+  - Plugged in and Charging binary sensors. These replace the template helpers this page used to describe; helpers you already made keep working
   - Minimum green level number input (%); how much power must be sourced from green sources (local generation) to do diversion charging
   - Service to start boost (provide boost amount in kWh as parameter)
   - Service to start smart boost (provide boost amount in kWh and desired finished time as parameters)
@@ -327,27 +328,6 @@ ad-hoc cheap import period, since the app's charging mode cannot be set directly
 Changing to a *genuinely different* supplier or tariff is not well tested and
 may discard the price schedule; re-sending the current supplier and tariff is
 the tested path.
-
-## Commonly used helpers and automations
-
-### Plugged in (binary sensor)
-
-Helpers > Create Helper > Template > Template a binary sensor
-
-- Name: Zappi Plugged in
-- Template: `{{ is_state('sensor.zappi_plug_status', ['Waiting for EV', 'EV Connected', 'Charging']) }}`
-- Device class: Plug
-- Device: Myenergi Zappi
-
-### Charging (binary sensor)
-
-Helpers > Create Helper > Template > Template a binary sensor
-
-- Name: Charging
-- Template: `{{ is_state('sensor.zappi_charger_status', 'Charging') or (
-is_state('sensor.zappi_charger_status', 'Boosting') and is_state('binary_sensor.zappi_plugged_in', 'on'))}}`
-- Device class: Charging
-- Device: Myenergi Zappi
 
 ## Troubleshooting
 

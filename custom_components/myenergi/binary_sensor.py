@@ -2,6 +2,7 @@
 
 import operator
 
+from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.helpers.entity import EntityCategory
 from pymyenergi import EDDI
@@ -127,6 +128,34 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     },
                 )
             )
+            sensors.append(
+                MyenergiBinarySensor(
+                    coordinator,
+                    device,
+                    entry,
+                    {
+                        "name": "Plugged in",
+                        "prop_name": "plugged_in",
+                        "device_class": BinarySensorDeviceClass.PLUG,
+                        "icon": None,
+                        "attrs": {},
+                    },
+                )
+            )
+            sensors.append(
+                MyenergiBinarySensor(
+                    coordinator,
+                    device,
+                    entry,
+                    {
+                        "name": "Charging",
+                        "prop_name": "is_charging",
+                        "device_class": BinarySensorDeviceClass.BATTERY_CHARGING,
+                        "icon": None,
+                        "attrs": {},
+                    },
+                )
+            )
         if device.kind == EDDI:
             sensors.append(
                 MyenergiBinarySensor(
@@ -162,6 +191,7 @@ class MyenergiBinarySensor(MyenergiEntity, BinarySensorEntity):
 
     def __init__(self, coordinator, device, config_entry, meta):
         super().__init__(coordinator, device, config_entry, meta)
+        self._attr_device_class = meta.get("device_class")
 
     @property
     def name(self):
