@@ -38,8 +38,12 @@ from homeassistant.const import EntityCategory
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
+from homeassistant.util import slugify
 from pymyenergi.exceptions import MyenergiException
+from pymyenergi.zappi import STA_APP_STATUS
+from pymyenergi.zappi import ZSH_STATUS
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.myenergi.const import DOMAIN
@@ -276,16 +280,37 @@ async def test_zappi_status_without_a_car_or_a_name(
 
 
 @pytest.mark.parametrize(
-    ("sta", "expected"), [(3, "3"), (21, "21"), (REMOVED, STATE_UNKNOWN)]
+    ("zsh", "state"),
+    [
+        pytest.param(1, "ev_disconnected", id="1"),
+        pytest.param(4, "waiting_for_surplus", id="4"),
+        pytest.param(10, "ev_is_full", id="10"),
+        pytest.param(999, STATE_UNKNOWN, id="unnamed"),
+    ],
 )
-async def test_zappi_status_code(
-    hass: HomeAssistant, set_device_field, sta, expected: str
+async def test_zappi_app_status(
+    hass: HomeAssistant, set_device_field, zsh: int, state: str
 ) -> None:
-    """The Status code sensor shows `sta` as myenergi sends it."""
-    await set_device_field(ZAPPI, "sta", sta)
+    """The App status sensor shows the myenergi app's name for the status."""
+    await set_device_field(ZAPPI, "zsh", zsh)
 
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-sta")
-    assert hass.states.get(entity_id).state == expected
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-app_status")
+    assert hass.states.get(entity_id).state == state
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_app_status_has_a_text_for_every_state(
+    hass: HomeAssistant,
+) -> None:
+    """Each state is a snake_case key with an English text for every app name."""
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-app_status")
+    options = hass.states.get(entity_id).attributes["options"]
+    translations = await async_get_translations(hass, "en", "entity", {DOMAIN})
+    prefix = f"component.{DOMAIN}.entity.sensor.zappi_app_status.state."
+    texts = {*ZSH_STATUS.values(), *STA_APP_STATUS.values(), "Zappi locked"}
+
+    assert {translations[prefix + option] for option in options} == texts
+    assert options == [slugify(translations[prefix + option]) for option in options]
 
 
 @pytest.mark.parametrize(

@@ -29,6 +29,7 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.restore_state import RestoredExtraData
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import slugify
 from pymyenergi import CT_BATTERY
 from pymyenergi import CT_LOAD
 from pymyenergi import EDDI
@@ -38,7 +39,9 @@ from pymyenergi import ZAPPI
 from pymyenergi.eddi import STATES as EDDI_STATES
 from pymyenergi.libbi import STATES as LIBBI_STATES
 from pymyenergi.zappi import PLUG_STATES
+from pymyenergi.zappi import STA_APP_STATUS
 from pymyenergi.zappi import STATES as ZAPPI_STATES
+from pymyenergi.zappi import ZSH_STATUS
 
 from .const import CONF_PRICE_UNIT
 from .const import DOMAIN
@@ -190,6 +193,21 @@ def _zappi_status(zappi) -> str | None:
     if text not in ZAPPI_STATUS_OPTIONS:
         return None
     return "Paused" if zappi.plug_status == "EV Disconnected" else text
+
+
+# The states are translation keys; translations/en.json has the app's texts
+ZAPPI_APP_STATUS_OPTIONS = list(
+    dict.fromkeys(
+        slugify(text)
+        for text in [*ZSH_STATUS.values(), *STA_APP_STATUS.values(), "Zappi locked"]
+    )
+)
+
+
+def _zappi_app_status(zappi) -> str | None:
+    """Return the state key of the status text the myenergi app shows."""
+    text = zappi.app_status
+    return slugify(text) if text else None
 
 
 def _temperature(number: int) -> MyenergiSensorDescription:
@@ -415,11 +433,14 @@ ZAPPI_SENSORS = (
         value_fn=_zappi_status,
     ),
     MyenergiSensorDescription(
-        key="sta",
-        name="Status code",
+        key="app_status",
+        name="App status",
         icon="mdi:ev-station",
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=lambda device: device.data.get("sta"),
+        device_class=SensorDeviceClass.ENUM,
+        translation_key="zappi_app_status",
+        options=ZAPPI_APP_STATUS_OPTIONS,
+        value_fn=_zappi_app_status,
     ),
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
