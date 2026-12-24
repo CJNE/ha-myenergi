@@ -218,3 +218,11 @@ async def test_entities(
     await snapshot_entities(
         hass, entity_registry, snapshot, mock_config_entry, Platform.SELECT
     )
+
+
+async def test_charge_mode_does_not_use_phase_translations(
+    hass: HomeAssistant, init_integration
+) -> None:
+    """The charge mode select must not borrow the phase setting's translations."""
+    entity_id = get_entity_id(hass, "select", f"77889900ab-{ZAPPI}-charge_mode")
+    assert er.async_get(hass).async_get(entity_id).translation_key is None
