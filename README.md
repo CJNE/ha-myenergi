@@ -229,7 +229,11 @@ The hub's `Home power` leaves out what your Zappi and Eddi use; the dashboard's 
 
 `Battery power` only exists if your system reports a battery CT, and has not been tested with a real Libbi. If charging shows as discharging, change the type to **Inverted**.
 
-To let the dashboard calculate costs from `Import price`, first set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff).
+### Costs
+
+The hub's `Import price` needs the myenergi app login. First set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff), or costs come out 100 times too high. Then edit the grid connection, and under **Cost tracking** select **Use an entity with current price** and pick `Import price`.
+
+The integration has no export price sensor. To track what you earn by exporting, choose a static rate or your own sensor under **Export compensation**.
 
 ## Account electricity tariff
 
