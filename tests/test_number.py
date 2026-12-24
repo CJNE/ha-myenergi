@@ -21,6 +21,7 @@ from homeassistant.helpers import entity_registry as er
 from syrupy.assertion import SnapshotAssertion
 
 from . import COMMAND_ERRORS
+from . import REMOVED
 from . import assert_command_reaches_device
 from . import assert_failed_command
 from . import get_entity_id
@@ -29,6 +30,26 @@ from . import snapshot_entities
 ENTRY = "77889900ab"
 EDDIS = [10000001, 10000002]
 ZAPPIS = [10000021, 10000321]
+
+
+@pytest.mark.parametrize(
+    ("level", "expected"),
+    [
+        pytest.param(0, "0", id="zero"),
+        pytest.param(58, "58", id="level"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
+    ],
+)
+async def test_minimum_green_level(
+    hass: HomeAssistant, set_device_field, level, expected: str
+) -> None:
+    """The level the Zappi sends, and unknown (not -1) when it sends none."""
+    await set_device_field(ZAPPIS[0], "mgl", level)
+
+    entity_id = get_entity_id(
+        hass, "number", f"{ENTRY}-{ZAPPIS[0]}-minimum_green_level"
+    )
+    assert hass.states.get(entity_id).state == expected
 
 
 NUMBER_COMMANDS = [
@@ -184,6 +205,17 @@ def libbi_charge_target(request: pytest.FixtureRequest):
         yield target
 
 
+@pytest.fixture
+def libbi_without_size():
+    """A Libbi that does not send its battery size."""
+    with patch(
+        "pymyenergi.libbi.Libbi.battery_size",
+        new_callable=PropertyMock,
+        return_value=None,
+    ):
+        yield
+
+
 LIBBI_SITE = pytest.mark.parametrize("site", ["libbi1"])
 LIBBI_SETUP = pytest.mark.usefixtures("libbi_charge_target", "init_integration")
 
@@ -209,6 +241,17 @@ async def test_libbi_charge_target_unknown_without_app_login(
     hass: HomeAssistant,
 ) -> None:
     """Without an app login the target is unknown, not 0 or an error."""
+    entity_id = get_entity_id(hass, NUMBER_DOMAIN, LIBBI_CHARGE_TARGET)
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+
+@LIBBI_SITE
+@pytest.mark.parametrize("libbi_charge_target", [12.88], indirect=True)
+@pytest.mark.usefixtures("libbi_charge_target", "libbi_without_size")
+async def test_libbi_charge_target_unknown_without_battery_size(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """Without the battery size there is no percentage to show."""
     entity_id = get_entity_id(hass, NUMBER_DOMAIN, LIBBI_CHARGE_TARGET)
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
 
@@ -250,3 +293,13 @@ async def test_libbi_charge_target_needs_app_login(hass: HomeAssistant) -> None:
             {ATTR_ENTITY_ID: entity_id, "value": 70},
             blocking=True,
         )
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_charge_target_is_a_percentage(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """The Libbi charge target control shows its unit, which its name leaves out."""
+    entity_id = get_entity_id(hass, "number", "77889900ab-10000041-Charge-Target")
+
+    assert hass.states.get(entity_id).attributes["unit_of_measurement"] == "%"

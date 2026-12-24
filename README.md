@@ -26,43 +26,47 @@ It will create HA devices depending on what you have installed:
   - Grid power sensor (W)
   - Grid voltage sensor (V)
   - Grid frequency sensor (Hz)
-  - Generation power sensor (W)
-  - Charging/heating power sensor (W)
+  - Solar generation power sensor (W)
+  - Total charging power sensor (W); car charging and Eddi heating together
   - Home power sensor (W); consumed power that is not charging, heating, generation and export
-  - Energy generated today sensor (kWh)
-  - Energy exported today sensor (kWh)
-  - Energy imported today sensor (kWh)
+  - Solar generation energy today sensor (kWh)
+  - Grid export energy today sensor (kWh)
+  - Grid import energy today sensor (kWh)
   - Green energy today sensor (kWh); this is the amount of generated energy that was used for charging or heating instead of being exported
 
 - Zappi
 
-  - Charge mode selector (Stopped, Fast, Eco and Eco+)
-  - Phase setting (Automatic, 1 phase, 3 phase); Used in Eco+ charge mode
-  - Charge added this session sensor (kWh)
-  - Energy consumed today sensor (kWh)
-  - Energy diverted today sensor (kWh)
-  - Power sensors for internal and external CT clamps (W)
+  - Charging mode selector (Stopped, Fast, Eco and Eco+)
+  - Phase switching (Automatic, 1 phase, 3 phase); Used in Eco+ charging mode
+  - Charge added session sensor (kWh)
+  - Consumed energy today sensor (kWh)
+  - Green energy today sensor (kWh)
+  - Power sensors for internal CT clamps (W)
   - Plug status sensor (EV Connected, Waiting for EV, Charging, EV Disconnected)
-  - Charger status sensor (Paused, Charging, Boosting, Completed)
-  - Boosting Manual, Smart boost and Timed boost binary sensors
+  - Status sensor (Paused, Charging, Boosting, Completed)
+  - Manual boost, Smart boost and Timed boost binary sensors
   - Smart boost ready by sensor: the time a smart boost must be finished
   - Minimum green level number input (%); how much power must be sourced from green sources (local generation) to do diversion charging
   - Service to start boost (provide boost amount in kWh as parameter)
   - Service to start smart boost (provide boost amount in kWh and desired finished time as parameters)
   - Service to stop boost
   - Service to unlock the Zappi
-  - Sensor for PIN Lock Status (This is not very useful in the real world)
-  - Sensor for Charge when Locked Status (This is the sensor that relates to the "unlock" service call and is the one you will want to use)
-  - Sensor for lock when plugged in status
-  - Sensor for lock when unplugged status
+  - Locked sensor (this is not very useful in the real world)
+  - Charge when locked sensor (this is the sensor that relates to the "unlock" service call and is the one you will want to use)
+  - Lock when plugged in sensor
+  - Lock when unplugged sensor
 
 - Eddi
 
   - Operating mode selector that lets you switch between Stopped (no heating will take place) and Normal modes
-  - Power sensors for internal and external CT clamps (W)
+  - Power sensors for internal CT clamps (W)
   - Temperature sensors if fitted
   - Service to start boost (`myenergi.myenergi_eddi_boost`): select the Eddi operating mode entity, specify `target` (`Heater 1`, `Heater 2`, `Relay 1` or `Relay 2`) and `time` in minutes (the action selector offers 1–240 minutes)
   - Heater priority; whether the first or second heater should be used first
+
+- Zappi, Eddi or Libbi clamps, for example "Zappi clamps"; only if external CT clamps are wired to that device
+
+  - Power sensors for each external CT clamp, such as `CT4 grid power` (W)
 
 - Harvi
 
@@ -70,26 +74,22 @@ It will create HA devices depending on what you have installed:
 
 - Libbi
   - With API Key only
-    - Battery discharge today (kWh)
-    - Battery size (kW)
+    - Battery discharge energy today (kWh)
+    - Battery size (kWh)
     - Frequency (Hz)
-    - Grid CT2
-    - Grid export today (kWh)
-    - Grid import today (kWh)
-    - Internal Load CT1
-    - Inverter size
-    - Operating Mode
-    - power ct dcpv (W)
-    - power ct internal load (W)
-    - SoC (State of Charge) (%)
-    - Solar generation today (kWh)
+    - CT1 internal load power (W)
+    - Inverter size (kW)
+    - Operating mode
+    - DCPV power (W)
+    - Internal load power (W)
+    - State of charge (%)
     - Status
     - Voltage (V)
   - With the myenergi app login
-    - Battery charge today (kWh)
-    - Charge target (kWh)
-  - Charge from grid switch; turns charging the battery from the grid on and off
-  - Charge Target (%) number; sets the battery charge target as a percentage of battery size (setting it needs app credentials)
+    - Battery charge energy today (kWh)
+    - Charge target energy (kWh)
+  - Charging from the grid switch; turns charging the battery from the grid on and off
+  - Charge target number (%); sets the battery charge target as a percentage of battery size (setting it needs app credentials)
   - Service to set charge target (`myenergi.myenergi_libbi_charge_target`): provide `chargetarget` in Wh (not kWh)
 
 Common sensor entities may also include:
@@ -97,7 +97,18 @@ Common sensor entities may also include:
 - Serial number
 - Firmware version
 - Device priority; used for deciding which gets power first
-- Last update (diagnostic): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting.
+- Last seen (diagnostic, was "Last update"; existing installs keep the `..._last_update` entity ID): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting. A device that the cloud leaves out altogether shows as unavailable after 5 minutes; Last seen then still shows when it was last heard from.
+
+### CT clamp numbers
+
+A sensor such as `CT4 grid power` uses the number from the myenergi data, where a built-in clamp counts first. It can differ from the number in the device's **CT Config** menu:
+
+| Device | Built-in clamps in Home Assistant | CT1, CT2, CT3 in the device menu |
+| --- | --- | --- |
+| Zappi, single-phase | CT1 | CT2, CT3, CT4 |
+| Zappi, three-phase | CT1, CT2, CT3 | CT4, CT5, CT6 |
+| Eddi | CT1 | CT2, CT3 |
+| Harvi | none | CT1, CT2, CT3 |
 
 This Home Assistant integration talks to the myenergi API using the [pymyenergi python library](https://github.com/cjne/pymyenergi).
 
@@ -192,12 +203,14 @@ Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's se
 
 | Energy dashboard field | Sensor (kWh) |
 | --- | --- |
-| Electricity grid: energy imported from grid | Hub: `Grid import today` |
-| Electricity grid: energy exported to grid | Hub: `Grid export today` |
-| Solar panels | Hub: `Generated today` |
-| Home battery storage: energy charged into the battery | Libbi: `Battery charge today` |
-| Home battery storage: energy discharged from the battery | Libbi: `Battery discharge today` |
-| Individual devices | Zappi or Eddi: `Energy used today` |
+| Electricity grid: energy imported from grid | Hub: `Grid import energy today` |
+| Electricity grid: energy exported to grid | Hub: `Grid export energy today` |
+| Solar panels | Hub: `Solar generation energy today` |
+| Home battery storage: energy charged into the battery | Libbi: `Battery charge energy today` |
+| Home battery storage: energy discharged from the battery | Libbi: `Battery discharge energy today` |
+| Individual devices | Zappi or Eddi: `Consumed energy today` |
+
+Use each kind of energy once. Installs from before 0.4.0 can have grid and solar counters on the Zappi, Eddi or Libbi too; they measure the same as the hub's. `Internal load energy today` measures the same use as `Consumed energy today`; adding both counts it twice.
 
 Solar needs a generation CT clamp. The battery sensors have not been tested with a real Libbi.
 
@@ -207,16 +220,22 @@ Power sensors are optional. They show what is happening now and need Home Assist
 
 | Entry to edit | Field | Sensor (W) |
 | --- | --- | --- |
-| Grid connection | **Type of power measurement**: **Standard**, then **Power sensor** | Hub: `Power grid` |
-| Solar panels | **Solar production power** | Hub: `Power generation` |
-| Home battery | **Type of power measurement**: **Standard**, then **Battery power** | Hub: `Power battery` |
-| Individual device | **Device power consumption** | Zappi or Eddi: `power ct internal load` |
+| Grid connection | **Type of power measurement**: **Standard**, then **Power sensor** | Hub: `Grid power` |
+| Solar panels | **Solar production power** | Hub: `Solar generation power` |
+| Home battery | **Type of power measurement**: **Standard**, then **Battery power** | Hub: `Battery power` |
+| Individual device | **Device power consumption** | Zappi or Eddi: `Internal load power` |
 
-Then select **Save**. `Power grid` is positive when importing, which is what **Standard** expects. If you prefer **Two sensors**, use `Power import` and `Power export` instead.
+Then select **Save**. `Grid power` is positive when importing, which is what **Standard** expects. If you prefer **Two sensors**, use `Grid import power` and `Grid export power` instead.
 
-`Power battery` only exists if your system reports a battery CT, and has not been tested with a real Libbi. If charging shows as discharging, change the type to **Inverted**.
+The hub's `Home power` leaves out what your Zappi and Eddi use; the dashboard's own Home figure includes it.
 
-To let the dashboard calculate costs from `Import price`, first set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff).
+`Battery power` only exists if your system reports a battery CT, and has not been tested with a real Libbi. If charging shows as discharging, change the type to **Inverted**.
+
+### Costs
+
+The hub's `Import price` needs the myenergi app login. First set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff), or costs come out 100 times too high. Then edit the grid connection, and under **Cost tracking** select **Use an entity with current price** and pick `Import price`.
+
+The integration has no export price sensor. To track what you earn by exporting, choose a static rate or your own sensor under **Export compensation**.
 
 ## Account electricity tariff
 
@@ -303,7 +322,7 @@ data:
 ```
 
 Writing a cheap price band is what makes a Libbi charge from the grid during an
-ad-hoc cheap import period, since the app's charge mode cannot be set directly.
+ad-hoc cheap import period, since the app's charging mode cannot be set directly.
 
 Changing to a *genuinely different* supplier or tariff is not well tested and
 may discard the price schedule; re-sending the current supplier and tariff is
@@ -382,13 +401,13 @@ This integration is incompatible with Octopus. If Octopus controls your devices,
 
 ### Update interval
 
-The integration reads your devices every 60 seconds, and the "today" energy totals every 5 minutes. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour.
+The integration reads your devices every 60 seconds, and the "today" energy totals every 5 minutes. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour. If reading the totals fails, they keep their last value while the other data carries on.
 
 ### Actions
 
 After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds.
 
-Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charge Mode**.
+Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charging mode**.
 
 | Action | Device | Fields |
 | --- | --- | --- |

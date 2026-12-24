@@ -1,6 +1,7 @@
 """Sensor platform for myenergi."""
 
 from homeassistant.components.number import NumberEntity
+from homeassistant.const import PERCENTAGE
 from homeassistant.helpers.entity import EntityCategory
 
 from .entity import MyenergiEntity
@@ -62,7 +63,7 @@ class HeaterPriorityNumber(MyenergiEntity, NumberEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return "Heater Priority"
+        return "Heater priority"
 
     @property
     def native_value(self):
@@ -108,7 +109,7 @@ class DevicePriorityNumber(MyenergiEntity, NumberEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return "Device Priority"
+        return "Device priority"
 
     @property
     def native_value(self):
@@ -157,7 +158,7 @@ class MinimumGreenLevelNumber(MyenergiEntity, NumberEntity):
     @property
     def name(self):
         """Return the name of the sensor."""
-        return "Minimum Green Level"
+        return "Minimum green level"
 
     @property
     def icon(self):
@@ -167,7 +168,9 @@ class MinimumGreenLevelNumber(MyenergiEntity, NumberEntity):
     @property
     def native_value(self):
         """Return the state of the sensor."""
-        return self.device.minimum_green_level
+        level = self.device.minimum_green_level
+        # pymyenergi gives -1 when the Zappi sends no level
+        return None if level == -1 else level
 
     async def async_set_native_value(self, value: float) -> None:
         """Change the selected option."""
@@ -188,7 +191,9 @@ class MinimumGreenLevelNumber(MyenergiEntity, NumberEntity):
 
 
 class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
-    """Charge Target"""
+    """Charge target of the Libbi battery"""
+
+    _attr_native_unit_of_measurement = PERCENTAGE
 
     def __init__(self, coordinator, device, config_entry):
         super().__init__(
@@ -206,12 +211,12 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
     @property
     def name(self):
         """Return the name of the slider."""
-        return "Charge Target (%)"
+        return "Charge target"
 
     @property
     def _usable_wh(self):
         """Return the usable battery capacity in Wh, or 0 when unknown."""
-        return self.device.battery_size * 1000 * LIBBI_USABLE_CAPACITY_FACTOR
+        return (self.device.battery_size or 0) * 1000 * LIBBI_USABLE_CAPACITY_FACTOR
 
     @property
     def native_value(self):

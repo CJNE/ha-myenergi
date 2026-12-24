@@ -41,6 +41,7 @@ from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
+from . import cloud_sends
 from . import create_mock_myenergi_config_entry
 from . import get_entity_id
 from . import load_diagnostics
@@ -493,21 +494,39 @@ async def test_unexpected_history_reply(
     freezer: FrozenDateTimeFactory,
     init_integration: ConfigEntry,
 ) -> None:
-    """A history reply without the device's key (#806) is one failed update too."""
+    """A history reply without the device's key (#806) keeps the live data.
+
+    The "today" totals keep their last value, with one warning however often
+    the read fails.
+    """
+    before = states(hass, init_integration)
+
     with patch(
         "pymyenergi.zappi.Zappi.fetch_history_data", side_effect=KeyError("U10000021")
     ):
-        # History is read again five minutes after setup
+        # History is read again five minutes after setup, and fails twice
+        await next_poll(hass, freezer, timedelta(minutes=5))
         await next_poll(hass, freezer, timedelta(minutes=5))
 
-    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    assert states(hass, init_integration) == before
     problems = logged_problems(caplog)
     assert len(problems) == 1
-    assert problems[0].levelno == logging.ERROR
-    assert problems[0].exc_info is None
+    assert problems[0].levelno == logging.WARNING
 
-    await next_poll(hass, freezer)
-    assert STATE_UNAVAILABLE not in states(hass, init_integration).values()
+
+async def test_refused_api_key_during_a_history_read(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
+) -> None:
+    """A refused API key asks the user for it, also when only history saw it."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh_history",
+        side_effect=WrongCredentials(),
+    ):
+        await next_poll(hass, freezer, timedelta(minutes=5))
+
+    assert [
+        flow["context"]["source"] for flow in hass.config_entries.flow.async_progress()
+    ] == ["reauth"]
 
 
 async def test_device_missing_from_one_poll(
@@ -530,6 +549,39 @@ async def test_device_missing_from_one_poll(
     await poll_changed_site(hass, freezer, full_site)
     assert serials_with_entities(hass, init_integration) == before
     assert logged_problems(caplog) == []
+
+
+async def test_device_gone_from_the_reply_is_unavailable_after_five_minutes(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: ConfigEntry,
+) -> None:
+    """A short gap is bridged; after five minutes old values are not shown.
+
+    "Last seen" stays readable, to show when the device was last heard from.
+    """
+    full_site = load_diagnostics("eddi2_harvi2_zappi2")
+    without_eddi = without_devices(full_site, "eddi")
+    eddi_mode = get_entity_id(hass, "select", "77889900ab-10000001-operating_mode")
+    last_seen = get_entity_id(
+        hass, "sensor", "77889900ab-10000001-device_data_timestamp"
+    )
+    zappi = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    mode_before = hass.states.get(eddi_mode).state
+    seen_before = hass.states.get(last_seen).state
+
+    await poll_changed_site(hass, freezer, without_eddi)
+    with cloud_sends(without_eddi):
+        await next_poll(hass, freezer, timedelta(minutes=4))
+        assert hass.states.get(eddi_mode).state == mode_before
+
+        await next_poll(hass, freezer)
+        assert hass.states.get(eddi_mode).state == STATE_UNAVAILABLE
+        assert hass.states.get(last_seen).state == seen_before
+        assert hass.states.get(zappi).state != STATE_UNAVAILABLE
+
+    await poll_changed_site(hass, freezer, full_site)
+    assert hass.states.get(eddi_mode).state == mode_before
 
 
 async def _set_up_at(
@@ -582,10 +634,10 @@ async def test_history_is_read_on_every_poll_before_midnight(
     assert history.await_count == 4
 
 
-async def test_failed_history_read_is_retried_on_the_next_poll(
+async def test_failed_history_read_is_retried_after_five_minutes(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
 ) -> None:
-    """A failed read does not count as read."""
+    """A failing history read is not repeated on every poll."""
     with patch(
         "pymyenergi.client.MyenergiClient.refresh_history",
         side_effect=[None, TimeoutException(), None],
@@ -593,5 +645,43 @@ async def test_failed_history_read_is_retried_on_the_next_poll(
         await _set_up_at(hass, freezer, "2026-12-23 12:00:00")
         await next_poll(hass, freezer, timedelta(minutes=5))
         await next_poll(hass, freezer)
+        assert history.await_count == 2
+
+        await next_poll(hass, freezer, timedelta(minutes=4))
 
     assert history.await_count == 3
+
+
+async def test_failed_history_read_is_not_repeated_on_every_poll_before_midnight(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+) -> None:
+    """The reads on every poll before midnight stop when a read fails."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh_history",
+        side_effect=[None, TimeoutException(), None],
+    ) as history:
+        await _set_up_at(hass, freezer, "2026-12-23 23:55:30")
+        for _ in range(4):
+            await next_poll(hass, freezer)
+        assert history.await_count == 2
+
+        # The new day is read at once
+        await next_poll(hass, freezer)
+
+    assert history.await_count == 3
+    assert history.await_args.args[0] == datetime(2026, 12, 24, tzinfo=UTC)
+
+
+async def test_failed_first_history_read_retries_the_setup(
+    hass: HomeAssistant, mock_myenergi: None
+) -> None:
+    """Without any totals yet, setup waits instead of showing wrong ones."""
+    entry = create_mock_myenergi_config_entry(hass)
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh_history",
+        side_effect=TimeoutException(),
+    ):
+        assert not await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.SETUP_RETRY

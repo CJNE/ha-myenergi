@@ -32,7 +32,7 @@ async def test_entities(
 async def test_zappi_manual_boost(
     hass: HomeAssistant, init_integration: ConfigEntry, set_device_field
 ) -> None:
-    """The "Boosting Manual" binary sensor follows the Zappi's `bsm` field."""
+    """The "Manual boost" binary sensor follows the Zappi's `bsm` field."""
     entity_id = get_entity_id(hass, "binary_sensor", f"77889900ab-{ZAPPI}-bsm")
     assert hass.states.get(entity_id).state == STATE_OFF
 

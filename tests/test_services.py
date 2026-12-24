@@ -23,6 +23,7 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 
 from custom_components.myenergi.const import DOMAIN
@@ -136,6 +137,30 @@ async def test_action_sends_command(
             blocking=True,
         ),
     )
+
+
+@pytest.mark.usefixtures("init_integration")
+@pytest.mark.parametrize(
+    ("action", "data", "target"),
+    [
+        (action, data, target)
+        for serials, _, action, data, target, _ in ACTIONS
+        if serials is ZAPPIS
+    ],
+)
+async def test_action_on_a_whole_zappi_sends_one_command(
+    hass: HomeAssistant, action: str, data: dict, target: str
+) -> None:
+    """A Zappi has two selects, but an action on the device is sent once each time."""
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-{ZAPPIS[0]}-charge_mode")
+    device_id = er.async_get(hass).async_get(entity_id).device_id
+
+    with patch(target, autospec=True) as sent:
+        for times in (1, 2):
+            await hass.services.async_call(
+                DOMAIN, action, {"device_id": device_id, **data}, blocking=True
+            )
+            assert sent.call_count == times
 
 
 @pytest.mark.usefixtures("init_integration")
