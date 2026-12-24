@@ -76,14 +76,19 @@ def _power(key: str, name: str | None = None, **kwargs) -> MyenergiSensorDescrip
     )
 
 
-def _energy(key: str, name: str, **kwargs) -> MyenergiSensorDescription:
+def _energy(
+    key: str,
+    name: str,
+    state_class: SensorStateClass = SensorStateClass.TOTAL_INCREASING,
+    **kwargs,
+) -> MyenergiSensorDescription:
     """An energy counter in kWh."""
     return MyenergiSensorDescription(
         key=key,
         name=name,
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        state_class=SensorStateClass.TOTAL_INCREASING,
+        state_class=state_class,
         **kwargs,
     )
 
@@ -178,10 +183,14 @@ def _ct_group_power(
 def _ct_group_energy(key: str) -> MyenergiSensorDescription:
     """Today's energy of all clamps of one type."""
     # Grid and battery clamps measure both ways: one direction minus the other
-    net = "net " if "grid" in key or "battery" in key else ""
+    is_net = "grid" in key or "battery" in key
     return _energy(
         key,
-        f"{_ct_group_label(key)} {net}energy today",
+        f"{_ct_group_label(key)} {'net ' if is_net else ''}energy today",
+        # A net counter can go down, so it is not "total increasing"
+        state_class=(
+            SensorStateClass.TOTAL if is_net else SensorStateClass.TOTAL_INCREASING
+        ),
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda device: device.history_data.get(key),
     )
@@ -686,3 +695,10 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
             self.entity_description.key
         )
         return value_fn(self.device)
+
+    @property
+    def last_reset(self) -> datetime | None:
+        """Tell when a net counter started at zero; the others never go down."""
+        if self.state_class == SensorStateClass.TOTAL:
+            return self.coordinator.history_start
+        return None

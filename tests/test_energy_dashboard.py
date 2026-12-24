@@ -409,3 +409,35 @@ async def test_today_counter_survives_the_midnight_reset(
         get_last_short_term_statistics, hass, 1, used, True, {"sum"}
     )
     assert last[used][0]["sum"] == pytest.approx(13)
+
+
+async def test_net_counter_can_go_down(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+) -> None:
+    """Exporting lowers the grid net energy; that is not a meter that was reset.
+
+    The sensor goes 2, 5, 3, then starts a new day at -1, then 1. The statistics
+    add up 3 - 2 - 1 + 2 kWh.
+    """
+    # Tests run in the US/Pacific time zone: a new day starts at 08:00 UTC
+    freezer.move_to("2026-12-24 07:30:30+00:00")
+    entry = create_mock_myenergi_config_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    net = _sensor(hass, "77889900ab-10000021-ct_grid")
+
+    for kwh in (2, 5, 3, -1, 1):
+        with patch(
+            "pymyenergi.zappi.Zappi.fetch_history_data",
+            return_value={"ct_grid": kwh},
+        ):
+            await next_poll(hass, freezer, timedelta(minutes=5))
+        assert hass.states.get(net).state == str(kwh)
+        await _compile_statistics(hass, freezer)
+
+    last = await get_instance(hass).async_add_executor_job(
+        get_last_short_term_statistics, hass, 1, net, True, {"sum"}
+    )
+    assert last[net][0]["sum"] == pytest.approx(2)
