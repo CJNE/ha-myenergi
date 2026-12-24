@@ -38,9 +38,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
-from homeassistant.util import slugify
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.zappi import STA_APP_STATUS
 from pymyenergi.zappi import ZSH_STATUS
@@ -247,44 +245,29 @@ async def test_no_hub_battery_power_without_a_battery_clamp(
 async def test_zappi_status(
     hass: HomeAssistant, caplog, set_device_field, sta, expected: str
 ) -> None:
-    """With a car plugged in, the Zappi Status shows the text for each `sta` code."""
-    await set_device_field(ZAPPI, "pst", "C2")
+    """The Zappi Status sensor shows the text for each `sta` code."""
     state = await state_after_change(
         hass, caplog, set_device_field, "sensor", ZAPPI, "status", "sta", sta
     )
     assert state == expected
 
 
-@pytest.mark.parametrize(
-    ("pst", "sta", "expected"),
-    [
-        pytest.param("A", 3, "Paused", id="unplugged-charging"),
-        pytest.param("A", 4, "Paused", id="unplugged-boosting"),
-        pytest.param("A", 5, "Paused", id="unplugged-completed"),
-        pytest.param("B1", 0, STATE_UNKNOWN, id="unknown-0"),
-        pytest.param("B1", 2, STATE_UNKNOWN, id="unknown-2"),
-        pytest.param("B1", 21, STATE_UNKNOWN, id="unknown-21"),
-        pytest.param("A", 21, STATE_UNKNOWN, id="unplugged-unknown-code"),
-        pytest.param("X", 5, "Completed", id="unknown-plug-code"),
-    ],
-)
-async def test_zappi_status_without_a_car_or_a_name(
-    hass: HomeAssistant, set_device_field, pst: str, sta: int, expected: str
+@pytest.mark.parametrize("key", ["status", "app_status"])
+async def test_zappi_status_sensors_are_diagnostic(
+    hass: HomeAssistant, init_integration: ConfigEntry, key: str
 ) -> None:
-    """Status reads "Paused" without a car, unknown for a code without a name."""
-    await set_device_field(ZAPPI, "pst", pst)
-    await set_device_field(ZAPPI, "sta", sta)
-
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-status")
-    assert hass.states.get(entity_id).state == expected
+    """Both status sensors are listed under the Zappi's diagnostics."""
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-{key}")
+    entry = er.async_get(hass).async_get(entity_id)
+    assert entry.entity_category is EntityCategory.DIAGNOSTIC
 
 
 @pytest.mark.parametrize(
     ("zsh", "state"),
     [
-        pytest.param(1, "ev_disconnected", id="1"),
-        pytest.param(4, "waiting_for_surplus", id="4"),
-        pytest.param(10, "ev_is_full", id="10"),
+        pytest.param(1, "EV disconnected", id="1"),
+        pytest.param(4, "Waiting for surplus", id="4"),
+        pytest.param(10, "EV is full", id="10"),
         pytest.param(999, STATE_UNKNOWN, id="unnamed"),
     ],
 )
@@ -299,18 +282,16 @@ async def test_zappi_app_status(
 
 
 @pytest.mark.usefixtures("init_integration")
-async def test_zappi_app_status_has_a_text_for_every_state(
-    hass: HomeAssistant,
-) -> None:
-    """Each state is a snake_case key with an English text for every app name."""
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-app_status")
-    options = hass.states.get(entity_id).attributes["options"]
-    translations = await async_get_translations(hass, "en", "entity", {DOMAIN})
-    prefix = f"component.{DOMAIN}.entity.sensor.zappi_app_status.state."
-    texts = {*ZSH_STATUS.values(), *STA_APP_STATUS.values(), "Zappi locked"}
+async def test_zappi_app_status_lists_its_states(hass: HomeAssistant) -> None:
+    """The listed states are the app's names, so automations can offer them."""
+    options = _state_options(hass, ZAPPI, "app_status")
 
-    assert {translations[prefix + option] for option in options} == texts
-    assert options == [slugify(translations[prefix + option]) for option in options]
+    assert set(options) == {
+        *ZSH_STATUS.values(),
+        *STA_APP_STATUS.values(),
+        "Zappi locked",
+    }
+    assert len(options) == len(set(options))
 
 
 @pytest.mark.parametrize(
@@ -402,6 +383,9 @@ async def test_eddi_status(
 @pytest.mark.parametrize(
     ("serial", "key", "field", "value", "expected"),
     [
+        pytest.param(ZAPPI, "status", "sta", 0, STATE_UNKNOWN, id="zappi-sta-0"),
+        pytest.param(ZAPPI, "status", "sta", 2, STATE_UNKNOWN, id="zappi-sta-2"),
+        pytest.param(ZAPPI, "status", "sta", 21, STATE_UNKNOWN, id="zappi-sta-21"),
         pytest.param(ZAPPI, "plug_status", "pst", "X", STATE_UNKNOWN, id="zappi-pst"),
         pytest.param(
             ZAPPI,

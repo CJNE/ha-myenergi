@@ -29,7 +29,6 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.restore_state import RestoredExtraData
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from homeassistant.util import slugify
 from pymyenergi import CT_BATTERY
 from pymyenergi import CT_LOAD
 from pymyenergi import EDDI
@@ -181,33 +180,10 @@ def _status(
     )
 
 
-# The states the Zappi Status sensor has always had
-ZAPPI_STATUS_OPTIONS = [text for text in ZAPPI_STATES if not text.startswith("Unkn")]
-
-
-def _zappi_status(zappi) -> str | None:
-    """The `sta` text, "Paused" without a car, None for a code without a name."""
-    if zappi.data.get("sta") is None:
-        return None
-    text = zappi.status
-    if text not in ZAPPI_STATUS_OPTIONS:
-        return None
-    return "Paused" if zappi.plug_status == "EV Disconnected" else text
-
-
-# The states are translation keys; translations/en.json has the app's texts
+# The names the myenergi app shows
 ZAPPI_APP_STATUS_OPTIONS = list(
-    dict.fromkeys(
-        slugify(text)
-        for text in [*ZSH_STATUS.values(), *STA_APP_STATUS.values(), "Zappi locked"]
-    )
+    dict.fromkeys([*ZSH_STATUS.values(), *STA_APP_STATUS.values(), "Zappi locked"])
 )
-
-
-def _zappi_app_status(zappi) -> str | None:
-    """Return the state key of the status text the myenergi app shows."""
-    text = zappi.app_status
-    return slugify(text) if text else None
 
 
 def _temperature(number: int) -> MyenergiSensorDescription:
@@ -424,13 +400,11 @@ ZAPPI_SENSORS = (
         # pymyenergi gives an empty text for a missing or unknown setting
         value_fn=lambda device: device.num_phases or None,
     ),
-    MyenergiSensorDescription(
-        key="status",
-        name="Status",
+    _status(
+        "sta",
+        ZAPPI_STATES,
         icon="mdi:ev-station",
-        device_class=SensorDeviceClass.ENUM,
-        options=ZAPPI_STATUS_OPTIONS,
-        value_fn=_zappi_status,
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MyenergiSensorDescription(
         key="app_status",
@@ -438,9 +412,8 @@ ZAPPI_SENSORS = (
         icon="mdi:ev-station",
         entity_category=EntityCategory.DIAGNOSTIC,
         device_class=SensorDeviceClass.ENUM,
-        translation_key="zappi_app_status",
         options=ZAPPI_APP_STATUS_OPTIONS,
-        value_fn=_zappi_app_status,
+        value_fn=operator.attrgetter("app_status"),
     ),
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE

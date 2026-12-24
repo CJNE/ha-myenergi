@@ -43,8 +43,8 @@ It will create HA devices depending on what you have installed:
   - Green energy today sensor (kWh)
   - Power sensors for internal CT clamps (W)
   - Plug status sensor (EV Connected, Waiting for EV, Charging, EV Disconnected)
-  - Status sensor (Paused, Charging, Boosting, Completed). It reads Paused without a car, and unknown for a status code that has no name
-  - App status sensor (diagnostic): the status as the myenergi app shows it, such as Waiting for surplus or EV is full (state `waiting_for_surplus`, `ev_is_full`)
+  - Status sensor (diagnostic): Paused, Charging, Boosting or Completed
+  - App status sensor (diagnostic): the status as the myenergi app shows it, such as Waiting for surplus or EV is full
   - Manual boost, Smart boost and Timed boost binary sensors
   - Smart boost ready by sensor: the time a smart boost must be finished
   - Problem binary sensor (diagnostic): on while the Zappi reports a fault, such as a tripped RCD, a wrong cable or a lost grid CT
