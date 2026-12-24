@@ -149,12 +149,14 @@ def _status(
     names: Iterable[str],
     key: str = "status",
     name: str = "Status",
+    read: Callable | None = None,
     **kwargs,
 ) -> MyenergiSensorDescription:
     """A sensor with a fixed list of states, read from `field`.
 
     `names` are pymyenergi's names for the codes. A missing value, or a code
-    without a name, shows as unknown.
+    without a name, shows as unknown. `read` gets the text from the device;
+    without it the property named `key` is read.
     """
     # "Unkn0" and "Unkn2" are pymyenergi's placeholders for codes without a name
     options = [
@@ -165,7 +167,7 @@ def _status(
         # pymyenergi reads a missing status as "Paused" or "On"
         if device.data.get(field) is None:
             return None
-        text = getattr(device, key)
+        text = read(device) if read else getattr(device, key)
         # Home Assistant raises an error for a state that is not in the list
         return text if text in options else None
 
@@ -179,16 +181,10 @@ def _status(
     )
 
 
-# The names the myenergi app has for `zsh`
-ZAPPI_DETAILED_OPTIONS = list(dict.fromkeys(ZSH_STATUS.values()))
-
-
 def _zappi_status_detailed(zappi) -> str | None:
-    """Return the app's name for `zsh`, without the app's `sta` and lock rules."""
-    # pymyenergi takes the text for a missing `zsh`, or 6, from other fields
-    if zappi.zsh in (None, 6):
-        return None
-    return zappi.app_status
+    """Return the app's name for `zsh`."""
+    # For zsh 6 pymyenergi takes the text from `sta` and the lock bits
+    return None if zappi.zsh == 6 else zappi.app_status
 
 
 def _temperature(number: int) -> MyenergiSensorDescription:
@@ -411,14 +407,14 @@ ZAPPI_SENSORS = (
         icon="mdi:ev-station",
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
-    MyenergiSensorDescription(
+    _status(
+        "zsh",
+        ZSH_STATUS.values(),
         key="status_detailed",
         name="Status detailed",
+        read=_zappi_status_detailed,
         icon="mdi:ev-station",
         entity_category=EntityCategory.DIAGNOSTIC,
-        device_class=SensorDeviceClass.ENUM,
-        options=ZAPPI_DETAILED_OPTIONS,
-        value_fn=_zappi_status_detailed,
     ),
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE

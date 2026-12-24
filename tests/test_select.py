@@ -226,3 +226,34 @@ async def test_charge_mode_does_not_use_phase_translations(
     """The charge mode select must not borrow the phase setting's translations."""
     entity_id = get_entity_id(hass, "select", f"77889900ab-{ZAPPI}-charge_mode")
     assert er.async_get(hass).async_get(entity_id).translation_key is None
+
+
+@pytest.mark.parametrize(
+    ("serial", "key", "field", "value"),
+    [
+        pytest.param(ZAPPI, "charge_mode", "zmo", 9, id="zappi-zmo"),
+        pytest.param(
+            ZAPPI, "phase_setting_select", "phaseSetting", "TWO_PHASE", id="phases"
+        ),
+        pytest.param(EDDI, "operating_mode", "sta", 99, id="eddi-sta"),
+    ],
+)
+async def test_unrecognised_value_shows_as_unknown(
+    hass: HomeAssistant, set_device_field, serial: int, key: str, field: str, value
+) -> None:
+    """A value without a name never shows as one of the options."""
+    await set_device_field(serial, field, value)
+
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-{serial}-{key}")
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_unrecognised_libbi_mode_shows_as_unknown(
+    hass: HomeAssistant, set_device_field
+) -> None:
+    """The same for the Libbi."""
+    await set_device_field(10000041, "lmo", "SOMETHING_NEW")
+
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-10000041-operating_mode")
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
