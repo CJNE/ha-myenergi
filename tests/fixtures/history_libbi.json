@@ -1,0 +1,12 @@
+{
+  "generated": 0,
+  "grid_import": 0,
+  "grid_export": 0,
+  "battery_charge": 0,
+  "battery_discharge": 0,
+  "inverter_export": 0,
+  "inverter_import": 0,
+  "device_boosted": 0,
+  "device_green": 0,
+  "device_total": 0
+}

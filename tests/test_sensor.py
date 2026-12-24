@@ -14,7 +14,7 @@ The integration must still set up, create only the sensors that make sense,
 and log no warnings or errors. Known problems with missing values (#792 grid
 total) are fixed in their own threads, which add their tests with the fix.
 
-The "Last update" sensor (#805) shows the date (`dat`) and time (`tim`) the
+The "Last seen" sensor (#805) shows the date (`dat`) and time (`tim`) the
 cloud sends with each device's status. When a device stops reporting, the
 cloud keeps sending the last status, so the timestamp stops moving. Users
 alert on that.
@@ -103,6 +103,37 @@ async def test_grid_power_import_and_export(
     assert state("power_grid") == str(grd)
     assert state("power_import") == imported
     assert state("power_export") == exported
+
+
+async def test_missing_grid_power_is_unknown(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """Without a grid power reading, import and export are unknown, not 0."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.power_grid",
+        new_callable=PropertyMock,
+        return_value=None,
+    ):
+        await set_up(hass, mock_config_entry, load_diagnostics("eddi2_harvi2_zappi2"))
+
+        for key in ("power_grid", "power_import", "power_export"):
+            entity_id = get_entity_id(hass, "sensor", f"{HUB}-{key}")
+            assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+
+async def test_charging_power_exists_without_a_reading(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """A charger that sends no power at startup still gets its hub sensor."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.get_power_totals",
+        return_value={"Internal Load": None, "AC Battery": None},
+    ):
+        await set_up(hass, mock_config_entry, load_diagnostics("eddi2_harvi2_zappi2"))
+
+    ids = unique_ids(hass, mock_config_entry)
+    assert f"{HUB}-power_charging" in ids
+    assert f"{HUB}-power_battery" in ids
 
 
 @pytest.mark.parametrize(
@@ -854,6 +885,42 @@ async def test_unused_ct1_to_ct3_get_no_sensor(
     assert "77889900ab-10000001-ct2.power" not in ids
     assert "77889900ab-10000001-ct3.power" not in ids
     assert logged_problems(caplog) == []
+
+
+async def test_clamp_without_a_reading_gets_a_sensor(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """A clamp that is set up gets a sensor, also when it measures nothing.
+
+    On a single-phase Zappi clamp 2 can be the grid. The cloud leaves the power
+    of a clamp out when it is zero.
+    """
+    site = load_diagnostics("eddi2_harvi2_zappi2")
+    zappi = find_device(site, "zappi", 10000321)
+    zappi["ectt2"] = "Grid"
+    zappi.pop("ectp2")
+
+    await set_up(hass, mock_config_entry, site)
+
+    assert "77889900ab-10000321-ct2.power" in unique_ids(hass, mock_config_entry)
+
+
+async def test_clamp_set_up_later_gets_a_sensor_after_a_reload(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """A user who first gives a clamp a type later only has to reload."""
+    site = load_diagnostics("eddi2_harvi2_zappi2")
+    await set_up(hass, mock_config_entry, site)
+    assert "77889900ab-10000001-ct2.power" not in unique_ids(hass, mock_config_entry)
+
+    eddi = find_device(site, "eddi", 10000001)
+    eddi["ectt2"] = "Generation"
+    eddi["ectp2"] = 640
+    await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    await set_up(hass, mock_config_entry, site)
+
+    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000001-ct2.power")
+    assert hass.states.get(entity_id).state == "640"
 
 
 async def test_existing_sensor_of_an_unused_clamp_stays(

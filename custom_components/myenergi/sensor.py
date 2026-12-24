@@ -255,6 +255,20 @@ def _grid_power(key: str, name: str, value_fn=None, exists_fn=lambda _: True):
     )
 
 
+def _grid_export(client) -> int | None:
+    """Return the power going to the grid, or None without a reading."""
+    if client.power_grid is None:
+        return None
+    return abs(min(0, client.power_grid))
+
+
+def _grid_import(client) -> int | None:
+    """Return the power coming from the grid, or None without a reading."""
+    if client.power_grid is None:
+        return None
+    return max(0, client.power_grid)
+
+
 HUB_SENSORS = (
     MyenergiSensorDescription(
         key="firmware_version",
@@ -272,12 +286,12 @@ HUB_SENSORS = (
     _grid_power(
         "power_export",
         "Grid export power",
-        value_fn=lambda client: abs(min(0, client.power_grid)),
+        value_fn=_grid_export,
     ),
     _grid_power(
         "power_import",
         "Grid import power",
-        value_fn=lambda client: max(0, client.power_grid),
+        value_fn=_grid_import,
     ),
     MyenergiSensorDescription(
         key="voltage_grid",
@@ -307,12 +321,12 @@ HUB_SENSORS = (
     _grid_power(
         "power_charging",
         "Total charging power",
-        exists_fn=lambda client: client.get_power_totals().get(CT_LOAD) is not None,
+        exists_fn=lambda client: CT_LOAD in client.get_power_totals(),
     ),
     _grid_power(
         "power_battery",
         "Battery power",
-        exists_fn=lambda client: client.get_power_totals().get(CT_BATTERY) is not None,
+        exists_fn=lambda client: CT_BATTERY in client.get_power_totals(),
     ),
     _grid_power("consumption_home", "Home power"),
 )
@@ -321,7 +335,7 @@ HUB_SENSORS = (
 COMMON_SENSORS = (
     MyenergiSensorDescription(
         key="device_data_timestamp",
-        name="Last update",
+        name="Last seen",
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_timestamp,
@@ -793,6 +807,13 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
             # Registered already: COMMON_SENSORS starts with a sensor of the device
             **connected_via(self.hass, self.config_entry.entry_id, (DOMAIN, serial)),
         )
+
+    @property
+    def available(self) -> bool:
+        """Keep "Last seen" readable for a device that stopped reporting."""
+        if self.entity_description.key == "device_data_timestamp":
+            return self.coordinator.last_update_success
+        return super().available
 
     @property
     def native_value(self):
