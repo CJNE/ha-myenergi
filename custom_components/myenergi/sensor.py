@@ -257,7 +257,7 @@ HUB_SENSORS = (
     _grid_power("power_generation", "Solar generation power"),
     _grid_power(
         "power_charging",
-        "Charging and heating power",
+        "Total charging power",
         exists_fn=lambda client: client.get_power_totals().get(CT_LOAD) is not None,
     ),
     _grid_power(
