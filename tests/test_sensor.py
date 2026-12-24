@@ -40,7 +40,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pymyenergi.exceptions import MyenergiException
-from pymyenergi.zappi import STA_APP_STATUS
 from pymyenergi.zappi import ZSH_STATUS
 from syrupy.assertion import SnapshotAssertion
 
@@ -252,7 +251,7 @@ async def test_zappi_status(
     assert state == expected
 
 
-@pytest.mark.parametrize("key", ["status", "app_status"])
+@pytest.mark.parametrize("key", ["status", "status_detailed"])
 async def test_zappi_status_sensors_are_diagnostic(
     hass: HomeAssistant, init_integration: ConfigEntry, key: str
 ) -> None:
@@ -268,29 +267,27 @@ async def test_zappi_status_sensors_are_diagnostic(
         pytest.param(1, "EV disconnected", id="1"),
         pytest.param(4, "Waiting for surplus", id="4"),
         pytest.param(10, "EV is full", id="10"),
+        pytest.param(6, STATE_UNKNOWN, id="no-text"),
         pytest.param(999, STATE_UNKNOWN, id="unnamed"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
     ],
 )
-async def test_zappi_app_status(
+async def test_zappi_status_detailed(
     hass: HomeAssistant, set_device_field, zsh: int, state: str
 ) -> None:
-    """The App status sensor shows the myenergi app's name for the status."""
+    """Status detailed shows the myenergi app's name for `zsh`, and only that."""
     await set_device_field(ZAPPI, "zsh", zsh)
 
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-app_status")
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-status_detailed")
     assert hass.states.get(entity_id).state == state
 
 
 @pytest.mark.usefixtures("init_integration")
-async def test_zappi_app_status_lists_its_states(hass: HomeAssistant) -> None:
-    """The listed states are the app's names, so automations can offer them."""
-    options = _state_options(hass, ZAPPI, "app_status")
+async def test_zappi_status_detailed_lists_its_states(hass: HomeAssistant) -> None:
+    """The listed states are the app's names for `zsh`."""
+    options = _state_options(hass, ZAPPI, "status_detailed")
 
-    assert set(options) == {
-        *ZSH_STATUS.values(),
-        *STA_APP_STATUS.values(),
-        "Zappi locked",
-    }
+    assert set(options) == set(ZSH_STATUS.values())
     assert len(options) == len(set(options))
 
 

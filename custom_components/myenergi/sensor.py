@@ -38,7 +38,6 @@ from pymyenergi import ZAPPI
 from pymyenergi.eddi import STATES as EDDI_STATES
 from pymyenergi.libbi import STATES as LIBBI_STATES
 from pymyenergi.zappi import PLUG_STATES
-from pymyenergi.zappi import STA_APP_STATUS
 from pymyenergi.zappi import STATES as ZAPPI_STATES
 from pymyenergi.zappi import ZSH_STATUS
 
@@ -180,10 +179,16 @@ def _status(
     )
 
 
-# The names the myenergi app shows
-ZAPPI_APP_STATUS_OPTIONS = list(
-    dict.fromkeys([*ZSH_STATUS.values(), *STA_APP_STATUS.values(), "Zappi locked"])
-)
+# The names the myenergi app has for `zsh`
+ZAPPI_DETAILED_OPTIONS = list(dict.fromkeys(ZSH_STATUS.values()))
+
+
+def _zappi_status_detailed(zappi) -> str | None:
+    """Return the app's name for `zsh`, without the app's `sta` and lock rules."""
+    # pymyenergi takes the text for a missing `zsh`, or 6, from other fields
+    if zappi.zsh in (None, 6):
+        return None
+    return zappi.app_status
 
 
 def _temperature(number: int) -> MyenergiSensorDescription:
@@ -407,13 +412,13 @@ ZAPPI_SENSORS = (
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MyenergiSensorDescription(
-        key="app_status",
-        name="App status",
+        key="status_detailed",
+        name="Status detailed",
         icon="mdi:ev-station",
         entity_category=EntityCategory.DIAGNOSTIC,
         device_class=SensorDeviceClass.ENUM,
-        options=ZAPPI_APP_STATUS_OPTIONS,
-        value_fn=operator.attrgetter("app_status"),
+        options=ZAPPI_DETAILED_OPTIONS,
+        value_fn=_zappi_status_detailed,
     ),
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
