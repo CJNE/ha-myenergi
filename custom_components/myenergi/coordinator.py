@@ -21,6 +21,7 @@ from pymyenergi.hub import Hub
 from .const import CONF_SCAN_INTERVAL
 from .const import DOMAIN
 from .const import REAUTH_APP_LOGIN
+from .history import ChangeHistory
 from .tariff import pick_hub
 from .tariff import redact
 from .tariff import round_trip_matches
@@ -59,6 +60,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         self._history_failed = False
         # Start of the day that the energy history counts from
         self.history_start: datetime | None = None
+        self.changes = ChangeHistory()
 
         scan_interval = timedelta(
             seconds=entry.options.get(
@@ -116,6 +118,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         now = dt_util.utcnow()
         try:
             await self.client.refresh()
+            self.changes.record(await self.client.get_devices("all", False))
             if self._history_is_due(now, utc_today):
                 await self._async_refresh_history(now, utc_today)
         except Exception as exception:
