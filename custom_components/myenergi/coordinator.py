@@ -56,6 +56,8 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         # Set during setup when the entry has an app login
         self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
         self._history_read_at: datetime | None = None
+        # Start of the day that the energy history counts from
+        self.history_start: datetime | None = None
 
         scan_interval = timedelta(
             seconds=entry.options.get(
@@ -93,6 +95,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
                 _LOGGER.debug("Refresh history, start of day in UTC %s", utc_today)
                 await self.client.refresh_history(utc_today, 24, "hour")
                 self._history_read_at = now
+                self.history_start = utc_today
         except Exception as exception:
             # Name the cause (timeout, HTTP error, auth failure) in the HA log.
             # pymyenergi raises its exceptions without a message, so fall back
