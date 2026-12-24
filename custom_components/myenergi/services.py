@@ -49,7 +49,6 @@ BOOST_SCHEMA = {
     vol.Required(ATTR_BOOST_AMOUNT): vol.All(
         vol.Coerce(float),
         vol.Range(min=1, max=100),
-        vol.Range(min=1, max=100),
     ),
 }
 EDDI_BOOST_SCHEMA = {
