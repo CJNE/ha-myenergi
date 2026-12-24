@@ -97,6 +97,17 @@ Common sensor entities may also include:
 - Device priority; used for deciding which gets power first
 - Last update (diagnostic): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting.
 
+### CT clamp numbers
+
+A sensor such as `CT4 grid power` uses the number from the myenergi data, where a built-in clamp counts first. It can differ from the number in the device's **CT Config** menu:
+
+| Device | Built-in clamps in Home Assistant | CT1, CT2, CT3 in the device menu |
+| --- | --- | --- |
+| Zappi, single-phase | CT1 | CT2, CT3, CT4 |
+| Zappi, three-phase | CT1, CT2, CT3 | CT4, CT5, CT6 |
+| Eddi | CT1 | CT2, CT3 |
+| Harvi | none | CT1, CT2, CT3 |
+
 This Home Assistant integration talks to the myenergi API using the [pymyenergi python library](https://github.com/cjne/pymyenergi).
 
 **This component will set up the following platforms.**
