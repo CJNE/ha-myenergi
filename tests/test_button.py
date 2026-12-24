@@ -6,11 +6,14 @@ from homeassistant.components.button import DOMAIN as BUTTON_DOMAIN
 from homeassistant.components.button import SERVICE_PRESS
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.update_coordinator import UpdateFailed
 from syrupy.assertion import SnapshotAssertion
 
+from . import find_device
 from . import get_entity_id
 from . import snapshot_entities
 
@@ -147,5 +150,45 @@ async def test_last_error_time_moves_when_the_fault_returns(
     await set_device_field(ZAPPI, "zsh", DISCONNECTED)
     freezer.move_to("2026-03-01 14:00:00+00:00")
     await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
+
+    assert last_error_attributes(hass)["time"].hour == 14
+
+
+async def test_last_error_time_survives_a_restart_while_unavailable(
+    hass: HomeAssistant,
+    init_integration: ConfigEntry,
+    set_device_field,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A restart while the sensor is unavailable keeps the time of the error."""
+    freezer.move_to("2026-03-01 12:00:00+00:00")
+    await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
+    await set_device_field(ZAPPI, "zsh", DISCONNECTED)
+    coordinator = init_integration.runtime_data
+    coordinator.async_set_update_error(UpdateFailed("cloud down"))
+    assert last_error(hass) == STATE_UNAVAILABLE
+
+    await hass.config_entries.async_reload(init_integration.entry_id)
+    await hass.async_block_till_done()
+
+    assert last_error_attributes(hass)["time"].hour == 12
+
+
+async def test_last_error_time_moves_for_a_fault_after_a_restart(
+    hass: HomeAssistant,
+    init_integration: ConfigEntry,
+    set_device_field,
+    site_data: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A fault that had ended before a restart is new when it shows up after it."""
+    freezer.move_to("2026-03-01 12:00:00+00:00")
+    await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
+    await set_device_field(ZAPPI, "zsh", DISCONNECTED)
+    await hass.config_entries.async_unload(init_integration.entry_id)
+    find_device(site_data, "zappi", ZAPPI)["zsh"] = RCD_TRIPPED
+    freezer.move_to("2026-03-01 14:00:00+00:00")
+    await hass.config_entries.async_setup(init_integration.entry_id)
+    await hass.async_block_till_done()
 
     assert last_error_attributes(hass)["time"].hour == 14

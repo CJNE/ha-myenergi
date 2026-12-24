@@ -9,7 +9,6 @@ from datetime import datetime
 from typing import Any
 
 import homeassistant.util.dt as dt_util
-from homeassistant.components.sensor import RestoreSensor
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.components.sensor import SensorEntityDescription
@@ -27,6 +26,8 @@ from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.restore_state import RestoredExtraData
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
 from pymyenergi import CT_BATTERY
@@ -884,7 +885,7 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
         return None
 
 
-class ZappiLastErrorSensor(MyenergiEntity, RestoreSensor):
+class ZappiLastErrorSensor(MyenergiEntity, SensorEntity, RestoreEntity):
     """The last fault of a Zappi, kept until the user clears it."""
 
     _attr_name = "Last error"
@@ -905,16 +906,25 @@ class ZappiLastErrorSensor(MyenergiEntity, RestoreSensor):
             f"{config_entry.entry_id}-{device.serial_number}-last_error"
         )
 
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        """Save what a restart needs, also while the sensor is unavailable."""
+        return RestoredExtraData(
+            {
+                "error": self._attr_native_value,
+                "time": self._error_time and self._error_time.isoformat(),
+                "active_fault": self._active_fault,
+            }
+        )
+
     async def async_added_to_hass(self) -> None:
         """Restore the last error, and listen to the clear button."""
         await super().async_added_to_hass()
-        if (last := await self.async_get_last_sensor_data()) and last.native_value:
-            self._attr_native_value = last.native_value
-            self._active_fault = last.native_value
-            if (state := await self.async_get_last_state()) and (
-                time := state.attributes.get("time")
-            ):
-                self._error_time = dt_util.parse_datetime(time)
+        if data := await self.async_get_last_extra_data():
+            last = data.as_dict()
+            self._attr_native_value = last["error"]
+            self._error_time = last["time"] and dt_util.parse_datetime(last["time"])
+            self._active_fault = last["active_fault"]
         self._keep_current_fault()
         self.async_on_remove(
             async_dispatcher_connect(
