@@ -629,6 +629,13 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
             self._attr_name = description.name_fn(device)
 
     @property
+    def available(self) -> bool:
+        """Keep "Last update" readable for a device that stopped reporting."""
+        if self.entity_description.key == "device_data_timestamp":
+            return self.coordinator.last_update_success
+        return super().available
+
+    @property
     def native_value(self):
         """Return the value of the sensor, or None (unknown) when it is missing."""
         value_fn = self.entity_description.value_fn or operator.attrgetter(

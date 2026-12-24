@@ -2,12 +2,14 @@
 
 import logging
 from collections.abc import Awaitable
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 from pymyenergi.eddi import BOOST_TARGETS
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
@@ -15,6 +17,9 @@ from pymyenergi.exceptions import TimeoutException
 from .const import DOMAIN
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
+
+# A device may miss a reply; after this long its old values are not shown
+MISSING_DEVICE_GRACE = timedelta(minutes=5)
 
 
 def cannot_run(key: str, **placeholders: str) -> ServiceValidationError:
@@ -53,8 +58,11 @@ class MyenergiEntity(CoordinatorEntity):
 
     @property
     def available(self) -> bool:
-        """Unavailable while the hub's reply leaves the device out."""
-        return super().available and self.device.in_last_reply
+        """Unavailable once the hub's replies have left the device out too long."""
+        since = self.device.missing_since
+        return super().available and (
+            since is None or dt_util.utcnow() - since < MISSING_DEVICE_GRACE
+        )
 
     @property
     def entity_category(self):

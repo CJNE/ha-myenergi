@@ -41,6 +41,7 @@ from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
+from . import cloud_sends
 from . import create_mock_myenergi_config_entry
 from . import get_entity_id
 from . import load_diagnostics
@@ -532,23 +533,37 @@ async def test_device_missing_from_one_poll(
     assert logged_problems(caplog) == []
 
 
-async def test_device_gone_from_the_reply_is_unavailable(
+async def test_device_gone_from_the_reply_is_unavailable_after_five_minutes(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     init_integration: ConfigEntry,
 ) -> None:
-    """Old values of a vanished device are not shown as current."""
-    full_site = load_diagnostics("eddi2_harvi2_zappi2")
-    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
-    eddi_mode = get_entity_id(hass, "select", "77889900ab-10000001-operating_mode")
-    before = hass.states.get(eddi_mode).state
+    """A short gap is bridged; after five minutes old values are not shown.
 
-    await poll_changed_site(hass, freezer, without_devices(full_site, "eddi"))
-    assert hass.states.get(eddi_mode).state == STATE_UNAVAILABLE
-    assert hass.states.get(status).state != STATE_UNAVAILABLE
+    "Last update" stays readable, to show when the device was last heard from.
+    """
+    full_site = load_diagnostics("eddi2_harvi2_zappi2")
+    without_eddi = without_devices(full_site, "eddi")
+    eddi_mode = get_entity_id(hass, "select", "77889900ab-10000001-operating_mode")
+    last_update = get_entity_id(
+        hass, "sensor", "77889900ab-10000001-device_data_timestamp"
+    )
+    zappi = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    mode_before = hass.states.get(eddi_mode).state
+    seen_before = hass.states.get(last_update).state
+
+    await poll_changed_site(hass, freezer, without_eddi)
+    with cloud_sends(without_eddi):
+        await next_poll(hass, freezer, timedelta(minutes=4))
+        assert hass.states.get(eddi_mode).state == mode_before
+
+        await next_poll(hass, freezer)
+        assert hass.states.get(eddi_mode).state == STATE_UNAVAILABLE
+        assert hass.states.get(last_update).state == seen_before
+        assert hass.states.get(zappi).state != STATE_UNAVAILABLE
 
     await poll_changed_site(hass, freezer, full_site)
-    assert hass.states.get(eddi_mode).state == before
+    assert hass.states.get(eddi_mode).state == mode_before
 
 
 async def _set_up_at(
