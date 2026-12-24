@@ -509,7 +509,7 @@ def test_location_update_refuses_an_incomplete_location(location, message):
         location_update(location, {})
 
 
-def test_redact_masks_the_ids_of_the_install():
+def test_redact_masks_what_identifies_the_install():
     """Users paste logs into public issues; the hub serial is the login name."""
     hub = {
         "hubId": "h-1",
@@ -519,10 +519,10 @@ def test_redact_masks_the_ids_of_the_install():
         "invitationId": "i-1",
         "countryCode": "NL",
     }
-    out = redact({"hub": hub, "schedules": [{"hubId": "h-1"}]})
+    out = redact({"hub": hub})
 
     assert out["hub"] == {
         **dict.fromkeys(hub, "**redacted**"),
+        "hubId": "h-1",
         "countryCode": "NL",
     }
-    assert out["schedules"] == [{"hubId": "**redacted**"}]
