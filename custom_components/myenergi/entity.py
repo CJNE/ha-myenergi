@@ -4,8 +4,10 @@ import logging
 from collections.abc import Awaitable
 from typing import Any
 
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from pymyenergi.eddi import BOOST_TARGETS
@@ -24,6 +26,30 @@ def cannot_run(key: str, **placeholders: str) -> ServiceValidationError:
         translation_key=key,
         translation_placeholders=placeholders,
     )
+
+
+def hub_device_info(client) -> dict[str, Any]:
+    """Describe the hub in the device registry."""
+    return {
+        "identifiers": {(DOMAIN, client.serial_number)},
+        "name": client.site_name,
+        "model": "Hub",
+        "manufacturer": "myenergi",
+    }
+
+
+def connected_via(
+    hass: HomeAssistant, entry_id: str, identifier: tuple[str, Any]
+) -> dict[str, Any]:
+    """Link a device to the registered device it is connected through."""
+    # Home Assistant before 2026.8 only knows "via_device"; 2027.8 removes it
+    if not hasattr(dr, "async_get_device_id_by_identifier"):
+        return {"via_device": identifier}
+    return {
+        "via_device_id": dr.async_get_device_id_by_identifier(
+            hass, identifier, config_entry_id=entry_id
+        )
+    }
 
 
 class MyenergiEntity(CoordinatorEntity):
@@ -49,6 +75,11 @@ class MyenergiEntity(CoordinatorEntity):
             "model": self.device.kind.capitalize(),
             "manufacturer": "myenergi",
             "sw_version": self.device.firmware_version,
+            **connected_via(
+                self.hass,
+                self.config_entry.entry_id,
+                (DOMAIN, self.coordinator.client.serial_number),
+            ),
         }
 
     @property
@@ -149,12 +180,7 @@ class MyenergiHub(CoordinatorEntity):
 
     @property
     def device_info(self):
-        return {
-            "identifiers": {(DOMAIN, self.coordinator.client.serial_number)},
-            "name": self.coordinator.client.site_name,
-            "model": "Hub",
-            "manufacturer": "myenergi",
-        }
+        return hub_device_info(self.coordinator.client)
 
     @property
     def extra_state_attributes(self):
