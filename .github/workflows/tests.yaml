@@ -176,7 +176,7 @@ jobs:
         # pycares 5 removed an API that this Home Assistant release still uses.
         run: |
           uv venv
-          uv pip install "pytest-homeassistant-custom-component==0.13.287" "pymyenergi==0.3.2" "pycares<5"
+          uv pip install "pytest-homeassistant-custom-component==0.13.287" "pymyenergi==0.3.3" "pycares<5"
 
       - name: Tests suite
         # Coverage is enforced by the main test job.
