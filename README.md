@@ -64,7 +64,7 @@ It will create HA devices depending on what you have installed:
 - Eddi
 
   - Operating mode selector that lets you switch between Stopped (no heating will take place) and Normal modes
-  - Power sensors for internal CT clamps (W)
+  - Power sensors for internal CT clamps (W); an Eddi+ can also have external clamps CT4 to CT6
   - Temperature sensors if fitted
   - Service to start boost (`myenergi.myenergi_eddi_boost`): select the Eddi operating mode entity, specify `target` (`Heater 1`, `Heater 2`, `Relay 1` or `Relay 2`) and `time` in minutes (the action selector offers 1–240 minutes)
   - Heater priority; whether the first or second heater should be used first
@@ -114,6 +114,7 @@ A sensor such as `CT4 grid power` uses the number from the myenergi data, where 
 | Zappi, single-phase | CT1 | CT2, CT3, CT4 |
 | Zappi, three-phase | CT1, CT2, CT3 | CT4, CT5, CT6 |
 | Eddi | CT1 | CT2, CT3 |
+| Eddi+ | CT1 | CT2, CT3, then CT4 to CT6 |
 | Harvi | none | CT1, CT2, CT3 |
 
 This Home Assistant integration talks to the myenergi API using the [pymyenergi python library](https://github.com/cjne/pymyenergi).

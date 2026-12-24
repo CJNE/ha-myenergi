@@ -512,6 +512,10 @@ EDDI_SENSORS = (
     ),
     _temperature(1),
     _temperature(2),
+    # Only an Eddi+ has clamps 4 to 6
+    _clamp(4),
+    _clamp(5),
+    _clamp(6),
 )
 
 LIBBI_SENSORS = (
