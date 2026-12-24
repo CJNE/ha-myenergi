@@ -75,6 +75,8 @@ class AccountApi:
         # Raised by every read except the location lookup when set, as when the
         # account API is down. (Setting up needs the location, so it still works.)
         self.read_error: Exception | None = None
+        # The read whose path ends like this gets an error object instead of data
+        self.error_reply_for: str | None = None
         self.writes: list[tuple[str, str, object]] = []
         self.countries_asked: list[str] = []
         self.requests: list[tuple[str, str]] = []
@@ -128,6 +130,8 @@ class AccountApi:
 
         if self.read_error and path != "/api/Location":
             raise self.read_error
+        if self.error_reply_for and path.endswith(self.error_reply_for):
+            return {"status": -1, "statustext": "something went wrong"}
         if path == "/api/AccountAccess/Hubs":
             return {"content": {"hubs": self.hubs}}
         if path == "/api/Location":
