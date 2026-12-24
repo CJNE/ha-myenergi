@@ -26,24 +26,26 @@ It will create HA devices depending on what you have installed:
   - Grid power sensor (W)
   - Grid voltage sensor (V)
   - Grid frequency sensor (Hz)
-  - Generation power sensor (W)
+  - Solar generation power sensor (W)
   - Total charging power sensor (W); car charging and Eddi heating together
   - Home power sensor (W); consumed power that is not charging, heating, generation and export
-  - Energy generated today sensor (kWh)
-  - Energy exported today sensor (kWh)
-  - Energy imported today sensor (kWh)
+  - Solar generation energy today sensor (kWh)
+  - Grid export energy today sensor (kWh)
+  - Grid import energy today sensor (kWh)
   - Green energy today sensor (kWh); this is the amount of generated energy that was used for charging or heating instead of being exported
 
 - Zappi
 
-  - Charge mode selector (Stopped, Fast, Eco and Eco+)
-  - Phase setting (Automatic, 1 phase, 3 phase); Used in Eco+ charge mode
-  - Charge added this session sensor (kWh)
-  - Energy consumed today sensor (kWh)
-  - Energy diverted today sensor (kWh)
-  - Power sensors for internal and external CT clamps (W)
+  - Charging mode selector (Stopped, Fast, Eco and Eco+)
+  - Phase switching (Automatic, 1 phase, 3 phase); Used in Eco+ charging mode
+  - Charge added session sensor (kWh)
+  - Consumed energy today sensor (kWh)
+  - Green energy today sensor (kWh)
+  - Power sensors for internal CT clamps (W)
   - Plug status sensor (EV Connected, Waiting for EV, Charging, EV Disconnected)
-  - Charger status sensor (Paused, Charging, Boosting, Completed)
+  - Status sensor (Paused, Charging, Boosting, Completed)
+  - Manual boost, Smart boost and Timed boost binary sensors
+  - Smart boost ready by sensor: the time a smart boost must be finished
   - Problem binary sensor (diagnostic): on while the Zappi reports a fault, such as a tripped RCD, a wrong cable or a lost grid CT
   - Last error sensor (diagnostic): the last fault, with the time it appeared, kept until you press the Clear last error button. A fault that starts and ends between two polls is missed
   - Plugged in and Charging binary sensors. These replace the template helpers this page used to describe; helpers you already made keep working
@@ -52,18 +54,22 @@ It will create HA devices depending on what you have installed:
   - Service to start smart boost (provide boost amount in kWh and desired finished time as parameters)
   - Service to stop boost
   - Service to unlock the Zappi
-  - Sensor for PIN Lock Status (This is not very useful in the real world)
-  - Sensor for Charge when Locked Status (This is the sensor that relates to the "unlock" service call and is the one you will want to use)
-  - Sensor for lock when plugged in status
-  - Sensor for lock when unplugged status
+  - Locked sensor (this is not very useful in the real world)
+  - Charge when locked sensor (this is the sensor that relates to the "unlock" service call and is the one you will want to use)
+  - Lock when plugged in sensor
+  - Lock when unplugged sensor
 
 - Eddi
 
   - Operating mode selector that lets you switch between Stopped (no heating will take place) and Normal modes
-  - Power sensors for internal and external CT clamps (W)
+  - Power sensors for internal CT clamps (W)
   - Temperature sensors if fitted
   - Service to start boost (`myenergi.myenergi_eddi_boost`): select the Eddi operating mode entity, specify `target` (`Heater 1`, `Heater 2`, `Relay 1` or `Relay 2`) and `time` in minutes (the action selector offers 1–240 minutes)
   - Heater priority; whether the first or second heater should be used first
+
+- Zappi, Eddi or Libbi clamps, for example "Zappi clamps"; only if external CT clamps are wired to that device
+
+  - Power sensors for each external CT clamp, such as `CT4 grid power` (W)
 
 - Harvi
 
@@ -72,25 +78,21 @@ It will create HA devices depending on what you have installed:
 - Libbi
   - With API Key only
     - Battery discharge energy today (kWh)
-    - Battery size (kW)
+    - Battery size (kWh)
     - Frequency (Hz)
-    - CT2 grid power (W)
-    - Grid export energy today (kWh)
-    - Grid import energy today (kWh)
     - CT1 internal load power (W)
-    - Inverter size
-    - Operating Mode
+    - Inverter size (kW)
+    - Operating mode
     - DCPV power (W)
     - Internal load power (W)
     - State of charge (%)
-    - Solar generation energy today (kWh)
     - Status
     - Voltage (V)
   - With the myenergi app login
     - Battery charge energy today (kWh)
     - Charge target energy (kWh)
-  - Charge from grid switch; turns charging the battery from the grid on and off
-  - Charge Target (%) number; sets the battery charge target as a percentage of battery size (setting it needs app credentials)
+  - Charging from the grid switch; turns charging the battery from the grid on and off
+  - Charge target number (%); sets the battery charge target as a percentage of battery size (setting it needs app credentials)
   - Service to set charge target (`myenergi.myenergi_libbi_charge_target`): provide `chargetarget` in Wh (not kWh)
 
 Common sensor entities may also include:
@@ -211,7 +213,7 @@ Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's se
 | Home battery storage: energy discharged from the battery | Libbi: `Battery discharge energy today` |
 | Individual devices | Zappi or Eddi: `Consumed energy today` |
 
-Use each kind of energy once. The Libbi has grid and solar counters too, and `Internal load energy today` measures the same use as `Consumed energy today`; adding both counts it twice.
+Use each kind of energy once. Installs from before 0.4.0 can have grid and solar counters on the Zappi, Eddi or Libbi too; they measure the same as the hub's. `Internal load energy today` measures the same use as `Consumed energy today`; adding both counts it twice.
 
 Solar needs a generation CT clamp. The battery sensors have not been tested with a real Libbi.
 
@@ -232,7 +234,11 @@ The hub's `Home power` leaves out what your Zappi and Eddi use; the dashboard's 
 
 `Battery power` only exists if your system reports a battery CT, and has not been tested with a real Libbi. If charging shows as discharging, change the type to **Inverted**.
 
-To let the dashboard calculate costs from `Import price`, first set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff).
+### Costs
+
+The hub's `Import price` needs the myenergi app login. First set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff), or costs come out 100 times too high. Then edit the grid connection, and under **Cost tracking** select **Use an entity with current price** and pick `Import price`.
+
+The integration has no export price sensor. To track what you earn by exporting, choose a static rate or your own sensor under **Export compensation**.
 
 ## Account electricity tariff
 
@@ -319,7 +325,7 @@ data:
 ```
 
 Writing a cheap price band is what makes a Libbi charge from the grid during an
-ad-hoc cheap import period, since the app's charge mode cannot be set directly.
+ad-hoc cheap import period, since the app's charging mode cannot be set directly.
 
 Changing to a *genuinely different* supplier or tariff is not well tested and
 may discard the price schedule; re-sending the current supplier and tariff is
@@ -377,13 +383,13 @@ This integration is incompatible with Octopus. If Octopus controls your devices,
 
 ### Update interval
 
-The integration reads your devices every 60 seconds, and the "today" energy totals every 5 minutes. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour.
+The integration reads your devices every 60 seconds, and the "today" energy totals every 5 minutes. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour. With the app login, the Libbi charge target and charge from grid are read every 5 minutes, so a change made in the myenergi app can take that long to show. If reading the totals fails, they keep their last value while the other data carries on.
 
 ### Actions
 
 After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds.
 
-Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charge Mode**.
+Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charging mode**.
 
 | Action | Device | Fields |
 | --- | --- | --- |
