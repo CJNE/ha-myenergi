@@ -41,7 +41,7 @@ It will create HA devices depending on what you have installed:
   - Charge added this session sensor (kWh)
   - Energy consumed today sensor (kWh)
   - Energy diverted today sensor (kWh)
-  - Power sensors for internal and external CT clamps (W)
+  - Power sensors for internal CT clamps (W)
   - Plug status sensor (EV Connected, Waiting for EV, Charging, EV Disconnected)
   - Charger status sensor (Paused, Charging, Boosting, Completed)
   - Minimum green level number input (%); how much power must be sourced from green sources (local generation) to do diversion charging
@@ -57,10 +57,14 @@ It will create HA devices depending on what you have installed:
 - Eddi
 
   - Operating mode selector that lets you switch between Stopped (no heating will take place) and Normal modes
-  - Power sensors for internal and external CT clamps (W)
+  - Power sensors for internal CT clamps (W)
   - Temperature sensors if fitted
   - Service to start boost (`myenergi.myenergi_eddi_boost`): select the Eddi operating mode entity, specify `target` (`Heater 1`, `Heater 2`, `Relay 1` or `Relay 2`) and `time` in minutes (the action selector offers 1–240 minutes)
   - Heater priority; whether the first or second heater should be used first
+
+- Zappi, Eddi or Libbi clamps, for example "Zappi clamps"; only if external CT clamps are wired to that device
+
+  - Power sensors for each external CT clamp, such as `CT4 grid power` (W)
 
 - Harvi
 
@@ -71,7 +75,6 @@ It will create HA devices depending on what you have installed:
     - Battery discharge energy today (kWh)
     - Battery size (kW)
     - Frequency (Hz)
-    - CT2 grid power (W)
     - CT1 internal load power (W)
     - Inverter size
     - Operating Mode

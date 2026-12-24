@@ -37,6 +37,7 @@ from .const import DOMAIN
 from .const import PRICE_UNIT_MAIN
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
+from .entity import connected_via
 from .tariff import band_at
 from .tariff import describe_schedules
 from .tariff import minutes_to_text
@@ -60,6 +61,8 @@ class MyenergiSensorDescription(SensorEntityDescription):
     exists_fn: Callable[[Any], bool] = lambda _: True
     # Keep a sensor an older version created, even if exists_fn now says no
     keep_existing: bool = False
+    # The type of the clamp that measures this, such as "ct_grid"
+    clamp_type_fn: Callable[[Any], str] | None = None
     # For names that include a clamp or probe name from the device
     name_fn: Callable[[Any], str] | None = None
 
@@ -121,6 +124,7 @@ def _clamp(number: int, **kwargs) -> MyenergiSensorDescription:
     return _power(
         f"ct{number}.power",
         name_fn=lambda device: _clamp_name(number, device),
+        clamp_type_fn=lambda device: getattr(device, f"ct{number}").name_as_key,
         entity_category=EntityCategory.DIAGNOSTIC,
         **kwargs,
     )
@@ -177,6 +181,7 @@ def _ct_group_power(
         icon=None,
         entity_category=category,
         value_fn=lambda device: device.ct_groups.get(key),
+        clamp_type_fn=lambda _: key,
     )
 
 
@@ -193,6 +198,7 @@ def _ct_group_energy(key: str) -> MyenergiSensorDescription:
         ),
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda device: device.history_data.get(key),
+        clamp_type_fn=lambda _: key,
     )
 
 
@@ -409,6 +415,20 @@ ON_HUB_KEYS = (
     "grid_export",
     "generated",
 )
+
+
+# Clamps that measure the device itself, or nothing
+OWN_CLAMP_TYPES = ("ct_internal_load", "ct_dcpv", "ct_none")
+
+
+def _is_external_clamp(device, description: MyenergiSensorDescription) -> bool:
+    """Whether a clamp measures a wire elsewhere in the house.
+
+    Measuring is all a Harvi does, so its clamps are its own.
+    """
+    if description.clamp_type_fn is None or device.kind == HARVI:
+        return False
+    return description.clamp_type_fn(device) not in OWN_CLAMP_TYPES
 
 
 def _has_sensor(
@@ -713,6 +733,21 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
         )
         if description.name_fn:
             self._attr_name = description.name_fn(device)
+
+    @property
+    def device_info(self):
+        """Give the external clamps their own device, connected via this one."""
+        if not _is_external_clamp(self.device, self.entity_description):
+            return super().device_info
+        serial = self.device.serial_number
+        return {
+            "identifiers": {(DOMAIN, f"{serial}-clamps")},
+            "translation_key": "clamps",
+            "translation_placeholders": {"device": self.device.name},
+            "model": "CT clamps",
+            "manufacturer": "myenergi",
+            **connected_via(self.hass, self.config_entry.entry_id, (DOMAIN, serial)),
+        }
 
     @property
     def native_value(self):

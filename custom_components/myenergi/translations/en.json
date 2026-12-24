@@ -2,6 +2,9 @@
   "device": {
     "account": {
       "name": "{site} account"
+    },
+    "clamps": {
+      "name": "{device} clamps"
     }
   },
   "config": {
