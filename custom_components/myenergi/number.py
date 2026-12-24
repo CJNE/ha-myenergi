@@ -6,8 +6,6 @@ from homeassistant.helpers.entity import EntityCategory
 
 from .entity import MyenergiEntity
 
-ENTITY_CATEGORY_CONFIG = EntityCategory.CONFIG
-
 # The myenergi app shows the charge target as a percentage of the usable
 # capacity, which is less than the battery size (mbc) the Libbi reports.
 # A 20 kWh Libbi (mbc 20400) has 18400 Wh usable. Not yet confirmed on a 10 kWh
@@ -41,29 +39,17 @@ async def async_setup_entry(hass, entry, async_add_devices):
 class HeaterPriorityNumber(MyenergiEntity, NumberEntity):
     """myenergi Sensor class."""
 
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_name = "Heater priority"
+    _attr_native_min_value = 1
+    _attr_native_max_value = 2
+    _attr_native_step = 1
+
     def __init__(self, coordinator, device, config_entry):
-        super().__init__(
-            coordinator,
-            device,
-            config_entry,
-            {"attrs": {}, "category": ENTITY_CATEGORY_CONFIG},
+        super().__init__(coordinator, device, config_entry)
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}-{device.serial_number}-heater_priority"
         )
-
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return (
-            f"{self.config_entry.entry_id}-{self.device.serial_number}-heater_priority"
-        )
-
-    @property
-    def entity_category(self):
-        return self.meta["category"]
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return "Heater priority"
 
     @property
     def native_value(self):
@@ -73,43 +59,23 @@ class HeaterPriorityNumber(MyenergiEntity, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         """Change the selected option."""
         await self.send_command(self.device.set_heater_priority(f"heater{int(value)}"))
-        self.async_schedule_update_ha_state()
-
-    @property
-    def native_min_value(self):
-        return 1
-
-    @property
-    def native_max_value(self):
-        return 2
-
-    @property
-    def native_step(self):
-        return 1
 
 
 class DevicePriorityNumber(MyenergiEntity, NumberEntity):
     """myenergi number class."""
 
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_name = "Device priority"
+    _attr_icon = "mdi:sort-numeric-variant"
+    _attr_native_min_value = 1
+    _attr_native_max_value = 10
+    _attr_native_step = 1
+
     def __init__(self, coordinator, device, config_entry):
-        super().__init__(
-            coordinator,
-            device,
-            config_entry,
-            {"attrs": {}, "category": ENTITY_CATEGORY_CONFIG},
+        super().__init__(coordinator, device, config_entry)
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}-{device.serial_number}-device_priority"
         )
-
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return (
-            f"{self.config_entry.entry_id}-{self.device.serial_number}-device_priority"
-        )
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return "Device priority"
 
     @property
     def native_value(self):
@@ -119,51 +85,23 @@ class DevicePriorityNumber(MyenergiEntity, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         """Change the selected option."""
         await self.send_command(self.device.set_priority(int(value)))
-        self.async_schedule_update_ha_state()
-
-    @property
-    def icon(self):
-        """Return the icon of the select."""
-        return "mdi:sort-numeric-variant"
-
-    @property
-    def native_min_value(self):
-        return 1
-
-    @property
-    def native_max_value(self):
-        return 10
-
-    @property
-    def native_step(self):
-        return 1
 
 
 class MinimumGreenLevelNumber(MyenergiEntity, NumberEntity):
     """myenergi Sensor class."""
 
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_name = "Minimum green level"
+    _attr_icon = "mdi:leaf"
+    _attr_native_min_value = 0
+    _attr_native_max_value = 100
+    _attr_native_step = 1
+
     def __init__(self, coordinator, device, config_entry):
-        super().__init__(
-            coordinator,
-            device,
-            config_entry,
-            {"attrs": {}, "category": ENTITY_CATEGORY_CONFIG},
+        super().__init__(coordinator, device, config_entry)
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}-{device.serial_number}-minimum_green_level"
         )
-
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return f"{self.config_entry.entry_id}-{self.device.serial_number}-minimum_green_level"
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return "Minimum green level"
-
-    @property
-    def icon(self):
-        """Return the icon of the select."""
-        return "mdi:leaf"
 
     @property
     def native_value(self):
@@ -175,43 +113,24 @@ class MinimumGreenLevelNumber(MyenergiEntity, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         """Change the selected option."""
         await self.send_command(self.device.set_minimum_green_level(int(value)))
-        self.async_schedule_update_ha_state()
-
-    @property
-    def native_min_value(self):
-        return 0
-
-    @property
-    def native_max_value(self):
-        return 100
-
-    @property
-    def native_step(self):
-        return 1
 
 
 class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
     """Charge target of the Libbi battery"""
 
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_name = "Charge target"
+    _attr_icon = "mdi:percent"
+    _attr_native_min_value = 0
+    _attr_native_max_value = 100
+    _attr_native_step = 5
     _attr_native_unit_of_measurement = PERCENTAGE
 
     def __init__(self, coordinator, device, config_entry):
-        super().__init__(
-            coordinator,
-            device,
-            config_entry,
-            {"attrs": {}, "category": ENTITY_CATEGORY_CONFIG},
+        super().__init__(coordinator, device, config_entry)
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}-{device.serial_number}-Charge-Target"
         )
-
-    @property
-    def unique_id(self):
-        """Return a unique ID for this entity."""
-        return f"{self.config_entry.entry_id}-{self.device.serial_number}-Charge-Target"
-
-    @property
-    def name(self):
-        """Return the name of the slider."""
-        return "Charge target"
 
     @property
     def _usable_wh(self):
@@ -233,21 +152,3 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
             await self.send_command(
                 self.device.set_charge_target(target_wh), ignored="needs_app_login"
             )
-            self.async_schedule_update_ha_state()
-
-    @property
-    def icon(self):
-        """Return the icon representing the slider."""
-        return "mdi:percent"
-
-    @property
-    def native_min_value(self):
-        return 0
-
-    @property
-    def native_max_value(self):
-        return 100
-
-    @property
-    def native_step(self):
-        return 5

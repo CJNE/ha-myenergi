@@ -36,20 +36,14 @@ async def async_setup_entry(hass, entry, async_add_devices):
 class EddiOperatingModeSelect(MyenergiEntity, SelectEntity):
     """myenergi Sensor class."""
 
+    _attr_name = "Operating mode"
+    _attr_options = EDDI_MODES
+
     def __init__(self, coordinator, device, config_entry):
         super().__init__(coordinator, device, config_entry)
-
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return (
-            f"{self.config_entry.entry_id}-{self.device.serial_number}-operating_mode"
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}-{device.serial_number}-operating_mode"
         )
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return "Operating mode"
 
     @property
     def current_option(self):
@@ -66,11 +60,6 @@ class EddiOperatingModeSelect(MyenergiEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
         await self.send_command(self.device.set_operating_mode(option))
-        self.async_schedule_update_ha_state()
-
-    @property
-    def options(self):
-        return EDDI_MODES
 
 
 class ZappiPhaseSettingSelect(MyenergiEntity, SelectEntity):
@@ -92,7 +81,6 @@ class ZappiPhaseSettingSelect(MyenergiEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
         await self.send_command(self.device.set_phase_setting(option))
-        self.async_schedule_update_ha_state()
 
 
 class ZappiChargeModeSelect(MyenergiEntity, SelectEntity):
@@ -115,26 +103,19 @@ class ZappiChargeModeSelect(MyenergiEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
         await self.send_command(self.device.set_charge_mode(option))
-        self.async_schedule_update_ha_state()
 
 
 class LibbiOperatingModeSelect(MyenergiEntity, SelectEntity):
     """myenergi Sensor class."""
 
+    _attr_name = "Operating mode"
+    _attr_options = LIBBI_MODES
+
     def __init__(self, coordinator, device, config_entry):
         super().__init__(coordinator, device, config_entry)
-
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return (
-            f"{self.config_entry.entry_id}-{self.device.serial_number}-operating_mode"
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}-{device.serial_number}-operating_mode"
         )
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return "Operating mode"
 
     @property
     def current_option(self):
@@ -144,8 +125,3 @@ class LibbiOperatingModeSelect(MyenergiEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
         await self.send_command(self.device.set_operating_mode(option))
-        self.async_schedule_update_ha_state()
-
-    @property
-    def options(self):
-        return LIBBI_MODES

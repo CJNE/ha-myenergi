@@ -138,6 +138,7 @@ class MyenergiEntity(CoordinatorEntity):
         if result is False and ignored:
             raise cannot_run(ignored)
         self.coordinator.async_refresh_after_command()
+        self.async_write_ha_state()
 
     def _device_command(self, name: str):
         """Return the device's command; the action may target another kind of device."""
@@ -151,7 +152,6 @@ class MyenergiEntity(CoordinatorEntity):
         _LOGGER.debug("Start boost called, amount %s", amount)
         start = self._device_command("start_boost")
         await self.send_command(start(amount), ignored="boost_needs_eco")
-        self.async_write_ha_state()
 
     async def start_eddi_boost(self, target: str, time: float) -> None:
         """Start eddi boost."""
@@ -160,7 +160,6 @@ class MyenergiEntity(CoordinatorEntity):
         if target.lower().replace(" ", "") not in BOOST_TARGETS:
             raise cannot_run("unknown_boost_target", target=target)
         await self.send_command(boost(target, time))
-        self.async_write_ha_state()
 
     async def start_smart_boost(self, amount: float, when: str) -> None:
         """Start smart boost."""
@@ -168,13 +167,11 @@ class MyenergiEntity(CoordinatorEntity):
         start = self._device_command("start_smart_boost")
         when = when.replace(":", "")[:4]
         await self.send_command(start(amount, when))
-        self.async_write_ha_state()
 
     async def stop_boost(self) -> None:
         """Stop boost."""
         _LOGGER.debug("Stop boost called")
         await self.send_command(self._device_command("stop_boost")())
-        self.async_write_ha_state()
 
     async def unlock(self) -> None:
         """Unlock."""
@@ -186,7 +183,6 @@ class MyenergiEntity(CoordinatorEntity):
         _LOGGER.debug("Setting libbi charge target to %s Wh", chargetarget)
         set_target = self._device_command("set_charge_target")
         await self.send_command(set_target(chargetarget), ignored="needs_app_login")
-        self.async_write_ha_state()
 
 
 class MyenergiHub(CoordinatorEntity):
