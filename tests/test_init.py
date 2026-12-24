@@ -212,6 +212,28 @@ async def test_no_clamps_device_without_external_clamps(
     assert names == {"Test Zappi 1 clamps"}
 
 
+async def test_empty_clamps_device_can_be_deleted(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    init_integration: ConfigEntry,
+) -> None:
+    """A clamps device that lost its last sensor can be deleted, not one in use."""
+    registry = er.async_get(hass)
+    clamps = next(
+        device
+        for device in dr.async_entries_for_config_entry(
+            device_registry, init_integration.entry_id
+        )
+        if device.name == "Test Zappi 1 clamps"
+    )
+    assert not await async_remove_config_entry_device(hass, init_integration, clamps)
+
+    for entity in er.async_entries_for_device(registry, clamps.id):
+        registry.async_remove(entity.entity_id)
+
+    assert await async_remove_config_entry_device(hass, init_integration, clamps)
+
+
 async def test_tariff_sensors_move_to_the_account_device(
     hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
 ) -> None:

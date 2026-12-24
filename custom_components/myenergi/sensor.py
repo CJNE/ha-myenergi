@@ -457,7 +457,6 @@ ON_HUB_KEYS = (
     "generated",
 )
 
-
 # Clamps that measure the device itself, or nothing
 OWN_CLAMP_TYPES = ("ct_internal_load", "ct_dcpv", "ct_none")
 
@@ -781,14 +780,15 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
         if not _is_external_clamp(self.device, self.entity_description):
             return super().device_info
         serial = self.device.serial_number
-        return {
-            "identifiers": {(DOMAIN, f"{serial}-clamps")},
-            "translation_key": "clamps",
-            "translation_placeholders": {"device": self.device.name},
-            "model": "CT clamps",
-            "manufacturer": "myenergi",
+        return DeviceInfo(
+            identifiers={(DOMAIN, f"{serial}-clamps")},
+            translation_key="clamps",
+            translation_placeholders={"device": self.device.name},
+            model="CT clamps",
+            manufacturer="myenergi",
+            # Registered already: COMMON_SENSORS starts with a sensor of the device
             **connected_via(self.hass, self.config_entry.entry_id, (DOMAIN, serial)),
-        }
+        )
 
     @property
     def native_value(self):
