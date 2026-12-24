@@ -40,7 +40,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pymyenergi.exceptions import MyenergiException
-from pymyenergi.zappi import ZSH_6_STATUS
+from pymyenergi.zappi import STA_APP_STATUS
 from pymyenergi.zappi import ZSH_STATUS
 from syrupy.assertion import SnapshotAssertion
 
@@ -213,7 +213,7 @@ async def test_zappi_status_is_an_enum(hass: HomeAssistant) -> None:
     options = attributes["options"]
     assert attributes["device_class"] == "enum"
     assert len(options) == len(set(options))
-    assert {*ZSH_STATUS.values(), *ZSH_6_STATUS.values(), "zappi locked"} <= set(
+    assert {*ZSH_STATUS.values(), *STA_APP_STATUS.values(), "zappi locked"} <= set(
         options
     )
 

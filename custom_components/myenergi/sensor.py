@@ -30,7 +30,7 @@ from pymyenergi import EDDI
 from pymyenergi import HARVI
 from pymyenergi import LIBBI
 from pymyenergi import ZAPPI
-from pymyenergi.zappi import ZSH_6_STATUS
+from pymyenergi.zappi import STA_APP_STATUS
 from pymyenergi.zappi import ZSH_STATUS
 
 from .const import CONF_PRICE_UNIT
@@ -290,7 +290,7 @@ ZAPPI_SENSORS = (
         device_class=SensorDeviceClass.ENUM,
         options=list(
             dict.fromkeys(
-                [*ZSH_STATUS.values(), *ZSH_6_STATUS.values(), "zappi locked"]
+                [*ZSH_STATUS.values(), *STA_APP_STATUS.values(), "zappi locked"]
             )
         ),
     ),
