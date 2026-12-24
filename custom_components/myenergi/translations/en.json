@@ -168,6 +168,9 @@
     "not_supported": {
       "message": "This device does not support this action"
     },
+    "not_supported_on_zappi_3": {
+      "message": "Home Assistant cannot control this on a Zappi 3 yet. Use the myenergi app"
+    },
     "boost_needs_eco": {
       "message": "The Zappi only boosts in Eco or Eco+ mode. Change the charging mode first"
     },
