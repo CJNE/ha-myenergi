@@ -43,7 +43,8 @@ It will create HA devices depending on what you have installed:
   - Green energy today sensor (kWh)
   - Power sensors for internal CT clamps (W)
   - Plug status sensor (EV Connected, Waiting for EV, Charging, EV Disconnected)
-  - Status sensor (diagnostic): Paused, Charging, Boosting or Completed
+  - Status sensor: Disconnected, Paused, Charging, Completed or Fault, from the plug and the charger together
+  - Charger status sensor (diagnostic): Paused, Charging, Boosting or Completed
   - Status detailed sensor (diagnostic): the myenergi app's name for the detailed status code (`zsh`), such as Waiting for surplus or EV is full
   - Manual boost, Smart boost and Timed boost binary sensors
   - Smart boost ready by sensor: the time a smart boost must be finished

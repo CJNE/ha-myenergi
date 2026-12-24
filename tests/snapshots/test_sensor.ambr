@@ -3106,6 +3106,72 @@
     'state': '0',
   })
 # ---
+# name: test_entities[sensor.test_zappi_1_charger_status-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Paused',
+        'Charging',
+        'Boosting',
+        'Completed',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000021)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_zappi_1_charger_status',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Charger status',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': 'mdi:ev-station',
+    'original_name': 'Charger status',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000021-status',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor.test_zappi_1_charger_status-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Charger status',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
+      'integration': 'myenergi',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Paused',
+        'Charging',
+        'Boosting',
+        'Completed',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_zappi_1_charger_status',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'Boosting',
+  })
+# ---
 # name: test_entities[sensor.test_zappi_1_clamps_ct4_grid_power-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -4200,10 +4266,11 @@
     'area_id': None,
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Disconnected',
         'Paused',
         'Charging',
-        'Boosting',
         'Completed',
+        'Fault',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -4212,7 +4279,7 @@
     'device_id': <DeviceEntry identifiers=[('myenergi', 10000021)]>,
     'disabled_by': None,
     'domain': 'sensor',
-    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_category': None,
     'entity_id': 'sensor.test_zappi_1_status',
     'has_entity_name': True,
     'hidden_by': None,
@@ -4232,7 +4299,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': None,
-    'unique_id': '77889900ab-10000021-status',
+    'unique_id': '77889900ab-10000021-overall_status',
     'unit_of_measurement': None,
   })
 # ---
@@ -4244,10 +4311,11 @@
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Disconnected',
         'Paused',
         'Charging',
-        'Boosting',
         'Completed',
+        'Fault',
       ]),
     }),
     'context': <ANY>,
@@ -4255,7 +4323,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'Boosting',
+    'state': 'Disconnected',
   })
 # ---
 # name: test_entities[sensor.test_zappi_1_status_detailed-entry]
@@ -4510,6 +4578,72 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '39.8',
+  })
+# ---
+# name: test_entities[sensor.test_zappi_2_charger_status-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Paused',
+        'Charging',
+        'Boosting',
+        'Completed',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_zappi_2_charger_status',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Charger status',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': 'mdi:ev-station',
+    'original_name': 'Charger status',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000321-status',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor.test_zappi_2_charger_status-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Charger status',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
+      'integration': 'myenergi',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Paused',
+        'Charging',
+        'Boosting',
+        'Completed',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_zappi_2_charger_status',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'Boosting',
   })
 # ---
 # name: test_entities[sensor.test_zappi_2_consumed_energy_today-entry]
@@ -5426,10 +5560,11 @@
     'area_id': None,
     'capabilities': dict({
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Disconnected',
         'Paused',
         'Charging',
-        'Boosting',
         'Completed',
+        'Fault',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -5438,7 +5573,7 @@
     'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
     'disabled_by': None,
     'domain': 'sensor',
-    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_category': None,
     'entity_id': 'sensor.test_zappi_2_status',
     'has_entity_name': True,
     'hidden_by': None,
@@ -5458,7 +5593,7 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': None,
-    'unique_id': '77889900ab-10000321-status',
+    'unique_id': '77889900ab-10000321-overall_status',
     'unit_of_measurement': None,
   })
 # ---
@@ -5470,10 +5605,11 @@
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Disconnected',
         'Paused',
         'Charging',
-        'Boosting',
         'Completed',
+        'Fault',
       ]),
     }),
     'context': <ANY>,
@@ -5481,7 +5617,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': 'Boosting',
+    'state': 'Disconnected',
   })
 # ---
 # name: test_entities[sensor.test_zappi_2_status_detailed-entry]

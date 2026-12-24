@@ -187,6 +187,27 @@ def _zappi_status_detailed(zappi) -> str | None:
     return None if zappi.zsh == 6 else zappi.app_status
 
 
+# What the car and the charger are doing together
+ZAPPI_OVERALL_OPTIONS = ["Disconnected", "Paused", "Charging", "Completed", "Fault"]
+
+
+def _zappi_overall_status(zappi) -> str | None:
+    """Sum up the plug (`pst`), the charger (`sta`) and faults (`zsh`)."""
+    plug = zappi.plug_status
+    if plug == "Fault" or zappi.fault:
+        return "Fault"
+    if plug == "EV Disconnected":
+        return "Disconnected"
+    if zappi.is_charging:
+        return "Charging"
+    if not plug or zappi.data.get("sta") is None:
+        return None
+    charger = zappi.status
+    if charger == "Completed":
+        return "Completed"
+    return "Paused" if charger in ZAPPI_STATES and "Unkn" not in charger else None
+
+
 def _temperature(number: int) -> MyenergiSensorDescription:
     """An Eddi temperature probe; the cloud sends -1 when there is none."""
     return MyenergiSensorDescription(
@@ -401,9 +422,18 @@ ZAPPI_SENSORS = (
         # pymyenergi gives an empty text for a missing or unknown setting
         value_fn=lambda device: device.num_phases or None,
     ),
+    MyenergiSensorDescription(
+        key="overall_status",
+        name="Status",
+        icon="mdi:ev-station",
+        device_class=SensorDeviceClass.ENUM,
+        options=ZAPPI_OVERALL_OPTIONS,
+        value_fn=_zappi_overall_status,
+    ),
     _status(
         "sta",
         ZAPPI_STATES,
+        name="Charger status",
         icon="mdi:ev-station",
         entity_category=EntityCategory.DIAGNOSTIC,
     ),

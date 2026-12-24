@@ -1060,3 +1060,57 @@ async def test_harvi_keeps_its_totals(
     """Measuring is all a Harvi does, so its solar total stays on the Harvi."""
     ids = unique_ids(hass, init_integration)
     assert "77889900ab-10000111-power-ct_generation" in ids
+
+
+@pytest.mark.parametrize(
+    ("pst", "sta", "zsh", "state"),
+    [
+        pytest.param("A", 1, 1, "Disconnected", id="no-car"),
+        pytest.param("A", 4, 1, "Disconnected", id="no-car-boost-flag"),
+        pytest.param("B1", 1, 53, "Paused", id="connected"),
+        pytest.param("B2", 3, 8, "Paused", id="waiting-for-ev"),
+        pytest.param("C1", 1, 4, "Paused", id="ready"),
+        pytest.param("C2", 3, 12, "Charging", id="charging"),
+        pytest.param("C2", 4, 12, "Charging", id="boosting"),
+        pytest.param("B2", 5, 10, "Completed", id="full"),
+        pytest.param("F", 1, 12, "Fault", id="plug-fault"),
+        pytest.param("B1", 1, 29, "Fault", id="rcd-tripped"),
+        pytest.param("A", 1, 58, "Fault", id="fault-without-car"),
+        pytest.param("X", 3, 12, STATE_UNKNOWN, id="unknown-plug"),
+        pytest.param(REMOVED, 3, 12, STATE_UNKNOWN, id="missing-plug"),
+        pytest.param("B1", 2, 9, STATE_UNKNOWN, id="unknown-sta"),
+        pytest.param("B1", REMOVED, 9, STATE_UNKNOWN, id="missing-sta"),
+    ],
+)
+async def test_zappi_combined_status(
+    hass: HomeAssistant, set_device_field, pst, sta, zsh: int, state: str
+) -> None:
+    """Status sums up the plug and the charger in one of five states."""
+    await set_device_field(ZAPPI, "pst", pst)
+    await set_device_field(ZAPPI, "sta", sta)
+    await set_device_field(ZAPPI, "zsh", zsh)
+
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-overall_status")
+    assert hass.states.get(entity_id).state == state
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_status_names(hass: HomeAssistant) -> None:
+    """The combined sensor is "Status"; the `sta` sensor is "Charger status"."""
+    registry = er.async_get(hass)
+    for key, name, category in (
+        ("overall_status", "Status", None),
+        ("status", "Charger status", EntityCategory.DIAGNOSTIC),
+    ):
+        entry = registry.async_get(
+            get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-{key}")
+        )
+        assert (entry.original_name, entry.entity_category) == (name, category)
+
+    assert _state_options(hass, ZAPPI, "overall_status") == [
+        "Disconnected",
+        "Paused",
+        "Charging",
+        "Completed",
+        "Fault",
+    ]
