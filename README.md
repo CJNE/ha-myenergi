@@ -42,8 +42,10 @@ It will create HA devices depending on what you have installed:
   - Consumed energy today sensor (kWh)
   - Green energy today sensor (kWh)
   - Power sensors for internal CT clamps (W)
-  - Plug status sensor (EV Connected, Waiting for EV, Charging, EV Disconnected)
-  - Status sensor (Paused, Charging, Boosting, Completed)
+  - EV status sensor (EV Connected, Waiting for EV, Charging, EV Disconnected)
+  - Status sensor: Disconnected, Paused, Charging, Completed or Fault, from the plug and the charger together
+  - Charger status sensor (diagnostic): Paused, Charging, Boosting or Completed
+  - Status detailed sensor (diagnostic): the myenergi app's name for the detailed status code (`zsh`), such as Waiting for surplus or EV is full
   - Manual boost, Smart boost and Timed boost binary sensors
   - Smart boost ready by sensor: the time a smart boost must be finished
   - Problem binary sensor (diagnostic): on while the Zappi reports a fault, such as a tripped RCD, a wrong cable or a lost grid CT
@@ -86,7 +88,8 @@ It will create HA devices depending on what you have installed:
     - DCPV power (W)
     - Internal load power (W)
     - State of charge (%)
-    - Status
+    - Status (Charging, Discharging, Idle, Stopped, Full, Empty, Maintenance or Fault)
+    - Status detailed (diagnostic): the Libbi's own status, such as Duration Charging or Grid CT Lost
     - Voltage (V)
   - With the myenergi app login
     - Battery charge energy today (kWh)

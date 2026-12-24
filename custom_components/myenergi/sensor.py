@@ -39,6 +39,7 @@ from pymyenergi.eddi import STATES as EDDI_STATES
 from pymyenergi.libbi import STATES as LIBBI_STATES
 from pymyenergi.zappi import PLUG_STATES
 from pymyenergi.zappi import STATES as ZAPPI_STATES
+from pymyenergi.zappi import ZSH_STATUS
 
 from .const import CONF_PRICE_UNIT
 from .const import DOMAIN
@@ -148,12 +149,14 @@ def _status(
     names: Iterable[str],
     key: str = "status",
     name: str = "Status",
+    read: Callable | None = None,
     **kwargs,
 ) -> MyenergiSensorDescription:
     """A sensor with a fixed list of states, read from `field`.
 
     `names` are pymyenergi's names for the codes. A missing value, or a code
-    without a name, shows as unknown.
+    without a name, shows as unknown. `read` gets the text from the device;
+    without it the property named `key` is read.
     """
     # "Unkn0" and "Unkn2" are pymyenergi's placeholders for codes without a name
     options = [
@@ -164,7 +167,7 @@ def _status(
         # pymyenergi reads a missing status as "Paused" or "On"
         if device.data.get(field) is None:
             return None
-        text = getattr(device, key)
+        text = read(device) if read else getattr(device, key)
         # Home Assistant raises an error for a state that is not in the list
         return text if text in options else None
 
@@ -175,6 +178,67 @@ def _status(
         options=options,
         value_fn=value,
         **kwargs,
+    )
+
+
+def _zappi_status_detailed(zappi) -> str | None:
+    """Return the app's name for `zsh`."""
+    # For zsh 6 pymyenergi takes the text from `sta` and the lock bits
+    return None if zappi.zsh == 6 else zappi.app_status
+
+
+# What the car and the charger are doing together
+ZAPPI_OVERALL_OPTIONS = ["Disconnected", "Paused", "Charging", "Completed", "Fault"]
+
+
+def _zappi_overall_status(zappi) -> str | None:
+    """Sum up the plug (`pst`), the charger (`sta`) and faults (`zsh`)."""
+    plug = zappi.plug_status
+    if plug == "Fault" or zappi.fault:
+        return "Fault"
+    if plug == "EV Disconnected":
+        return "Disconnected"
+    if zappi.is_charging:
+        return "Charging"
+    if not plug or zappi.data.get("sta") is None:
+        return None
+    charger = zappi.status
+    if charger == "Completed":
+        return "Completed"
+    return "Paused" if charger in ZAPPI_STATES and "Unkn" not in charger else None
+
+
+# The Libbi's `sta` names, summed up
+LIBBI_OVERALL = {
+    "Charging": ("Charging", "Duration Charging", "Target Charge", "Boosting"),
+    "Discharging": ("Discharging", "Duration Drain"),
+    "Idle": ("On", "Idle"),
+    "Stopped": ("Off", "Stopped"),
+    "Full": ("Battery Full", "Full"),
+    "Empty": ("Battery Empty",),
+    "Maintenance": (
+        "BMS Calibrating",
+        "SoC Recovery",
+        "Calibration Charge",
+        "Upgrading DSP",
+        "Upgrading ARM",
+        "BMS Upgrading",
+    ),
+}
+LIBBI_OVERALL_OPTIONS = [*LIBBI_OVERALL, "Fault"]
+# The `sta` codes that are faults
+LIBBI_FAULTS = {58, 106, 107, *range(151, 188), *range(201, 233)}
+
+
+def _libbi_overall_status(libbi) -> str | None:
+    """Sum up `sta`; None when it is missing or has no name."""
+    sta = libbi.data.get("sta")
+    if sta is None or (name := libbi.status) is None:
+        return None
+    if sta in LIBBI_FAULTS:
+        return "Fault"
+    return next(
+        (state for state, names in LIBBI_OVERALL.items() if name in names), None
     )
 
 
@@ -392,7 +456,30 @@ ZAPPI_SENSORS = (
         # pymyenergi gives an empty text for a missing or unknown setting
         value_fn=lambda device: device.num_phases or None,
     ),
-    _status("sta", ZAPPI_STATES, icon="mdi:ev-station"),
+    MyenergiSensorDescription(
+        key="overall_status",
+        name="Status",
+        icon="mdi:ev-station",
+        device_class=SensorDeviceClass.ENUM,
+        options=ZAPPI_OVERALL_OPTIONS,
+        value_fn=_zappi_overall_status,
+    ),
+    _status(
+        "sta",
+        ZAPPI_STATES,
+        name="Charger status",
+        icon="mdi:ev-station",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    _status(
+        "zsh",
+        ZSH_STATUS.values(),
+        key="status_detailed",
+        name="Status detailed",
+        read=_zappi_status_detailed,
+        icon="mdi:ev-station",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
     ),
@@ -401,7 +488,7 @@ ZAPPI_SENSORS = (
         "pst",
         PLUG_STATES.values(),
         key="plug_status",
-        name="Plug status",
+        name="EV status",
         icon="mdi:ev-plug-type2",
     ),
     _boost_amount("smart_boost_amount", "Smart boost amount"),
@@ -469,7 +556,21 @@ LIBBI_SENSORS = (
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:flash",
     ),
-    _status("sta", LIBBI_STATES.values(), icon="mdi:home-battery"),
+    MyenergiSensorDescription(
+        key="overall_status",
+        name="Status",
+        icon="mdi:home-battery",
+        device_class=SensorDeviceClass.ENUM,
+        options=LIBBI_OVERALL_OPTIONS,
+        value_fn=_libbi_overall_status,
+    ),
+    _status(
+        "sta",
+        LIBBI_STATES.values(),
+        name="Status detailed",
+        icon="mdi:home-battery",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
     _energy("grid_import", "Grid import energy today"),
     _energy("grid_export", "Grid export energy today"),
     _energy("battery_charge", "Battery charge energy today"),

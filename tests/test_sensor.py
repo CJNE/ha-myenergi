@@ -40,6 +40,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pymyenergi.exceptions import MyenergiException
+from pymyenergi.zappi import ZSH_STATUS
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.myenergi.const import DOMAIN
@@ -248,6 +249,46 @@ async def test_zappi_status(
         hass, caplog, set_device_field, "sensor", ZAPPI, "status", "sta", sta
     )
     assert state == expected
+
+
+@pytest.mark.parametrize("key", ["status", "status_detailed"])
+async def test_zappi_status_sensors_are_diagnostic(
+    hass: HomeAssistant, init_integration: ConfigEntry, key: str
+) -> None:
+    """Both status sensors are listed under the Zappi's diagnostics."""
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-{key}")
+    entry = er.async_get(hass).async_get(entity_id)
+    assert entry.entity_category is EntityCategory.DIAGNOSTIC
+
+
+@pytest.mark.parametrize(
+    ("zsh", "state"),
+    [
+        pytest.param(1, "EV disconnected", id="1"),
+        pytest.param(4, "Waiting for surplus", id="4"),
+        pytest.param(10, "EV is full", id="10"),
+        pytest.param(6, STATE_UNKNOWN, id="no-text"),
+        pytest.param(999, STATE_UNKNOWN, id="unnamed"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
+    ],
+)
+async def test_zappi_status_detailed(
+    hass: HomeAssistant, set_device_field, zsh: int, state: str
+) -> None:
+    """Status detailed shows the myenergi app's name for `zsh`, and only that."""
+    await set_device_field(ZAPPI, "zsh", zsh)
+
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-status_detailed")
+    assert hass.states.get(entity_id).state == state
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_status_detailed_lists_its_states(hass: HomeAssistant) -> None:
+    """The listed states are the app's names for `zsh`."""
+    options = _state_options(hass, ZAPPI, "status_detailed")
+
+    assert set(options) == set(ZSH_STATUS.values())
+    assert len(options) == len(set(options))
 
 
 @pytest.mark.parametrize(
@@ -1019,3 +1060,117 @@ async def test_harvi_keeps_its_totals(
     """Measuring is all a Harvi does, so its solar total stays on the Harvi."""
     ids = unique_ids(hass, init_integration)
     assert "77889900ab-10000111-power-ct_generation" in ids
+
+
+@pytest.mark.parametrize(
+    ("pst", "sta", "zsh", "state"),
+    [
+        pytest.param("A", 1, 1, "Disconnected", id="no-car"),
+        pytest.param("A", 4, 1, "Disconnected", id="no-car-boost-flag"),
+        pytest.param("B1", 1, 53, "Paused", id="connected"),
+        pytest.param("B2", 3, 8, "Paused", id="waiting-for-ev"),
+        pytest.param("C1", 1, 4, "Paused", id="ready"),
+        pytest.param("C2", 3, 12, "Charging", id="charging"),
+        pytest.param("C2", 4, 12, "Charging", id="boosting"),
+        pytest.param("B2", 5, 10, "Completed", id="full"),
+        pytest.param("F", 1, 12, "Fault", id="plug-fault"),
+        pytest.param("B1", 1, 29, "Fault", id="rcd-tripped"),
+        pytest.param("A", 1, 58, "Fault", id="fault-without-car"),
+        pytest.param("X", 3, 12, STATE_UNKNOWN, id="unknown-plug"),
+        pytest.param(REMOVED, 3, 12, STATE_UNKNOWN, id="missing-plug"),
+        pytest.param("B1", 2, 9, STATE_UNKNOWN, id="unknown-sta"),
+        pytest.param("B1", REMOVED, 9, STATE_UNKNOWN, id="missing-sta"),
+    ],
+)
+async def test_zappi_combined_status(
+    hass: HomeAssistant, set_device_field, pst, sta, zsh: int, state: str
+) -> None:
+    """Status sums up the plug and the charger in one of five states."""
+    await set_device_field(ZAPPI, "pst", pst)
+    await set_device_field(ZAPPI, "sta", sta)
+    await set_device_field(ZAPPI, "zsh", zsh)
+
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-overall_status")
+    assert hass.states.get(entity_id).state == state
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_status_names(hass: HomeAssistant) -> None:
+    """The combined sensor is "Status"; the `sta` sensor is "Charger status"."""
+    registry = er.async_get(hass)
+    for key, name, category in (
+        ("overall_status", "Status", None),
+        ("status", "Charger status", EntityCategory.DIAGNOSTIC),
+    ):
+        entry = registry.async_get(
+            get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-{key}")
+        )
+        assert (entry.original_name, entry.entity_category) == (name, category)
+
+    assert _state_options(hass, ZAPPI, "overall_status") == [
+        "Disconnected",
+        "Paused",
+        "Charging",
+        "Completed",
+        "Fault",
+    ]
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+@pytest.mark.parametrize(
+    ("sta", "state"),
+    [
+        pytest.param(0, "Stopped", id="off"),
+        pytest.param(1, "Idle", id="on"),
+        pytest.param(2, "Full", id="battery-full"),
+        pytest.param(4, "Idle", id="idle"),
+        pytest.param(5, "Charging", id="charging"),
+        pytest.param(6, "Discharging", id="discharging"),
+        pytest.param(7, "Charging", id="scheduled-charge"),
+        pytest.param(8, "Discharging", id="scheduled-discharge"),
+        pytest.param(11, "Stopped", id="stopped"),
+        pytest.param(51, "Charging", id="boosting"),
+        pytest.param(101, "Empty", id="empty"),
+        pytest.param(104, "Full", id="full"),
+        pytest.param(106, "Fault", id="grid-ct-lost"),
+        pytest.param(160, "Fault", id="overload"),
+        pytest.param(232, "Fault", id="sci-fault"),
+        pytest.param(190, "Maintenance", id="calibrating"),
+        pytest.param(233, "Maintenance", id="soc-recovery"),
+        pytest.param(253, "Maintenance", id="upgrading"),
+        pytest.param(99, STATE_UNKNOWN, id="unnamed"),
+        pytest.param(155, STATE_UNKNOWN, id="unnamed-between-faults"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
+    ],
+)
+async def test_libbi_combined_status(
+    hass: HomeAssistant, set_device_field, sta, state: str
+) -> None:
+    """The Libbi Status sums up `sta` in a few states."""
+    await set_device_field(10000041, "sta", sta)
+
+    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-overall_status")
+    assert hass.states.get(entity_id).state == state
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_libbi_status_names(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """The summary is "Status"; the full list is the diagnostic "Status detailed"."""
+    registry = er.async_get(hass)
+    for key, name, category in (
+        ("overall_status", "Status", None),
+        ("status", "Status detailed", EntityCategory.DIAGNOSTIC),
+    ):
+        entry = registry.async_get(
+            get_entity_id(hass, "sensor", f"77889900ab-10000041-{key}")
+        )
+        assert (entry.original_name, entry.entity_category) == (name, category)
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_plug_sensor_is_called_ev_status(hass: HomeAssistant) -> None:
+    """The plug sensor is "EV status"; its unique ID stays."""
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-plug_status")
+    assert er.async_get(hass).async_get(entity_id).original_name == "EV status"
