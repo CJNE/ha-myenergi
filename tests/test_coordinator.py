@@ -532,6 +532,25 @@ async def test_device_missing_from_one_poll(
     assert logged_problems(caplog) == []
 
 
+async def test_device_gone_from_the_reply_is_unavailable(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: ConfigEntry,
+) -> None:
+    """Old values of a vanished device are not shown as current."""
+    full_site = load_diagnostics("eddi2_harvi2_zappi2")
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    eddi_mode = get_entity_id(hass, "select", "77889900ab-10000001-operating_mode")
+    before = hass.states.get(eddi_mode).state
+
+    await poll_changed_site(hass, freezer, without_devices(full_site, "eddi"))
+    assert hass.states.get(eddi_mode).state == STATE_UNAVAILABLE
+    assert hass.states.get(status).state != STATE_UNAVAILABLE
+
+    await poll_changed_site(hass, freezer, full_site)
+    assert hass.states.get(eddi_mode).state == before
+
+
 async def _set_up_at(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, time: str
 ) -> None:

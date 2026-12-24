@@ -52,6 +52,11 @@ class MyenergiEntity(CoordinatorEntity):
         }
 
     @property
+    def available(self) -> bool:
+        """Unavailable while the hub's reply leaves the device out."""
+        return super().available and self.device.in_last_reply
+
+    @property
     def entity_category(self):
         return self.meta.get("category") or super().entity_category
 
