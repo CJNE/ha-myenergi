@@ -117,20 +117,12 @@ def _clamp_name(number: int, device) -> str:
 
 
 def _clamp(number: int, **kwargs) -> MyenergiSensorDescription:
-    """The power of one clamp, named after what the clamp measures."""
+    """The power of one clamp that is set up, named after what it measures."""
     return _power(
         f"ct{number}.power",
         name_fn=lambda device: _clamp_name(number, device),
-        entity_category=EntityCategory.DIAGNOSTIC,
-        **kwargs,
-    )
-
-
-def _optional_clamp(number: int, **kwargs) -> MyenergiSensorDescription:
-    """A clamp that only gets a sensor when it is set up."""
-    return _clamp(
-        number,
         exists_fn=lambda device: getattr(device, f"ct{number}").name != "None",
+        entity_category=EntityCategory.DIAGNOSTIC,
         **kwargs,
     )
 
@@ -330,8 +322,8 @@ COMMON_SENSORS = (
         icon="mdi:numeric",
     ),
     # Older versions also created sensors for unused clamps 1 to 3
-    _optional_clamp(1, keep_existing=True),
-    _optional_clamp(2, keep_existing=True),
+    _clamp(1, keep_existing=True),
+    _clamp(2, keep_existing=True),
 )
 
 ZAPPI_EDDI_SENSORS = (
@@ -366,9 +358,9 @@ ZAPPI_SENSORS = (
     ),
     _boost_amount("smart_boost_amount", "Smart boost amount"),
     _boost_amount("boost_amount", "Boost amount"),
-    _optional_clamp(4),
-    _optional_clamp(5),
-    _optional_clamp(6),
+    _clamp(4),
+    _clamp(5),
+    _clamp(6),
 )
 
 EDDI_SENSORS = (
@@ -452,7 +444,7 @@ def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescr
         descriptions += ZAPPI_EDDI_SENSORS
         descriptions += [_ct_group_energy(key) for key in device.ct_keys]
     if device.kind in (ZAPPI, EDDI, HARVI):
-        descriptions.append(_optional_clamp(3, keep_existing=True))
+        descriptions.append(_clamp(3, keep_existing=True))
     if device.kind == ZAPPI:
         descriptions += ZAPPI_SENSORS
     elif device.kind == EDDI:
