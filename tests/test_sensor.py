@@ -169,6 +169,37 @@ async def test_number_of_phases_is_a_normal_sensor_without_device_class(
     assert entry.original_device_class is None
 
 
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_libbi_inverter_size_is_a_power(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """The inverter size is a power rating, so it is in kW, not kWh."""
+    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-inverter_size")
+
+    assert hass.states.get(entity_id).attributes["unit_of_measurement"] == "kW"
+
+
+@pytest.mark.parametrize(
+    ("site", "key"),
+    [
+        ("eddi2_harvi2_zappi2", "hub-test_username-frequency_grid"),
+        ("libbi1", "10000041-supply_frequency"),
+    ],
+)
+async def test_frequency_sensors_have_a_device_class(
+    hass: HomeAssistant, init_integration: ConfigEntry, key: str
+) -> None:
+    """Both frequency sensors are a frequency, still shown with two decimals.
+
+    With the device class alone Home Assistant would round 49.98 Hz to 50 Hz.
+    """
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{key}")
+
+    assert hass.states.get(entity_id).attributes["device_class"] == "frequency"
+    entry = er.async_get(hass).async_get(entity_id)
+    assert entry.options["sensor"]["suggested_display_precision"] == 2
+
+
 async def _set_up_with_zappi_clamp_1(
     hass: HomeAssistant, entry: ConfigEntry, role: str
 ) -> None:
@@ -840,6 +871,31 @@ async def test_import_price_drops_known_prices_when_the_tariff_changes(
     assert tariff_state(hass, "import_price").state == "unknown"
 
 
+@pytest.mark.parametrize(
+    ("sbh", "sbm", "state"),
+    [
+        (7, 0, "07:00"),
+        (23, 45, "23:45"),
+        (0, 0, "00:00"),
+        (-1, -1, STATE_UNKNOWN),
+        (REMOVED, 0, STATE_UNKNOWN),
+        (7, REMOVED, STATE_UNKNOWN),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_smart_boost_ready_by(
+    hass: HomeAssistant, set_device_field, sbh, sbm, state: str
+) -> None:
+    """The sensor shows when the smart boost must be finished, from `sbh`/`sbm`."""
+    await set_device_field(ZAPPI, "sbh", sbh)
+    await set_device_field(ZAPPI, "sbm", sbm)
+
+    entity_id = get_entity_id(
+        hass, "sensor", f"77889900ab-{ZAPPI}-smart_boost_ready_by"
+    )
+    assert hass.states.get(entity_id).state == state
+
+
 async def test_unused_ct1_to_ct3_get_no_sensor(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
@@ -909,3 +965,57 @@ async def test_existing_sensor_of_an_unused_clamp_stays(
     entity_id = get_entity_id(hass, "sensor", unique_id)
     assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
     assert er.async_get(hass).async_get(entity_id).original_name == "CT2 power"
+
+
+# Figures about the whole house: every device sends the same ones as the hub
+HOUSE_SENSORS = {
+    "eddi2_harvi2_zappi2": {
+        "10000021-power-ct_grid": "Grid power",
+        "10000021-ct_grid": "Grid net energy today",
+    },
+    "libbi1": {
+        "10000041-grid_import": "Grid import energy today",
+        "10000041-grid_export": "Grid export energy today",
+        "10000041-generated": "Solar generation energy today",
+    },
+}
+
+
+@pytest.mark.parametrize("site", HOUSE_SENSORS)
+async def test_house_figures_are_only_on_the_hub(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None, site: str
+) -> None:
+    """A new install gets no second grid or solar sensor on a device."""
+    await set_up(hass, mock_config_entry, load_diagnostics(site))
+
+    ids = unique_ids(hass, mock_config_entry)
+    assert "77889900ab-hub-test_username-power_grid" in ids
+    assert "77889900ab-hub-test_username-energy_imported" in ids
+    assert ids.isdisjoint(f"77889900ab-{key}" for key in HOUSE_SENSORS[site])
+
+
+@pytest.mark.parametrize("site", HOUSE_SENSORS)
+async def test_existing_house_sensors_on_a_device_stay(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None, site: str
+) -> None:
+    """An install that already has these sensors keeps them, as they may be in use."""
+    registry = er.async_get(hass)
+    for key in HOUSE_SENSORS[site]:
+        registry.async_get_or_create(
+            "sensor", DOMAIN, f"77889900ab-{key}", config_entry=mock_config_entry
+        )
+
+    await set_up(hass, mock_config_entry, load_diagnostics(site))
+
+    for key, name in HOUSE_SENSORS[site].items():
+        entity_id = get_entity_id(hass, "sensor", f"77889900ab-{key}")
+        assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
+        assert registry.async_get(entity_id).original_name == name
+
+
+async def test_harvi_keeps_its_totals(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """Measuring is all a Harvi does, so its solar total stays on the Harvi."""
+    ids = unique_ids(hass, init_integration)
+    assert "77889900ab-10000111-power-ct_generation" in ids

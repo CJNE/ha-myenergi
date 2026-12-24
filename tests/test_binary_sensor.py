@@ -33,11 +33,25 @@ async def test_entities(
 async def test_zappi_manual_boost(
     hass: HomeAssistant, init_integration: ConfigEntry, set_device_field
 ) -> None:
-    """The "Boosting Manual" binary sensor follows the Zappi's `bsm` field."""
+    """The "Manual boost" binary sensor follows the Zappi's `bsm` field."""
     entity_id = get_entity_id(hass, "binary_sensor", f"77889900ab-{ZAPPI}-bsm")
     assert hass.states.get(entity_id).state == STATE_OFF
 
     await set_device_field(ZAPPI, "bsm", 1)
+    assert hass.states.get(entity_id).state == STATE_ON
+
+
+@pytest.mark.parametrize("flag", ["bss", "bst"])
+async def test_zappi_smart_and_timed_boost(
+    hass: HomeAssistant, init_integration: ConfigEntry, set_device_field, flag: str
+) -> None:
+    """The "Smart boost" and "Timed boost" binary sensors follow their flag."""
+    entity_id = get_entity_id(hass, "binary_sensor", f"77889900ab-{ZAPPI}-{flag}")
+
+    await set_device_field(ZAPPI, flag, 0)
+    assert hass.states.get(entity_id).state == STATE_OFF
+
+    await set_device_field(ZAPPI, flag, 1)
     assert hass.states.get(entity_id).state == STATE_ON
 
 

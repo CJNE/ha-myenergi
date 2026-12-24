@@ -203,58 +203,6 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[binary_sensor.test_zappi_1_boosting_manual-entry]
-  EntityRegistryEntrySnapshot({
-    'aliases': list([
-      None,
-    ]),
-    'area_id': None,
-    'capabilities': None,
-    'config_entry_id': <ANY>,
-    'config_subentry_id': None,
-    'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('myenergi', 10000021)]>,
-    'disabled_by': None,
-    'domain': 'binary_sensor',
-    'entity_category': None,
-    'entity_id': 'binary_sensor.test_zappi_1_boosting_manual',
-    'has_entity_name': True,
-    'hidden_by': None,
-    'icon': None,
-    'id': <ANY>,
-    'labels': set({
-    }),
-    'name': None,
-    'object_id_base': 'Boosting Manual',
-    'options': dict({
-    }),
-    'original_device_class': None,
-    'original_icon': 'mdi:ev-station',
-    'original_name': 'Boosting Manual',
-    'platform': 'myenergi',
-    'previous_unique_id': None,
-    'suggested_object_id': None,
-    'supported_features': 0,
-    'translation_key': None,
-    'unique_id': '77889900ab-10000021-bsm',
-    'unit_of_measurement': None,
-  })
-# ---
-# name: test_entities[binary_sensor.test_zappi_1_boosting_manual-state]
-  StateSnapshot({
-    'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Boosting Manual',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
-      'integration': 'myenergi',
-    }),
-    'context': <ANY>,
-    'entity_id': 'binary_sensor.test_zappi_1_boosting_manual',
-    'last_changed': <ANY>,
-    'last_reported': <ANY>,
-    'last_updated': <ANY>,
-    'state': 'off',
-  })
-# ---
 # name: test_entities[binary_sensor.test_zappi_1_charge_when_locked-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -277,12 +225,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Charge When Locked',
+    'object_id_base': 'Charge when locked',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Charge When Locked',
+    'original_name': 'Charge when locked',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -295,7 +243,7 @@
 # name: test_entities[binary_sensor.test_zappi_1_charge_when_locked-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Charge When Locked',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Charge when locked',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -380,12 +328,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Lock when Plugged In',
+    'object_id_base': 'Lock when plugged in',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Lock when Plugged In',
+    'original_name': 'Lock when plugged in',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -398,7 +346,7 @@
 # name: test_entities[binary_sensor.test_zappi_1_lock_when_plugged_in-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Lock when Plugged In',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Lock when plugged in',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -431,12 +379,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Lock when Unplugged',
+    'object_id_base': 'Lock when unplugged',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Lock when Unplugged',
+    'original_name': 'Lock when unplugged',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -449,7 +397,7 @@
 # name: test_entities[binary_sensor.test_zappi_1_lock_when_unplugged-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Lock when Unplugged',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Lock when unplugged',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -511,6 +459,58 @@
     'state': 'off',
   })
 # ---
+# name: test_entities[binary_sensor.test_zappi_1_manual_boost-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000021)]>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.test_zappi_1_manual_boost',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Manual boost',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:ev-station',
+    'original_name': 'Manual boost',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000021-bsm',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[binary_sensor.test_zappi_1_manual_boost-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Manual boost',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.test_zappi_1_manual_boost',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
 # name: test_entities[binary_sensor.test_zappi_1_plugged_in-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -561,6 +561,110 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': 'off',
+  })
+# ---
+# name: test_entities[binary_sensor.test_zappi_1_smart_boost-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000021)]>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.test_zappi_1_smart_boost',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Smart boost',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:ev-station',
+    'original_name': 'Smart boost',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000021-bss',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[binary_sensor.test_zappi_1_smart_boost-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Smart boost',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.test_zappi_1_smart_boost',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[binary_sensor.test_zappi_1_timed_boost-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000021)]>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.test_zappi_1_timed_boost',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Timed boost',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:ev-station',
+    'original_name': 'Timed boost',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000021-bst',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[binary_sensor.test_zappi_1_timed_boost-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Timed boost',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.test_zappi_1_timed_boost',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
   })
 # ---
 # name: test_entities[binary_sensor.test_zappi_1_update_available-entry]
@@ -614,58 +718,6 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[binary_sensor.test_zappi_2_boosting_manual-entry]
-  EntityRegistryEntrySnapshot({
-    'aliases': list([
-      None,
-    ]),
-    'area_id': None,
-    'capabilities': None,
-    'config_entry_id': <ANY>,
-    'config_subentry_id': None,
-    'device_class': None,
-    'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
-    'disabled_by': None,
-    'domain': 'binary_sensor',
-    'entity_category': None,
-    'entity_id': 'binary_sensor.test_zappi_2_boosting_manual',
-    'has_entity_name': True,
-    'hidden_by': None,
-    'icon': None,
-    'id': <ANY>,
-    'labels': set({
-    }),
-    'name': None,
-    'object_id_base': 'Boosting Manual',
-    'options': dict({
-    }),
-    'original_device_class': None,
-    'original_icon': 'mdi:ev-station',
-    'original_name': 'Boosting Manual',
-    'platform': 'myenergi',
-    'previous_unique_id': None,
-    'suggested_object_id': None,
-    'supported_features': 0,
-    'translation_key': None,
-    'unique_id': '77889900ab-10000321-bsm',
-    'unit_of_measurement': None,
-  })
-# ---
-# name: test_entities[binary_sensor.test_zappi_2_boosting_manual-state]
-  StateSnapshot({
-    'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Boosting Manual',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
-      'integration': 'myenergi',
-    }),
-    'context': <ANY>,
-    'entity_id': 'binary_sensor.test_zappi_2_boosting_manual',
-    'last_changed': <ANY>,
-    'last_reported': <ANY>,
-    'last_updated': <ANY>,
-    'state': 'off',
-  })
-# ---
 # name: test_entities[binary_sensor.test_zappi_2_charge_when_locked-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -688,12 +740,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Charge When Locked',
+    'object_id_base': 'Charge when locked',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Charge When Locked',
+    'original_name': 'Charge when locked',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -706,7 +758,7 @@
 # name: test_entities[binary_sensor.test_zappi_2_charge_when_locked-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Charge When Locked',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Charge when locked',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -791,12 +843,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Lock when Plugged In',
+    'object_id_base': 'Lock when plugged in',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Lock when Plugged In',
+    'original_name': 'Lock when plugged in',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -809,7 +861,7 @@
 # name: test_entities[binary_sensor.test_zappi_2_lock_when_plugged_in-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Lock when Plugged In',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Lock when plugged in',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -842,12 +894,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Lock when Unplugged',
+    'object_id_base': 'Lock when unplugged',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Lock when Unplugged',
+    'original_name': 'Lock when unplugged',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -860,7 +912,7 @@
 # name: test_entities[binary_sensor.test_zappi_2_lock_when_unplugged-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Lock when Unplugged',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Lock when unplugged',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -922,6 +974,58 @@
     'state': 'off',
   })
 # ---
+# name: test_entities[binary_sensor.test_zappi_2_manual_boost-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.test_zappi_2_manual_boost',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Manual boost',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:ev-station',
+    'original_name': 'Manual boost',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000321-bsm',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[binary_sensor.test_zappi_2_manual_boost-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Manual boost',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.test_zappi_2_manual_boost',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
 # name: test_entities[binary_sensor.test_zappi_2_plugged_in-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -968,6 +1072,110 @@
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_2_plugged_in',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[binary_sensor.test_zappi_2_smart_boost-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.test_zappi_2_smart_boost',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Smart boost',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:ev-station',
+    'original_name': 'Smart boost',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000321-bss',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[binary_sensor.test_zappi_2_smart_boost-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Smart boost',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.test_zappi_2_smart_boost',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_entities[binary_sensor.test_zappi_2_timed_boost-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
+    'disabled_by': None,
+    'domain': 'binary_sensor',
+    'entity_category': None,
+    'entity_id': 'binary_sensor.test_zappi_2_timed_boost',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Timed boost',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:ev-station',
+    'original_name': 'Timed boost',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000321-bst',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[binary_sensor.test_zappi_2_timed_boost-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Timed boost',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'binary_sensor.test_zappi_2_timed_boost',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,

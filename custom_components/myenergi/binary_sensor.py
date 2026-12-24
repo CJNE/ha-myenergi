@@ -43,7 +43,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     device,
                     entry,
                     {
-                        "name": "Charge When Locked",
+                        "name": "Charge when locked",
                         "prop_name": "charge_when_locked",
                         "icon": None,
                         "attrs": {},
@@ -69,7 +69,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     device,
                     entry,
                     {
-                        "name": "Lock when Plugged In",
+                        "name": "Lock when plugged in",
                         "prop_name": "lock_when_pluggedin",
                         "icon": None,
                         "attrs": {},
@@ -82,7 +82,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     device,
                     entry,
                     {
-                        "name": "Lock when Unplugged",
+                        "name": "Lock when unplugged",
                         "prop_name": "lock_when_unplugged",
                         "icon": None,
                         "attrs": {},
@@ -95,8 +95,34 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     device,
                     entry,
                     {
-                        "name": "Boosting Manual",
+                        "name": "Manual boost",
                         "prop_name": "bsm",
+                        "icon": "mdi:ev-station",
+                        "attrs": {},
+                    },
+                )
+            )
+            sensors.append(
+                MyenergiBinarySensor(
+                    coordinator,
+                    device,
+                    entry,
+                    {
+                        "name": "Smart boost",
+                        "prop_name": "bss",
+                        "icon": "mdi:ev-station",
+                        "attrs": {},
+                    },
+                )
+            )
+            sensors.append(
+                MyenergiBinarySensor(
+                    coordinator,
+                    device,
+                    entry,
+                    {
+                        "name": "Timed boost",
+                        "prop_name": "bst",
                         "icon": "mdi:ev-station",
                         "attrs": {},
                     },
