@@ -24,7 +24,7 @@
     "pymyenergi"
   ],
   "requirements": [
-    "pymyenergi==0.3.3"
+    "pymyenergi==0.3.4"
   ],
   "version": "0.3.0"
 }
