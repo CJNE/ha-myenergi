@@ -169,7 +169,7 @@
       "message": "This device does not support this action"
     },
     "boost_needs_eco": {
-      "message": "The Zappi only boosts in Eco or Eco+ mode. Change the charge mode first"
+      "message": "The Zappi only boosts in Eco or Eco+ mode. Change the charging mode first"
     },
     "needs_app_login": {
       "message": "This needs the myenergi app login. Add it with Reconfigure"
