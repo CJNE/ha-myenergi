@@ -77,8 +77,10 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         """Whether today's energy history needs to be read on this poll."""
         if self._history_read_at is None or self._history_read_at < start_of_day:
             return True
-        # Read on every poll just before midnight, so little of the day is lost
-        if now >= start_of_day + timedelta(days=1) - HISTORY_INTERVAL:
+        # Read on every poll just before midnight, so little of the day is lost.
+        # Not after a failed read: that one waits the normal interval.
+        before_midnight = now >= start_of_day + timedelta(days=1) - HISTORY_INTERVAL
+        if before_midnight and not self._history_failed:
             return True
         return now - self._history_read_at >= HISTORY_INTERVAL
 

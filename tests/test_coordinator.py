@@ -618,6 +618,26 @@ async def test_failed_history_read_is_retried_after_five_minutes(
     assert history.await_count == 3
 
 
+async def test_failed_history_read_is_not_repeated_on_every_poll_before_midnight(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+) -> None:
+    """The reads on every poll before midnight stop when a read fails."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh_history",
+        side_effect=[None, TimeoutException(), None],
+    ) as history:
+        await _set_up_at(hass, freezer, "2026-12-23 23:55:30")
+        for _ in range(4):
+            await next_poll(hass, freezer)
+        assert history.await_count == 2
+
+        # The new day is read at once
+        await next_poll(hass, freezer)
+
+    assert history.await_count == 3
+    assert history.await_args.args[0] == datetime(2026, 12, 24, tzinfo=UTC)
+
+
 async def test_failed_first_history_read_retries_the_setup(
     hass: HomeAssistant, mock_myenergi: None
 ) -> None:
