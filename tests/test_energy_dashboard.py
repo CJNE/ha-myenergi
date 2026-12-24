@@ -27,9 +27,13 @@ from homeassistant.components.recorder.tasks import StatisticsTask
 from homeassistant.components.recorder.util import session_scope
 from homeassistant.components.sensor.recorder import update_statistics_issues
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+from pymyenergi.exceptions import TimeoutException
+
+from custom_components.myenergi.const import DOMAIN
 
 from . import create_mock_myenergi_config_entry
 from . import get_entity_id
@@ -441,3 +445,31 @@ async def test_net_counter_can_go_down(
         get_last_short_term_statistics, hass, 1, net, True, {"sum"}
     )
     assert last[net][0]["sum"] == pytest.approx(2)
+
+
+async def test_net_counter_keeps_its_day_when_history_cannot_be_read(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+) -> None:
+    """Yesterday's total is not presented as today's after a failed read."""
+    # Tests run in the US/Pacific time zone: a new day starts at 08:00 UTC
+    freezer.move_to("2026-12-24 07:30:30+00:00")
+    entry = create_mock_myenergi_config_entry(hass)
+    er.async_get(hass).async_get_or_create(
+        "sensor", DOMAIN, "77889900ab-10000021-ct_grid", config_entry=entry
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    net = _sensor(hass, "77889900ab-10000021-ct_grid")
+    before = hass.states.get(net)
+
+    with patch(
+        "pymyenergi.zappi.Zappi.fetch_history_data",
+        side_effect=TimeoutException(),
+    ):
+        await next_poll(hass, freezer, timedelta(minutes=40))
+
+    after = hass.states.get(net)
+    assert after.state == before.state
+    assert after.attributes["last_reset"] == "2026-12-23T08:00:00+00:00"
