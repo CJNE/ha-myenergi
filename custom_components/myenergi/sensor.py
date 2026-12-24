@@ -24,7 +24,10 @@ from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_time_change
+from homeassistant.helpers.restore_state import RestoredExtraData
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from pymyenergi import CT_BATTERY
 from pymyenergi import CT_LOAD
@@ -42,6 +45,7 @@ from .const import DOMAIN
 from .const import PRICE_UNIT_MAIN
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
+from .entity import clear_last_error_signal
 from .entity import connected_via
 from .tariff import band_at
 from .tariff import describe_schedules
@@ -51,6 +55,9 @@ from .tariff import tariff_kind
 
 # The coordinator does the reading; nothing to limit.
 PARALLEL_UPDATES = 0
+
+# State of the "Last error" sensor when there is nothing to show
+NO_ERROR = "No error"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -575,6 +582,11 @@ async def async_setup_entry(hass, entry, async_add_devices):
             MyenergiSensor(coordinator, device, entry, description)
             for description in _device_sensors(device, existing_keys)
         ]
+    sensors += [
+        ZappiLastErrorSensor(coordinator, device, entry)
+        for device in all_devices
+        if device.kind == ZAPPI
+    ]
     # Account tariff sensors, present only when the app login is configured.
     tariff_coordinator = getattr(coordinator, "tariff", None)
     if tariff_coordinator is not None:
@@ -845,3 +857,83 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
         if self.state_class == SensorStateClass.TOTAL:
             return self.coordinator.history_start
         return None
+
+
+class ZappiLastErrorSensor(MyenergiEntity, SensorEntity, RestoreEntity):
+    """The last fault of a Zappi, kept until the user clears it."""
+
+    _attr_name = "Last error"
+    _attr_icon = "mdi:alert-circle-outline"
+    _attr_native_value = NO_ERROR
+    # When the last error appeared, and the fault of the previous poll
+    _error_time: datetime | None = None
+    _active_fault: str | None = None
+
+    def __init__(self, coordinator, device, config_entry):
+        super().__init__(
+            coordinator,
+            device,
+            config_entry,
+            {"attrs": {}, "category": EntityCategory.DIAGNOSTIC},
+        )
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}-{device.serial_number}-last_error"
+        )
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        """Save what a restart needs, also while the sensor is unavailable."""
+        return RestoredExtraData(
+            {
+                "error": self._attr_native_value,
+                "time": self._error_time and self._error_time.isoformat(),
+                "active_fault": self._active_fault,
+            }
+        )
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the last error, and listen to the clear button."""
+        await super().async_added_to_hass()
+        if data := await self.async_get_last_extra_data():
+            last = data.as_dict()
+            self._attr_native_value = last["error"]
+            self._error_time = last["time"] and dt_util.parse_datetime(last["time"])
+            self._active_fault = last["active_fault"]
+        self._keep_current_fault()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                clear_last_error_signal(self.config_entry, self.device),
+                self._clear,
+            )
+        )
+
+    def _keep_current_fault(self) -> None:
+        """Remember the fault the Zappi reports now, if any."""
+        fault = self.device.fault
+        if fault and fault != self._active_fault:
+            self._attr_native_value = fault
+            self._error_time = dt_util.utcnow()
+        self._active_fault = fault
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Add when the last error appeared."""
+        attrs = super().extra_state_attributes
+        if self._error_time:
+            attrs["time"] = self._error_time
+        return attrs
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Handle a new poll."""
+        self._keep_current_fault()
+        super()._handle_coordinator_update()
+
+    @callback
+    def _clear(self) -> None:
+        """Forget the last error; a fault that is still there returns next poll."""
+        self._attr_native_value = NO_ERROR
+        self._error_time = None
+        self._active_fault = None
+        self.async_write_ha_state()

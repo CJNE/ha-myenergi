@@ -25,6 +25,11 @@ _LOGGER: logging.Logger = logging.getLogger(__package__)
 MISSING_DEVICE_GRACE = timedelta(minutes=5)
 
 
+def clear_last_error_signal(config_entry, device) -> str:
+    """Return the signal the "Clear last error" button sends to the sensor."""
+    return f"{DOMAIN}_clear_last_error_{config_entry.entry_id}_{device.serial_number}"
+
+
 def cannot_run(key: str, **placeholders: str) -> ServiceValidationError:
     """Return the error for an action that cannot work as asked."""
     return ServiceValidationError(

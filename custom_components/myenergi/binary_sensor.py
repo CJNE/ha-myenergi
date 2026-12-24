@@ -156,6 +156,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
                     },
                 )
             )
+            sensors.append(ZappiProblemBinarySensor(coordinator, device, entry))
         if device.kind == EDDI:
             sensors.append(
                 MyenergiBinarySensor(
@@ -213,3 +214,29 @@ class MyenergiBinarySensor(MyenergiEntity, BinarySensorEntity):
     def icon(self):
         """Return the icon of the sensor."""
         return self.meta["icon"]
+
+
+class ZappiProblemBinarySensor(MyenergiBinarySensor):
+    """On while the Zappi reports a fault."""
+
+    def __init__(self, coordinator, device, config_entry):
+        super().__init__(
+            coordinator,
+            device,
+            config_entry,
+            {
+                "name": "Problem",
+                "prop_name": "problem",
+                "device_class": BinarySensorDeviceClass.PROBLEM,
+                "category": EntityCategory.DIAGNOSTIC,
+                "icon": None,
+                "attrs": {},
+            },
+        )
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return whether there is a fault, or None when the Zappi does not say."""
+        if self.device.zsh is None:
+            return None
+        return self.device.fault is not None

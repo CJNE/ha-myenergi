@@ -1,0 +1,105 @@
+# serializer version: 1
+# name: test_entities[button.test_zappi_1_clear_last_error-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000021)]>,
+    'disabled_by': None,
+    'domain': 'button',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'button.test_zappi_1_clear_last_error',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Clear last error',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:notification-clear-all',
+    'original_name': 'Clear last error',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000021-clear_last_error',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[button.test_zappi_1_clear_last_error-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Clear last error',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:notification-clear-all',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'button.test_zappi_1_clear_last_error',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---
+# name: test_entities[button.test_zappi_2_clear_last_error-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
+    'disabled_by': None,
+    'domain': 'button',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'button.test_zappi_2_clear_last_error',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Clear last error',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:notification-clear-all',
+    'original_name': 'Clear last error',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000321-clear_last_error',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[button.test_zappi_2_clear_last_error-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Clear last error',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:notification-clear-all',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'button.test_zappi_2_clear_last_error',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
+  })
+# ---

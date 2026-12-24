@@ -46,6 +46,8 @@ It will create HA devices depending on what you have installed:
   - Status sensor (Paused, Charging, Boosting, Completed)
   - Manual boost, Smart boost and Timed boost binary sensors
   - Smart boost ready by sensor: the time a smart boost must be finished
+  - Problem binary sensor (diagnostic): on while the Zappi reports a fault, such as a tripped RCD, a wrong cable or a lost grid CT
+  - Last error sensor (diagnostic): the last fault, with the time it appeared, kept until you press the Clear last error button. A fault that starts and ends between two polls is missed
   - Plugged in and Charging binary sensors. These replace the template helpers this page used to describe; helpers you already made keep working
   - Minimum green level number input (%); how much power must be sourced from green sources (local generation) to do diversion charging
   - Service to start boost (provide boost amount in kWh as parameter)
