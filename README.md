@@ -395,7 +395,7 @@ This integration is incompatible with Octopus. If Octopus controls your devices,
 
 ### Update interval
 
-The integration reads your devices every 60 seconds, and the "today" energy totals every 5 minutes. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour. If reading the totals fails, they keep their last value while the other data carries on.
+The integration reads your devices every 60 seconds, and the "today" energy totals every 5 minutes. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour. With the app login, the Libbi charge target and charge from grid are read every 5 minutes, so a change made in the myenergi app can take that long to show. If reading the totals fails, they keep their last value while the other data carries on.
 
 ### Actions
 
