@@ -2,6 +2,7 @@
 
 import operator
 from collections.abc import Callable
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC
 from datetime import datetime
@@ -30,6 +31,10 @@ from pymyenergi import EDDI
 from pymyenergi import HARVI
 from pymyenergi import LIBBI
 from pymyenergi import ZAPPI
+from pymyenergi.eddi import STATES as EDDI_STATES
+from pymyenergi.libbi import STATES as LIBBI_STATES
+from pymyenergi.zappi import PLUG_STATES
+from pymyenergi.zappi import STATES as ZAPPI_STATES
 
 from .const import CONF_PRICE_UNIT
 from .const import DOMAIN
@@ -100,6 +105,43 @@ def _optional_clamp(number: int) -> MyenergiSensorDescription:
     return _clamp(
         number,
         exists_fn=lambda device: getattr(device, f"ct{number}").name != "None",
+    )
+
+
+def _status(
+    field: str,
+    names: Iterable[str],
+    value_fn: Callable[[Any], str | None] | None = None,
+    key: str = "status",
+    name: str = "Status",
+    **kwargs,
+) -> MyenergiSensorDescription:
+    """A sensor with a fixed list of states, read from `field`.
+
+    `names` are pymyenergi's names for the codes. A missing value, or a code
+    without a name, shows as unknown.
+    """
+    # "Unkn0" and "Unkn2" are pymyenergi's placeholders for codes without a name
+    options = [
+        text for text in dict.fromkeys(names) if text and not text.startswith("Unkn")
+    ]
+    read = value_fn or operator.attrgetter(key)
+
+    def value(device):
+        # pymyenergi reads a missing status as "Paused" or "On"
+        if device.data.get(field) is None:
+            return None
+        text = read(device)
+        # Home Assistant raises an error for a state that is not in the list
+        return text if text in options else None
+
+    return MyenergiSensorDescription(
+        key=key,
+        name=name,
+        device_class=SensorDeviceClass.ENUM,
+        options=options,
+        value_fn=value,
+        **kwargs,
     )
 
 
@@ -265,28 +307,6 @@ COMMON_SENSORS = (
 )
 
 
-def _or_unknown(
-    field: str, value_fn: Callable[[Any], str | None]
-) -> Callable[[Any], str | None]:
-    """Show "Unknown: <code>" when pymyenergi has no name for what the device sends.
-
-    pymyenergi then returns nothing, or a placeholder such as "Unkn2". A missing
-    value shows as unknown: pymyenergi would read a missing status as "Paused" or
-    "On". "U" is its own code for an unknown plug status.
-    """
-
-    def value(device):
-        code = device.data.get(field)
-        if code in (None, "", "U"):
-            return None
-        name = value_fn(device)
-        if not name or name.startswith("Unkn"):
-            return f"Unknown: {code}"
-        return name
-
-    return value
-
-
 def _zappi_status(zappi) -> str | None:
     """Return the Zappi's status, without "Boosting" where nothing boosts.
 
@@ -318,23 +338,20 @@ ZAPPI_SENSORS = (
     MyenergiSensorDescription(
         key="num_phases",
         name="Number of phases",
-        value_fn=_or_unknown("phaseSetting", operator.attrgetter("num_phases")),
+        # pymyenergi gives an empty text for a missing or unknown setting
+        value_fn=lambda device: device.num_phases or None,
     ),
-    MyenergiSensorDescription(
-        key="status",
-        name="Status",
-        icon="mdi:ev-station",
-        value_fn=_or_unknown("sta", _zappi_status),
-    ),
+    _status("sta", ZAPPI_STATES, _zappi_status, icon="mdi:ev-station"),
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
     ),
     _energy("charge_added", "Charge added session"),
-    MyenergiSensorDescription(
+    _status(
+        "pst",
+        PLUG_STATES.values(),
         key="plug_status",
         name="Plug status",
         icon="mdi:ev-plug-type2",
-        value_fn=_or_unknown("pst", operator.attrgetter("plug_status")),
     ),
     _boost_amount("smart_boost_amount", "Smart boost amount"),
     _boost_amount("boost_amount", "Boost amount"),
@@ -344,12 +361,7 @@ ZAPPI_SENSORS = (
 )
 
 EDDI_SENSORS = (
-    MyenergiSensorDescription(
-        key="status",
-        name="Status",
-        icon="mdi:shower",
-        value_fn=_or_unknown("sta", operator.attrgetter("status")),
-    ),
+    _status("sta", EDDI_STATES, icon="mdi:shower"),
     _energy("consumed_session", "Energy consumed session"),
     MyenergiSensorDescription(
         key="active_heater", name="Active Heater", icon="mdi:fraction-one-half"
@@ -398,12 +410,7 @@ LIBBI_SENSORS = (
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:flash",
     ),
-    MyenergiSensorDescription(
-        key="status",
-        name="Status",
-        icon="mdi:home-battery",
-        value_fn=_or_unknown("sta", operator.attrgetter("status")),
-    ),
+    _status("sta", LIBBI_STATES.values(), icon="mdi:home-battery"),
     _energy("grid_import", "Grid import today"),
     _energy("grid_export", "Grid export today"),
     _energy("battery_charge", "Battery charge today"),
