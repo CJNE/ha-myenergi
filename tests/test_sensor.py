@@ -825,6 +825,42 @@ async def test_unused_ct1_to_ct3_get_no_sensor(
     assert logged_problems(caplog) == []
 
 
+async def test_clamp_without_a_reading_gets_a_sensor(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """A clamp that is set up gets a sensor, also when it measures nothing.
+
+    On a single-phase Zappi clamp 2 can be the grid. The cloud leaves the power
+    of a clamp out when it is zero.
+    """
+    site = load_diagnostics("eddi2_harvi2_zappi2")
+    zappi = find_device(site, "zappi", 10000321)
+    zappi["ectt2"] = "Grid"
+    zappi.pop("ectp2")
+
+    await set_up(hass, mock_config_entry, site)
+
+    assert "77889900ab-10000321-ct2.power" in unique_ids(hass, mock_config_entry)
+
+
+async def test_clamp_set_up_later_gets_a_sensor_after_a_reload(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """A user who first gives a clamp a type later only has to reload."""
+    site = load_diagnostics("eddi2_harvi2_zappi2")
+    await set_up(hass, mock_config_entry, site)
+    assert "77889900ab-10000001-ct2.power" not in unique_ids(hass, mock_config_entry)
+
+    eddi = find_device(site, "eddi", 10000001)
+    eddi["ectt2"] = "Generation"
+    eddi["ectp2"] = 640
+    await hass.config_entries.async_unload(mock_config_entry.entry_id)
+    await set_up(hass, mock_config_entry, site)
+
+    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000001-ct2.power")
+    assert hass.states.get(entity_id).state == "640"
+
+
 async def test_existing_sensor_of_an_unused_clamp_stays(
     hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
 ) -> None:
