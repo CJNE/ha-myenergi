@@ -239,7 +239,17 @@ HUB_SENSORS = (
     _grid_power("consumption_home", "Home consumption"),
 )
 
+
 # Every device
+def _smart_boost_ready_by(zappi) -> str | None:
+    """Return the time a smart boost must be finished, as HH:MM."""
+    # The library calls these the start time; the app uses them as ready-by
+    hour, minute = zappi.smart_boost_start_hour, zappi.smart_boost_start_minute
+    if hour is None or minute is None or not (0 <= hour < 24 and 0 <= minute < 60):
+        return None
+    return f"{hour:02d}:{minute:02d}"
+
+
 COMMON_SENSORS = (
     MyenergiSensorDescription(
         key="device_data_timestamp",
@@ -285,6 +295,12 @@ ZAPPI_SENSORS = (
     ),
     _boost_amount("smart_boost_amount", "Smart boost amount"),
     _boost_amount("boost_amount", "Boost amount"),
+    MyenergiSensorDescription(
+        key="smart_boost_ready_by",
+        name="Smart boost ready by",
+        icon="mdi:clock-end",
+        value_fn=_smart_boost_ready_by,
+    ),
     _optional_clamp(4),
     _optional_clamp(5),
     _optional_clamp(6),

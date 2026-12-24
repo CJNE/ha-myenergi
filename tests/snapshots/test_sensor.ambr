@@ -4452,6 +4452,58 @@
     'state': '5',
   })
 # ---
+# name: test_entities[sensor.test_zappi_1_smart_boost_ready_by-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000021)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.test_zappi_1_smart_boost_ready_by',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Smart boost ready by',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:clock-end',
+    'original_name': 'Smart boost ready by',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000021-smart_boost_ready_by',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor.test_zappi_1_smart_boost_ready_by-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Smart boost ready by',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:clock-end',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_zappi_1_smart_boost_ready_by',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '17:00',
+  })
+# ---
 # name: test_entities[sensor.test_zappi_1_status-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -5402,6 +5454,58 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '5',
+  })
+# ---
+# name: test_entities[sensor.test_zappi_2_smart_boost_ready_by-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.test_zappi_2_smart_boost_ready_by',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Smart boost ready by',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:clock-end',
+    'original_name': 'Smart boost ready by',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000321-smart_boost_ready_by',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor.test_zappi_2_smart_boost_ready_by-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Smart boost ready by',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:clock-end',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_zappi_2_smart_boost_ready_by',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '23:00',
   })
 # ---
 # name: test_entities[sensor.test_zappi_2_status-entry]
