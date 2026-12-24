@@ -27,7 +27,7 @@ It will create HA devices depending on what you have installed:
   - Grid voltage sensor (V)
   - Grid frequency sensor (Hz)
   - Generation power sensor (W)
-  - Charging/heating power sensor (W)
+  - Total charging power sensor (W); car charging and Eddi heating together
   - Home power sensor (W); consumed power that is not charging, heating, generation and export
   - Energy generated today sensor (kWh)
   - Energy exported today sensor (kWh)
