@@ -58,7 +58,7 @@ test tools find them:
 | `__init__.py` | Helpers to import: `get_entity_id`, `load_diagnostics`, `create_mock_myenergi_config_entry`, `set_up`, `next_poll`, `poll_changed_site`, `states`, `logged_problems`, and the command checks |
 | `account_api.py` | The fake account API behind the `account_api` fixture: tariff data, what was written, and failures to trigger |
 | `const.py` | `MOCK_CONFIG`, the login a test entry uses, and `MOCK_APP_CONFIG`, the same with the app login |
-| `fixtures/` | The recorded history replies (`history_zappi.json`, `history_eddi.json`) that every polled site gets |
+| `fixtures/` | The recorded history replies (`history_zappi.json`, `history_eddi.json`) and a made-up empty day (`history_libbi.json`) that every polled site gets |
 
 ## CI jobs
 
