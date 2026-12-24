@@ -14,6 +14,34 @@ from .entity import MyenergiEntity
 PARALLEL_UPDATES = 0
 
 
+def _sensor(name: str, prop_name: str, icon: str | None = None, **extra) -> dict:
+    """Describe a binary sensor that shows one property of a device."""
+    return {"name": name, "prop_name": prop_name, "icon": icon, "attrs": {}, **extra}
+
+
+ZAPPI_SENSORS = (
+    _sensor("Update available", "update_available", category=EntityCategory.DIAGNOSTIC),
+    _sensor("Charge when locked", "charge_when_locked"),
+    _sensor("Locked", "locked"),
+    _sensor("Lock when plugged in", "lock_when_pluggedin"),
+    _sensor("Lock when unplugged", "lock_when_unplugged"),
+    _sensor("Manual boost", "bsm", icon="mdi:ev-station"),
+    _sensor("Smart boost", "bss", icon="mdi:ev-station"),
+    _sensor("Timed boost", "bst", icon="mdi:ev-station"),
+    _sensor("Plugged in", "plugged_in", device_class=BinarySensorDeviceClass.PLUG),
+    _sensor(
+        "Charging",
+        "is_charging",
+        device_class=BinarySensorDeviceClass.BATTERY_CHARGING,
+    ),
+)
+
+EDDI_SENSORS = (
+    _sensor("Relay 1", "r1a"),
+    _sensor("Relay 2", "r2a"),
+)
+
+
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup binary sensor platform."""
     coordinator = entry.runtime_data
@@ -21,169 +49,17 @@ async def async_setup_entry(hass, entry, async_add_devices):
     # Don't cause a refresh when fetching sensors
     all_devices = await coordinator.client.get_devices("all", False)
     for device in all_devices:
-        # Sensors available in all devices
-        if device.kind in [ZAPPI]:
-            sensors.append(
-                MyenergiBinarySensor(
-                    coordinator,
-                    device,
-                    entry,
-                    {
-                        "name": "Update available",
-                        "prop_name": "update_available",
-                        "category": EntityCategory.DIAGNOSTIC,
-                        "icon": None,
-                        "attrs": {},
-                    },
-                )
-            )
-            sensors.append(
-                MyenergiBinarySensor(
-                    coordinator,
-                    device,
-                    entry,
-                    {
-                        "name": "Charge when locked",
-                        "prop_name": "charge_when_locked",
-                        "icon": None,
-                        "attrs": {},
-                    },
-                )
-            )
-            sensors.append(
-                MyenergiBinarySensor(
-                    coordinator,
-                    device,
-                    entry,
-                    {
-                        "name": "Locked",
-                        "prop_name": "locked",
-                        "icon": None,
-                        "attrs": {},
-                    },
-                )
-            )
-            sensors.append(
-                MyenergiBinarySensor(
-                    coordinator,
-                    device,
-                    entry,
-                    {
-                        "name": "Lock when plugged in",
-                        "prop_name": "lock_when_pluggedin",
-                        "icon": None,
-                        "attrs": {},
-                    },
-                )
-            )
-            sensors.append(
-                MyenergiBinarySensor(
-                    coordinator,
-                    device,
-                    entry,
-                    {
-                        "name": "Lock when unplugged",
-                        "prop_name": "lock_when_unplugged",
-                        "icon": None,
-                        "attrs": {},
-                    },
-                )
-            )
-            sensors.append(
-                MyenergiBinarySensor(
-                    coordinator,
-                    device,
-                    entry,
-                    {
-                        "name": "Manual boost",
-                        "prop_name": "bsm",
-                        "icon": "mdi:ev-station",
-                        "attrs": {},
-                    },
-                )
-            )
-            sensors.append(
-                MyenergiBinarySensor(
-                    coordinator,
-                    device,
-                    entry,
-                    {
-                        "name": "Smart boost",
-                        "prop_name": "bss",
-                        "icon": "mdi:ev-station",
-                        "attrs": {},
-                    },
-                )
-            )
-            sensors.append(
-                MyenergiBinarySensor(
-                    coordinator,
-                    device,
-                    entry,
-                    {
-                        "name": "Timed boost",
-                        "prop_name": "bst",
-                        "icon": "mdi:ev-station",
-                        "attrs": {},
-                    },
-                )
-            )
-            sensors.append(
-                MyenergiBinarySensor(
-                    coordinator,
-                    device,
-                    entry,
-                    {
-                        "name": "Plugged in",
-                        "prop_name": "plugged_in",
-                        "device_class": BinarySensorDeviceClass.PLUG,
-                        "icon": None,
-                        "attrs": {},
-                    },
-                )
-            )
-            sensors.append(
-                MyenergiBinarySensor(
-                    coordinator,
-                    device,
-                    entry,
-                    {
-                        "name": "Charging",
-                        "prop_name": "is_charging",
-                        "device_class": BinarySensorDeviceClass.BATTERY_CHARGING,
-                        "icon": None,
-                        "attrs": {},
-                    },
-                )
-            )
+        if device.kind == ZAPPI:
+            sensors += [
+                MyenergiBinarySensor(coordinator, device, entry, meta)
+                for meta in ZAPPI_SENSORS
+            ]
             sensors.append(ZappiProblemBinarySensor(coordinator, device, entry))
         if device.kind == EDDI:
-            sensors.append(
-                MyenergiBinarySensor(
-                    coordinator,
-                    device,
-                    entry,
-                    {
-                        "name": "Relay 1",
-                        "prop_name": "r1a",
-                        "icon": None,
-                        "attrs": {},
-                    },
-                )
-            )
-            sensors.append(
-                MyenergiBinarySensor(
-                    coordinator,
-                    device,
-                    entry,
-                    {
-                        "name": "Relay 2",
-                        "prop_name": "r2a",
-                        "icon": None,
-                        "attrs": {},
-                    },
-                )
-            )
+            sensors += [
+                MyenergiBinarySensor(coordinator, device, entry, meta)
+                for meta in EDDI_SENSORS
+            ]
     async_add_devices(sensors)
 
 
