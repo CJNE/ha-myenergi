@@ -735,7 +735,10 @@ async def test_unused_ct1_to_ct3_get_no_sensor(
 async def test_existing_sensor_of_an_unused_clamp_stays(
     hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
 ) -> None:
-    """An install that already has a sensor for an unused clamp keeps it working."""
+    """An install that already has a sensor for an unused clamp keeps it working.
+
+    Its name leaves out myenergi's "None".
+    """
     unique_id = "77889900ab-10000001-ct2.power"
     er.async_get(hass).async_get_or_create(
         "sensor", DOMAIN, unique_id, config_entry=mock_config_entry
@@ -745,3 +748,4 @@ async def test_existing_sensor_of_an_unused_clamp_stays(
 
     entity_id = get_entity_id(hass, "sensor", unique_id)
     assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
+    assert er.async_get(hass).async_get(entity_id).original_name == "CT2 power"

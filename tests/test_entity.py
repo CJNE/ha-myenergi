@@ -146,7 +146,6 @@ async def test_libbi_sensor_names(hass: HomeAssistant, key: str, name: str) -> N
         ("10000021-ct_internal_load", "Internal load energy today"),
         ("10000021-power-ct_internal_load", "Internal load power"),
         ("10000021-ct1.power", "CT1 internal load power"),
-        ("10000001-ct2.power", "CT2 power"),
         ("10000001-consumed_session", "Consumed energy session"),
         ("10000001-active_heater", "Active heater"),
         ("10000002-temp_1", "Tank 2 temperature"),
@@ -154,7 +153,7 @@ async def test_libbi_sensor_names(hass: HomeAssistant, key: str, name: str) -> N
 )
 @pytest.mark.usefixtures("init_integration")
 async def test_sensor_names(hass: HomeAssistant, key: str, name: str) -> None:
-    """Sensors have plain English names; an unused clamp is not called "None"."""
+    """Sensors have plain English names."""
     entry = er.async_get(hass).async_get(
         get_entity_id(hass, "sensor", f"77889900ab-{key}")
     )
