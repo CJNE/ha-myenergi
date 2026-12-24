@@ -181,47 +181,10 @@ async def test_zappi_status(
     hass: HomeAssistant, caplog, set_device_field, sta, expected: str
 ) -> None:
     """The Zappi Status sensor shows the text for each `sta` code."""
-    # With the car unplugged "Boosting" shows as "Paused", so plug it in
-    await set_device_field(ZAPPI, "pst", "B1")
     state = await state_after_change(
         hass, caplog, set_device_field, "sensor", ZAPPI, "status", "sta", sta
     )
     assert state == expected
-
-
-@pytest.mark.parametrize(
-    ("zmo", "pst", "sta", "expected"),
-    [
-        pytest.param(1, "A", 4, "Paused", id="fast-unplugged"),
-        pytest.param(3, "A", 4, "Paused", id="eco-plus-unplugged"),
-        pytest.param(1, "C2", 4, "Charging", id="fast-charging"),
-        pytest.param(3, "C2", 4, "Boosting", id="eco-plus-boost-charging"),
-        pytest.param(1, "B1", 4, "Paused", id="fast-connected-not-charging"),
-        pytest.param(1, "B2", 4, "Paused", id="fast-waiting-for-ev"),
-        pytest.param(1, "A", 5, "Completed", id="unplugged-other-status"),
-    ],
-)
-async def test_zappi_status_boosting_needs_a_boost(
-    hass: HomeAssistant, set_device_field, zmo, pst, sta, expected: str
-) -> None:
-    """The Zappi sends "Boosting" in Fast mode and unplugged, where nothing boosts."""
-    await set_device_field(ZAPPI, "zmo", zmo)
-    await set_device_field(ZAPPI, "pst", pst)
-    await set_device_field(ZAPPI, "sta", sta)
-
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-status")
-    assert hass.states.get(entity_id).state == expected
-
-
-async def test_zappi_status_in_fast_when_the_car_is_full(
-    hass: HomeAssistant, set_device_field
-) -> None:
-    """With `zsh` 10 (charge complete) "Boosting" in Fast mode shows "Completed"."""
-    for field, value in (("zmo", 1), ("pst", "B2"), ("zsh", 10), ("sta", 4)):
-        await set_device_field(ZAPPI, field, value)
-
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-status")
-    assert hass.states.get(entity_id).state == "Completed"
 
 
 @pytest.mark.parametrize(

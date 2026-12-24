@@ -111,7 +111,6 @@ def _optional_clamp(number: int) -> MyenergiSensorDescription:
 def _status(
     field: str,
     names: Iterable[str],
-    value_fn: Callable[[Any], str | None] | None = None,
     key: str = "status",
     name: str = "Status",
     **kwargs,
@@ -125,13 +124,12 @@ def _status(
     options = [
         text for text in dict.fromkeys(names) if text and not text.startswith("Unkn")
     ]
-    read = value_fn or operator.attrgetter(key)
 
     def value(device):
         # pymyenergi reads a missing status as "Paused" or "On"
         if device.data.get(field) is None:
             return None
-        text = read(device)
+        text = getattr(device, key)
         # Home Assistant raises an error for a state that is not in the list
         return text if text in options else None
 
@@ -306,25 +304,6 @@ COMMON_SENSORS = (
     _clamp(2),
 )
 
-
-def _zappi_status(zappi) -> str | None:
-    """Return the Zappi's status, without "Boosting" where nothing boosts.
-
-    The Zappi also sends "Boosting" with the car unplugged and in Fast mode,
-    where there is nothing to boost.
-    """
-    status = zappi.status
-    if status == "Boosting":
-        if zappi.plug_status == "EV Disconnected":
-            return "Paused"
-        if zappi.charge_mode == "Fast":
-            if zappi.plug_status == "Charging":
-                return "Charging"
-            # zsh 10: the car is full
-            return "Completed" if zappi.zsh == 10 else "Paused"
-    return status
-
-
 ZAPPI_EDDI_SENSORS = (
     _energy(
         "energy_total", "Energy used today", entity_category=EntityCategory.DIAGNOSTIC
@@ -341,7 +320,7 @@ ZAPPI_SENSORS = (
         # pymyenergi gives an empty text for a missing or unknown setting
         value_fn=lambda device: device.num_phases or None,
     ),
-    _status("sta", ZAPPI_STATES, _zappi_status, icon="mdi:ev-station"),
+    _status("sta", ZAPPI_STATES, icon="mdi:ev-station"),
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
     ),
