@@ -38,12 +38,8 @@ from homeassistant.const import EntityCategory
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
-from homeassistant.util import slugify
 from pymyenergi.exceptions import MyenergiException
-from pymyenergi.zappi import STA_APP_STATUS
-from pymyenergi.zappi import ZSH_STATUS
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.myenergi.const import DOMAIN
@@ -235,49 +231,23 @@ async def test_no_hub_battery_power_without_a_battery_clamp(
 
 
 @pytest.mark.parametrize(
-    ("zsh", "state"),
+    ("sta", "expected"),
     [
-        (1, "ev_disconnected"),
-        (10, "ev_is_full"),
-        (52, "phase_switching_in_progress"),
-        (999, STATE_UNKNOWN),
+        pytest.param(1, "Paused", id="1"),
+        pytest.param(3, "Charging", id="3"),
+        pytest.param(4, "Boosting", id="4"),
+        pytest.param(5, "Completed", id="5"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
     ],
 )
-@pytest.mark.usefixtures("init_integration")
 async def test_zappi_status(
-    hass: HomeAssistant, set_device_field, zsh: int, state: str
+    hass: HomeAssistant, caplog, set_device_field, sta, expected: str
 ) -> None:
-    """The Zappi Status sensor shows the myenergi app's text for `zsh`."""
-    await set_device_field(ZAPPI, "zsh", zsh)
-
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-status")
-    assert hass.states.get(entity_id).state == state
-
-
-@pytest.mark.parametrize(("sta", "state"), [(3, "charging"), (REMOVED, STATE_UNKNOWN)])
-@pytest.mark.usefixtures("init_integration")
-async def test_zappi_status_without_zsh(
-    hass: HomeAssistant, set_device_field, sta, state: str
-) -> None:
-    """Without `zsh` the Status sensor reads `sta`, never a made-up "Paused"."""
-    await set_device_field(ZAPPI, "zsh", REMOVED)
-    await set_device_field(ZAPPI, "sta", sta)
-
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-status")
-    assert hass.states.get(entity_id).state == state
-
-
-@pytest.mark.usefixtures("init_integration")
-async def test_zappi_status_has_a_text_for_every_state(hass: HomeAssistant) -> None:
-    """Each state is a snake_case key with an English text for every app status."""
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-status")
-    options = hass.states.get(entity_id).attributes["options"]
-    translations = await async_get_translations(hass, "en", "entity", {DOMAIN})
-    prefix = f"component.{DOMAIN}.entity.sensor.zappi_status.state."
-    texts = {*ZSH_STATUS.values(), *STA_APP_STATUS.values(), "Zappi locked"}
-
-    assert {translations[prefix + option] for option in options} == texts
-    assert options == [slugify(translations[prefix + option]) for option in options]
+    """The Zappi Status sensor shows the text for each `sta` code."""
+    state = await state_after_change(
+        hass, caplog, set_device_field, "sensor", ZAPPI, "status", "sta", sta
+    )
+    assert state == expected
 
 
 @pytest.mark.parametrize(
@@ -369,7 +339,9 @@ async def test_eddi_status(
 @pytest.mark.parametrize(
     ("serial", "key", "field", "value", "expected"),
     [
-        pytest.param(ZAPPI, "status", "zsh", 999, STATE_UNKNOWN, id="zappi-zsh"),
+        pytest.param(ZAPPI, "status", "sta", 0, STATE_UNKNOWN, id="zappi-sta-0"),
+        pytest.param(ZAPPI, "status", "sta", 2, STATE_UNKNOWN, id="zappi-sta-2"),
+        pytest.param(ZAPPI, "status", "sta", 21, STATE_UNKNOWN, id="zappi-sta-21"),
         pytest.param(ZAPPI, "plug_status", "pst", "X", STATE_UNKNOWN, id="zappi-pst"),
         pytest.param(
             ZAPPI,
@@ -417,6 +389,12 @@ async def test_status_sensors_list_their_states(
     hass: HomeAssistant, init_integration: ConfigEntry
 ) -> None:
     """The states are listed, so automations can offer them."""
+    assert _state_options(hass, ZAPPI, "status") == [
+        "Paused",
+        "Charging",
+        "Boosting",
+        "Completed",
+    ]
     assert _state_options(hass, ZAPPI, "plug_status") == [
         "EV Disconnected",
         "EV Connected",
