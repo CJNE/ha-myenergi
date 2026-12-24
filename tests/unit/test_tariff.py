@@ -10,6 +10,7 @@ import datetime
 import pytest
 
 from custom_components.myenergi.tariff import HOME_SETTINGS
+from custom_components.myenergi.tariff import TariffApiError
 from custom_components.myenergi.tariff import band_at
 from custom_components.myenergi.tariff import bands_to_slots
 from custom_components.myenergi.tariff import build_schedules
@@ -17,12 +18,12 @@ from custom_components.myenergi.tariff import describe_choices
 from custom_components.myenergi.tariff import describe_schedules
 from custom_components.myenergi.tariff import energy_setup_body
 from custom_components.myenergi.tariff import find_provider_row
+from custom_components.myenergi.tariff import location_update
 from custom_components.myenergi.tariff import minutes_to_text
 from custom_components.myenergi.tariff import missing_days
 from custom_components.myenergi.tariff import myenergi_weekday
 from custom_components.myenergi.tariff import parse_minutes
 from custom_components.myenergi.tariff import pick_hub
-from custom_components.myenergi.tariff import query
 from custom_components.myenergi.tariff import redact
 from custom_components.myenergi.tariff import round_trip_matches
 from custom_components.myenergi.tariff import safe_hub
@@ -86,14 +87,6 @@ PROVIDERS = [
         "guid": "guid-standard",
     },
 ]
-
-
-def test_query_writes_an_absent_value_as_a_bare_name():
-    """The app sends '?invitationId' with no '=' when there is no value."""
-    assert query(hubId=123, invitationId=None) == "?hubId=123&invitationId"
-    assert query(hubId=123, invitationId="ab-cd") == "?hubId=123&invitationId=ab-cd"
-    assert query(countryCode="GB") == "?countryCode=GB"
-    assert query() == ""
 
 
 @pytest.mark.parametrize(
@@ -497,3 +490,20 @@ def test_redact_masks_secrets_and_personal_data():
     assert out["hubs"][0]["hubId"] == "a"
     assert out["address"]["id"] == 1
     assert out["hubs"][0]["invitationDetails"]["appAccess"] is True
+
+
+@pytest.mark.parametrize(
+    ("location", "message"),
+    [
+        pytest.param({"address": {"id": 1}}, "no energySetup id", id="no-setup"),
+        pytest.param(
+            {"energySetup": {"id": "es-1"}, "address": {}},
+            "no address id",
+            id="no-address",
+        ),
+    ],
+)
+def test_location_update_refuses_an_incomplete_location(location, message):
+    """A location without the ids a save needs is refused before writing."""
+    with pytest.raises(TariffApiError, match=message):
+        location_update(location, {})

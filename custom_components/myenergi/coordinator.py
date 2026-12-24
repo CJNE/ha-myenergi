@@ -5,6 +5,7 @@ from datetime import datetime
 from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
+from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.core import callback
@@ -15,10 +16,13 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 from pymyenergi.client import MyenergiClient
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
+from pymyenergi.hub import Hub
 
 from .const import CONF_SCAN_INTERVAL
 from .const import DOMAIN
+from .const import REAUTH_APP_LOGIN
 from .tariff import pick_hub
+from .tariff import redact
 from .tariff import round_trip_matches
 from .tariff import safe_hub
 
@@ -103,10 +107,24 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             if isinstance(exception, WrongCredentials) and not isinstance(
                 exception, WrongAppCredentials
             ):
+                self._async_abort_app_reauth()
                 raise ConfigEntryAuthFailed(
                     f"myenergi refused the API key: {reason}"
                 ) from exception
             raise UpdateFailed(f"myenergi update failed: {reason}") from exception
+
+    @callback
+    def _async_abort_app_reauth(self) -> None:
+        """Make room for the API key question.
+
+        Home Assistant asks for one login at a time, and the devices need the
+        API key. The app password is asked for again at a later tariff poll.
+        """
+        for flow in self.config_entry.async_get_active_flows(
+            self.hass, {SOURCE_REAUTH}
+        ):
+            if flow.get("step_id") == "reauth_app":
+                self.hass.config_entries.flow.async_abort(flow["flow_id"])
 
     @callback
     def async_refresh_after_command(self) -> None:
@@ -134,9 +152,9 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
     host rather than the director, and the data changes rarely.
     """
 
-    def __init__(self, hass: HomeAssistant, api, connection, hub_serial, entry) -> None:
+    def __init__(self, hass: HomeAssistant, connection, hub_serial, entry) -> None:
         """Initialize."""
-        self.api = api
+        self.api = Hub(connection)
         self._connection = connection
         self._hub_serial = hub_serial
         self._location_known = False
@@ -167,7 +185,7 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         """Read the current supplier, tariff and price schedule."""
         try:
             await self.async_sign_in()
-            hubs = await self.api.hubs()
+            hubs = await self.api.account_hubs()
             hub = pick_hub(hubs, self._hub_serial)
             if hub is None:
                 raise UpdateFailed("The myenergi account returned no hubs")
@@ -195,14 +213,22 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
                     self._prices = {}
                     self._prices_tariff = tariff
                 prices = await self._async_half_hour_prices(hub["hubId"])
-            return {
+            data = {
                 "hub": hub,
                 "provider": provider,
                 "schedules": schedules,
                 "prices": prices,
             }
+            _LOGGER.debug("myenergi tariff read: %s", redact(data))
+            return data
         except UpdateFailed:
             raise
+        except WrongCredentials as exception:
+            # Not ConfigEntryAuthFailed: that would ask for the API key
+            self.config_entry.async_start_reauth(
+                self.hass, data={REAUTH_APP_LOGIN: True}
+            )
+            raise UpdateFailed("myenergi refused the app login") from exception
         except Exception as exception:
             _LOGGER.debug("myenergi tariff refresh failed: %s", exception)
             raise UpdateFailed(
@@ -220,7 +246,8 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         prices = {}
         for day in (today, today + timedelta(days=1)):
             try:
-                found = await self.api.price_intervals(hub_id, day)
+                reply = await self.api.price_intervals(hub_id, day)
+                found = reply.get("energyPrices") or []
             except Exception as exception:
                 _LOGGER.debug("myenergi prices for %s failed: %s", day, exception)
                 found = []
