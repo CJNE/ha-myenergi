@@ -292,7 +292,9 @@ HUB_SENSORS = (
     MyenergiSensorDescription(
         key="frequency_grid",
         name="Grid frequency",
+        device_class=SensorDeviceClass.FREQUENCY,
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        suggested_display_precision=2,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:sine-wave",
@@ -409,7 +411,9 @@ LIBBI_SENSORS = (
     MyenergiSensorDescription(
         key="supply_frequency",
         name="Frequency",
+        device_class=SensorDeviceClass.FREQUENCY,
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        suggested_display_precision=2,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:sine-wave",
@@ -417,7 +421,7 @@ LIBBI_SENSORS = (
     MyenergiSensorDescription(
         key="inverter_size",
         name="Inverter size",
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:flash",
     ),

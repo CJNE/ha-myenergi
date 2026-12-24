@@ -138,6 +138,37 @@ async def test_number_of_phases_is_a_normal_sensor_without_device_class(
     assert entry.original_device_class is None
 
 
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_libbi_inverter_size_is_a_power(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """The inverter size is a power rating, so it is in kW, not kWh."""
+    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-inverter_size")
+
+    assert hass.states.get(entity_id).attributes["unit_of_measurement"] == "kW"
+
+
+@pytest.mark.parametrize(
+    ("site", "key"),
+    [
+        ("eddi2_harvi2_zappi2", "hub-test_username-frequency_grid"),
+        ("libbi1", "10000041-supply_frequency"),
+    ],
+)
+async def test_frequency_sensors_have_a_device_class(
+    hass: HomeAssistant, init_integration: ConfigEntry, key: str
+) -> None:
+    """Both frequency sensors are a frequency, still shown with two decimals.
+
+    With the device class alone Home Assistant would round 49.98 Hz to 50 Hz.
+    """
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{key}")
+
+    assert hass.states.get(entity_id).attributes["device_class"] == "frequency"
+    entry = er.async_get(hass).async_get(entity_id)
+    assert entry.options["sensor"]["suggested_display_precision"] == 2
+
+
 async def _set_up_with_zappi_clamp_1(
     hass: HomeAssistant, entry: ConfigEntry, role: str
 ) -> None:

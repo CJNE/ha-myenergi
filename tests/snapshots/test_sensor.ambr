@@ -2426,8 +2426,11 @@
     'name': None,
     'object_id_base': 'Grid frequency',
     'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 2,
+      }),
     }),
-    'original_device_class': None,
+    'original_device_class': <SensorDeviceClass.FREQUENCY: 'frequency'>,
     'original_icon': 'mdi:sine-wave',
     'original_name': 'Grid frequency',
     'platform': 'myenergi',
@@ -2442,6 +2445,7 @@
 # name: test_entities[sensor.test_site_grid_frequency-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'frequency',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Grid frequency',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:sine-wave',
       'integration': 'myenergi',
@@ -5439,8 +5443,11 @@
     'name': None,
     'object_id_base': 'Frequency',
     'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 2,
+      }),
     }),
-    'original_device_class': None,
+    'original_device_class': <SensorDeviceClass.FREQUENCY: 'frequency'>,
     'original_icon': 'mdi:sine-wave',
     'original_name': 'Frequency',
     'platform': 'myenergi',
@@ -5455,6 +5462,7 @@
 # name: test_libbi_entities[libbi1][sensor.test_libbi_1_frequency-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'frequency',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Frequency',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:sine-wave',
       'integration': 'myenergi',
@@ -5503,7 +5511,7 @@
     'supported_features': 0,
     'translation_key': None,
     'unique_id': '77889900ab-10000041-inverter_size',
-    'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
+    'unit_of_measurement': <UnitOfPower.KILO_WATT: 'kW'>,
   })
 # ---
 # name: test_libbi_entities[libbi1][sensor.test_libbi_1_inverter_size-state]
@@ -5512,7 +5520,7 @@
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Inverter size',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
-      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.KILO_WATT: 'kW'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.test_libbi_1_inverter_size',
@@ -6196,8 +6204,11 @@
     'name': None,
     'object_id_base': 'Grid frequency',
     'options': dict({
+      'sensor': dict({
+        'suggested_display_precision': 2,
+      }),
     }),
-    'original_device_class': None,
+    'original_device_class': <SensorDeviceClass.FREQUENCY: 'frequency'>,
     'original_icon': 'mdi:sine-wave',
     'original_name': 'Grid frequency',
     'platform': 'myenergi',
@@ -6212,6 +6223,7 @@
 # name: test_libbi_entities[libbi1][sensor.test_site_grid_frequency-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'frequency',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Grid frequency',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:sine-wave',
       'integration': 'myenergi',
