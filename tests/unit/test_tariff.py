@@ -507,3 +507,22 @@ def test_location_update_refuses_an_incomplete_location(location, message):
     """A location without the ids a save needs is refused before writing."""
     with pytest.raises(TariffApiError, match=message):
         location_update(location, {})
+
+
+def test_redact_masks_the_ids_of_the_install():
+    """Users paste logs into public issues; the hub serial is the login name."""
+    hub = {
+        "hubId": "h-1",
+        "serialNo": "10000000",
+        "hubName": "My hub",
+        "locationId": "l-1",
+        "invitationId": "i-1",
+        "countryCode": "NL",
+    }
+    out = redact({"hub": hub, "schedules": [{"hubId": "h-1"}]})
+
+    assert out["hub"] == {
+        **dict.fromkeys(hub, "**redacted**"),
+        "countryCode": "NL",
+    }
+    assert out["schedules"] == [{"hubId": "**redacted**"}]

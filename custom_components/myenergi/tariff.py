@@ -65,6 +65,12 @@ REDACT_KEYS = frozenset(
         "userName",
         "firstName",
         "lastName",
+        # Ids of the install; the hub serial is also the login name
+        "serialNo",
+        "hubId",
+        "hubName",
+        "locationId",
+        "invitationId",
     }
 )
 
