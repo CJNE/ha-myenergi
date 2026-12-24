@@ -211,7 +211,7 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
     @property
     def _usable_wh(self):
         """Return the usable battery capacity in Wh, or 0 when unknown."""
-        return self.device.battery_size * 1000 * LIBBI_USABLE_CAPACITY_FACTOR
+        return (self.device.battery_size or 0) * 1000 * LIBBI_USABLE_CAPACITY_FACTOR
 
     @property
     def native_value(self):

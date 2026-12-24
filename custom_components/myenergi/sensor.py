@@ -179,6 +179,20 @@ def _grid_power(key: str, name: str, value_fn=None, exists_fn=lambda _: True):
     )
 
 
+def _grid_export(client) -> int | None:
+    """Return the power going to the grid, or None without a reading."""
+    if client.power_grid is None:
+        return None
+    return abs(min(0, client.power_grid))
+
+
+def _grid_import(client) -> int | None:
+    """Return the power coming from the grid, or None without a reading."""
+    if client.power_grid is None:
+        return None
+    return max(0, client.power_grid)
+
+
 HUB_SENSORS = (
     MyenergiSensorDescription(
         key="firmware_version",
@@ -196,12 +210,12 @@ HUB_SENSORS = (
     _grid_power(
         "power_export",
         "Power export",
-        value_fn=lambda client: abs(min(0, client.power_grid)),
+        value_fn=_grid_export,
     ),
     _grid_power(
         "power_import",
         "Power import",
-        value_fn=lambda client: max(0, client.power_grid),
+        value_fn=_grid_import,
     ),
     MyenergiSensorDescription(
         key="voltage_grid",
@@ -229,12 +243,12 @@ HUB_SENSORS = (
     _grid_power(
         "power_charging",
         "Power charging",
-        exists_fn=lambda client: client.get_power_totals().get(CT_LOAD) is not None,
+        exists_fn=lambda client: CT_LOAD in client.get_power_totals(),
     ),
     _grid_power(
         "power_battery",
         "Power battery",
-        exists_fn=lambda client: client.get_power_totals().get(CT_BATTERY) is not None,
+        exists_fn=lambda client: CT_BATTERY in client.get_power_totals(),
     ),
     _grid_power("consumption_home", "Home consumption"),
 )

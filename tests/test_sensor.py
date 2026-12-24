@@ -104,6 +104,37 @@ async def test_grid_power_import_and_export(
     assert state("power_export") == exported
 
 
+async def test_missing_grid_power_is_unknown(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """Without a grid power reading, import and export are unknown, not 0."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.power_grid",
+        new_callable=PropertyMock,
+        return_value=None,
+    ):
+        await set_up(hass, mock_config_entry, load_diagnostics("eddi2_harvi2_zappi2"))
+
+        for key in ("power_grid", "power_import", "power_export"):
+            entity_id = get_entity_id(hass, "sensor", f"{HUB}-{key}")
+            assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+
+async def test_charging_power_exists_without_a_reading(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """A charger that sends no power at startup still gets its hub sensor."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.get_power_totals",
+        return_value={"Internal Load": None, "AC Battery": None},
+    ):
+        await set_up(hass, mock_config_entry, load_diagnostics("eddi2_harvi2_zappi2"))
+
+    ids = unique_ids(hass, mock_config_entry)
+    assert f"{HUB}-power_charging" in ids
+    assert f"{HUB}-power_battery" in ids
+
+
 @pytest.mark.parametrize(
     "unique_id",
     [
