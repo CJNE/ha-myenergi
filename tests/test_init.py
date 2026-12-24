@@ -7,8 +7,8 @@ duplicates nothing.
 
 If the first update fails, Home Assistant keeps the entry in "retrying",
 creates no entity, and tries again later. When the cloud works again the entry
-loads. The same holds when the app login or the location lookup fails before
-the first update (#812). A refused API key is different: retrying cannot help,
+loads. A failed app login or location lookup does not stop the devices: only the
+tariff waits for it (#812). A refused API key is different: retrying cannot help,
 so Home Assistant asks for a new key instead.
 
 Saving the options or changing a login reloads the integration. The entities
@@ -36,6 +36,7 @@ from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.myenergi import async_remove_config_entry_device
 from custom_components.myenergi import async_setup_entry
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
@@ -43,16 +44,21 @@ from custom_components.myenergi.const import CONF_PASSWORD
 from custom_components.myenergi.const import CONF_SCAN_INTERVAL
 from custom_components.myenergi.const import CONF_USERNAME
 from custom_components.myenergi.const import DOMAIN
+from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
 from . import MockConfigEntry
 from . import async_fire_time_changed
 from . import create_mock_myenergi_config_entry
+from . import get_entity_id
 from . import load_diagnostics
 from . import logged_problems
+from . import next_poll
 from . import poll_changed_site
 from . import serials_with_entities
 from . import set_up
+from . import set_up_with_app_login
 from . import states
+from . import tariff_state
 from . import without_devices
 from .account_api import AccountApi
 from .const import MOCK_APP_CONFIG
@@ -128,6 +134,65 @@ async def test_devices(
     assert devices
     for device in devices:
         assert device == snapshot(name=device.name)
+
+
+async def test_tariff_sensors_move_to_the_account_device(
+    hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
+) -> None:
+    """A tariff sensor from an older version moves and keeps its entity id."""
+    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
+    serial = MOCK_APP_CONFIG[CONF_USERNAME]
+    devices = dr.async_get(hass)
+    hub = devices.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, serial)}
+    )
+    old = er.async_get(hass).async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{entry.entry_id}-{serial}-energy_supplier",
+        config_entry=entry,
+        device_id=hub.id,
+        suggested_object_id="my_old_supplier",
+    )
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.my_old_supplier").state == "British Gas"
+    account = devices.async_get(er.async_get(hass).async_get(old.entity_id).device_id)
+    assert account.identifiers == {(DOMAIN, f"{entry.entry_id}-account")}
+    assert account.name.endswith(" account")
+    assert account.entry_type is dr.DeviceEntryType.SERVICE
+
+
+async def test_account_device_can_be_deleted_once_the_app_login_is_removed(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """Only the leftover account device can be deleted, not a device in use."""
+    entry = await set_up_with_app_login(hass)
+    devices = dr.async_get(hass)
+    found = {
+        identifier: device
+        for device in dr.async_entries_for_config_entry(devices, entry.entry_id)
+        for _, identifier in device.identifiers
+    }
+    account = found[f"{entry.entry_id}-account"]
+    hub = found[MOCK_APP_CONFIG[CONF_USERNAME]]
+
+    # Home Assistant asks this before it deletes a device. Its websocket command
+    # is not used here, as it leaves a thread behind on older Home Assistant.
+    assert not await async_remove_config_entry_device(hass, entry, account)
+
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_APP_EMAIL: "", CONF_APP_PASSWORD: ""}
+    )
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert not await async_remove_config_entry_device(hass, entry, hub)
+    assert await async_remove_config_entry_device(hass, entry, account)
 
 
 async def test_setup_entry_exception(
@@ -232,38 +297,42 @@ async def test_refused_api_key_at_setup_asks_for_a_new_one(
     ("app_login", "location_lookup"),
     [
         pytest.param(
-            {"side_effect": EndpointConnectionError(endpoint_url="cognito")},
-            {},
+            EndpointConnectionError(endpoint_url="cognito"),
+            None,
             id="app-login-no-internet",
         ),
-        pytest.param({}, {"side_effect": TimeoutException()}, id="location-timeout"),
+        pytest.param(None, TimeoutException(), id="location-timeout"),
     ],
 )
-async def test_app_login_fails_then_works(
+async def test_failed_app_login_does_not_block_the_hub(
     hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
     mock_myenergi: None,
     account_api: AccountApi,
-    app_login: dict,
-    location_lookup: dict,
+    app_login: Exception | None,
+    location_lookup: Exception | None,
 ) -> None:
-    """A failed app login or location lookup is retried, and a later try loads (#812)."""
-    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
-    with (
-        patch("pymyenergi.connection.Cognito", **app_login),
-        patch("pymyenergi.connection.Connection.discoverLocations", **location_lookup),
+    """Without the app login the devices work, and the tariff follows later (#812)."""
+    account_api.cognito.authenticate.side_effect = app_login
+    with patch(
+        "pymyenergi.connection.Connection.discoverLocations",
+        side_effect=location_lookup,
     ):
-        assert not await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
+        entry = await set_up_with_app_login(hass)
 
-    assert entry.state is ConfigEntryState.SETUP_RETRY
-    assert _entities(hass, entry) == []
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    assert hass.states.get(status).state != STATE_UNAVAILABLE
+    assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
 
-    # The internet is back. Reloading runs the same setup that a retry does.
-    assert await hass.config_entries.async_reload(entry.entry_id)
-    await hass.async_block_till_done()
+    # The internet is back: the next tariff poll signs in and finds the location.
+    assert hass.config_entries.flow.async_progress() == []
+    account_api.cognito.authenticate.side_effect = None
+    account_api.requests.clear()
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
     assert entry.state is ConfigEntryState.LOADED
-    assert _entities(hass, entry)
+    assert tariff_state(hass, "energy_supplier").state == "British Gas"
+    assert ("GET", "/api/Location") in account_api.requests
 
 
 async def _save_options(hass: HomeAssistant, entry: ConfigEntry, **user_input) -> None:
@@ -396,8 +465,33 @@ async def test_old_entry_gets_the_hub_serial_as_unique_id(
     await hass.async_block_till_done()
 
     assert entry.unique_id == expected
-    assert entry.minor_version == 2
+    assert entry.minor_version == 3
     assert entry.data == MOCK_CONFIG
+
+
+@pytest.mark.parametrize("stored_in", ["options", "data"])
+@pytest.mark.parametrize(
+    ("stored", "expected"), [(1, 10), (9, 10), (10, 10), (120, 120)]
+)
+async def test_short_update_interval_is_raised_to_the_minimum(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    stored_in: str,
+    stored: int,
+    expected: int,
+) -> None:
+    """A stored interval under 10 seconds becomes 10; longer ones are kept."""
+    settings = {"options": {}, "data": dict(MOCK_CONFIG)}
+    settings[stored_in][CONF_SCAN_INTERVAL] = stored
+    entry = MockConfigEntry(domain=DOMAIN, minor_version=2, **settings)
+    entry.add_to_hass(hass)
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.minor_version == 3
+    assert getattr(entry, stored_in)[CONF_SCAN_INTERVAL] == expected
+    assert entry.runtime_data.update_interval == timedelta(seconds=expected)
 
 
 @pytest.mark.parametrize(

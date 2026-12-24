@@ -1,48 +1,15 @@
 """Sensor platform for myenergi."""
 
-import voluptuous as vol
 from homeassistant.components.select import SelectEntity
-from homeassistant.helpers import entity_platform
 from pymyenergi.eddi import EDDI_MODES
 from pymyenergi.libbi import LIBBI_MODES
 from pymyenergi.zappi import CHARGE_MODES
 
 from .entity import MyenergiEntity
-from .entity import send_command
 
 LIBBI_MODE_NAMES = {"STOP": "Stopped", "BALANCE": "Normal", "DRAIN": "Export"}
 
 ZAPPI_PHASE_SETTING = ["1", "3", "auto"]
-
-ATTR_BOOST_AMOUNT = "amount"
-ATTR_BOOST_TIME = "time"
-ATTR_BOOST_TARGET = "target"
-ATTR_BOOST_WHEN = "when"
-ATTR_CHARGE_TARGET = "chargetarget"
-BOOST_SCHEMA = {
-    vol.Required(ATTR_BOOST_AMOUNT): vol.All(
-        vol.Coerce(float),
-        vol.Range(min=1, max=100),
-        vol.Range(min=1, max=100),
-    ),
-}
-EDDI_BOOST_SCHEMA = {
-    vol.Required(ATTR_BOOST_TARGET): str,
-    vol.Required(ATTR_BOOST_TIME): vol.Coerce(float),
-}
-SMART_BOOST_SCHEMA = {
-    vol.Required(ATTR_BOOST_AMOUNT): vol.All(
-        vol.Coerce(float),
-        vol.Range(min=1, max=100),
-    ),
-    vol.Required(ATTR_BOOST_WHEN): str,
-}
-LIBBI_CHARGE_TARGET_SCHEMA = {
-    vol.Required(ATTR_CHARGE_TARGET): vol.All(
-        vol.Coerce(float),
-        vol.Range(min=0, max=20400),
-    )
-}
 
 # Send one command at a time to the myenergi cloud.
 PARALLEL_UPDATES = 1
@@ -51,49 +18,17 @@ PARALLEL_UPDATES = 1
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup select platform."""
     coordinator = entry.runtime_data
-    platform = entity_platform.async_get_current_platform()
     devices = []
     # Don't cause a refresh when fetching devices
     all_devices = await coordinator.client.get_devices("all", False)
     for device in all_devices:
         # Zappi only selects
         if device.kind == "zappi":
-            platform.async_register_entity_service(
-                "myenergi_boost",
-                BOOST_SCHEMA,
-                "start_boost",
-            )
-            platform.async_register_entity_service(
-                "myenergi_smart_boost",
-                SMART_BOOST_SCHEMA,
-                "start_smart_boost",
-            )
-            platform.async_register_entity_service(
-                "myenergi_stop_boost",
-                {},
-                "stop_boost",
-            )
-            platform.async_register_entity_service(
-                "myenergi_unlock",
-                {},
-                "unlock",
-            )
             devices.append(ZappiChargeModeSelect(coordinator, device, entry))
             devices.append(ZappiPhaseSettingSelect(coordinator, device, entry))
         elif device.kind == "eddi":
-            platform.async_register_entity_service(
-                "myenergi_eddi_boost",
-                EDDI_BOOST_SCHEMA,
-                "start_eddi_boost",
-            )
             devices.append(EddiOperatingModeSelect(coordinator, device, entry))
-        # libbi services and selects
         elif device.kind == "libbi":
-            platform.async_register_entity_service(
-                "myenergi_libbi_charge_target",
-                LIBBI_CHARGE_TARGET_SCHEMA,
-                "libbi_set_charge_target",
-            )
             devices.append(LibbiOperatingModeSelect(coordinator, device, entry))
     async_add_devices(devices)
 
@@ -125,7 +60,7 @@ class EddiOperatingModeSelect(MyenergiEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
-        await send_command(self.device.set_operating_mode(option))
+        await self.send_command(self.device.set_operating_mode(option))
         self.async_schedule_update_ha_state()
 
     @property
@@ -151,7 +86,7 @@ class ZappiPhaseSettingSelect(MyenergiEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
-        await send_command(self.device.set_phase_setting(option))
+        await self.send_command(self.device.set_phase_setting(option))
         self.async_schedule_update_ha_state()
 
 
@@ -175,7 +110,7 @@ class ZappiChargeModeSelect(MyenergiEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
-        await send_command(self.device.set_charge_mode(option))
+        await self.send_command(self.device.set_charge_mode(option))
         self.async_schedule_update_ha_state()
 
 
@@ -204,7 +139,7 @@ class LibbiOperatingModeSelect(MyenergiEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
-        await send_command(self.device.set_operating_mode(option))
+        await self.send_command(self.device.set_operating_mode(option))
         self.async_schedule_update_ha_state()
 
     @property

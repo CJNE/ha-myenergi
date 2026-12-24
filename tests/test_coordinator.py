@@ -19,9 +19,13 @@ separate thread, so their states are not checked.
 
 import copy
 import logging
+from datetime import UTC
+from datetime import datetime
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
+from botocore.exceptions import ClientError
 from botocore.exceptions import EndpointConnectionError
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
@@ -33,6 +37,8 @@ from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 
+from custom_components.myenergi.const import CONF_APP_EMAIL
+from custom_components.myenergi.const import CONF_APP_PASSWORD
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
 from . import create_mock_myenergi_config_entry
@@ -176,39 +182,134 @@ async def test_app_token_refresh_fails_while_polling(
     mock_myenergi: None,
     account_api: AccountApi,
 ) -> None:
-    """When the app login token cannot be renewed, the poll fails and recovers.
-
-    With an app login, every poll first renews the token at Amazon Cognito.
-    If that fails (no internet), the device entities go unavailable, the cause
-    is logged once, and they come back when the token can be renewed again.
-    """
-    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
+    """A token that cannot be renewed stops the tariff, not the devices."""
+    await set_up_with_app_login(hass)
     status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
     before = hass.states.get(status).state
 
     account_api.cognito.check_token.side_effect = EndpointConnectionError(
         endpoint_url="cognito"
     )
-    await next_poll(hass, freezer)
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
-    assert hass.states.get(status).state == STATE_UNAVAILABLE
+    assert hass.states.get(status).state == before
+    assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
     problems = logged_problems(caplog)
     assert len(problems) == 1
     assert (
         problems[0]
         .getMessage()
-        .endswith(
-            'update failed: APP_LOGIN_ERROR: Could not connect to the endpoint URL: "cognito"'
-        )
+        .endswith('APP_LOGIN_ERROR: Could not connect to the endpoint URL: "cognito"')
     )
 
     account_api.cognito.check_token.side_effect = None
-    await next_poll(hass, freezer)
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
-    assert entry.state is ConfigEntryState.LOADED
+    assert tariff_state(hass, "energy_supplier").state == "British Gas"
+
+
+def _refuse_app_login(account_api: AccountApi) -> None:
+    """Make AWS Cognito refuse the app password, at sign in and at renewal."""
+    refused = ClientError({"Error": {"Code": "NotAuthorizedException"}}, "Auth")
+    account_api.cognito.authenticate.side_effect = refused
+    account_api.cognito.check_token.side_effect = refused
+
+
+async def test_refused_app_password_while_running_asks_for_a_new_one(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """Only the app login is asked for, the devices go on, and the tariff returns."""
+    entry = await set_up_with_app_login(hass)
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    before = hass.states.get(status).state
+
+    _refuse_app_login(account_api)
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
+
+    [flow] = hass.config_entries.flow.async_progress()
+    assert flow["step_id"] == "reauth_app"
     assert hass.states.get(status).state == before
+
+    new_login = {CONF_APP_EMAIL: "me@example.com", CONF_APP_PASSWORD: "new"}
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], new_login)
+
+    assert result["errors"] == {"base": "app_auth"}
+
+    account_api.cognito.authenticate.side_effect = None
+    account_api.cognito.check_token.side_effect = None
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], new_login)
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "reauth_successful"
+    assert entry.data[CONF_APP_PASSWORD] == "new"
+    assert tariff_state(hass, "energy_supplier").state == "British Gas"
+
+
+async def test_app_login_can_be_removed_when_it_is_refused(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """Clearing both fields keeps the devices and drops the app login."""
+    _refuse_app_login(account_api)
+    entry = await set_up_with_app_login(hass)
+
+    [flow] = hass.config_entries.flow.async_progress()
+    assert flow["step_id"] == "reauth_app"
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+    await hass.async_block_till_done()
+
+    assert result["reason"] == "reauth_successful"
+    assert entry.data[CONF_APP_EMAIL] == ""
+    assert entry.data[CONF_APP_PASSWORD] == ""
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    assert hass.states.get(status).state != STATE_UNAVAILABLE
+
+
+def _asked_logins(hass: HomeAssistant) -> list[str]:
+    """The login forms Home Assistant is showing to the user."""
+    return [flow["step_id"] for flow in hass.config_entries.flow.async_progress()]
+
+
+async def test_refused_api_key_is_asked_for_when_the_app_login_is_refused_too(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """The devices need the API key, so it is asked for before the app password."""
+    _refuse_app_login(account_api)
+    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
+
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh", side_effect=WrongCredentials()
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert _asked_logins(hass) == ["reauth_confirm"]
+
+
+async def test_api_key_refused_later_replaces_the_app_password_question(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """A pending app password form does not hide that the devices stopped."""
+    await set_up_with_app_login(hass)
+    _refuse_app_login(account_api)
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
+    assert _asked_logins(hass) == ["reauth_app"]
+
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh", side_effect=WrongCredentials()
+    ):
+        await next_poll(hass, freezer)
+
+    assert _asked_logins(hass) == ["reauth_confirm"]
 
 
 @pytest.mark.parametrize(
@@ -247,6 +348,19 @@ async def test_account_tariff_unavailable_at_setup(
 
     assert entry.state is ConfigEntryState.LOADED
     assert tariff_state(hass, "energy_supplier").state == "British Gas"
+
+
+async def test_account_error_reply_is_not_read_as_no_schedule(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """An error object from the account API makes the tariff unavailable."""
+    account_api.error_reply_for = "/GetDualTariffEnergyPrices"
+
+    await set_up_with_app_login(hass)
+
+    assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
 
 
 async def test_account_tariff_is_read_for_an_own_location(
@@ -383,7 +497,8 @@ async def test_unexpected_history_reply(
     with patch(
         "pymyenergi.zappi.Zappi.fetch_history_data", side_effect=KeyError("U10000021")
     ):
-        await next_poll(hass, freezer)
+        # History is read again five minutes after setup
+        await next_poll(hass, freezer, timedelta(minutes=5))
 
     assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
     problems = logged_problems(caplog)
@@ -415,3 +530,68 @@ async def test_device_missing_from_one_poll(
     await poll_changed_site(hass, freezer, full_site)
     assert serials_with_entities(hass, init_integration) == before
     assert logged_problems(caplog) == []
+
+
+async def _set_up_at(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, time: str
+) -> None:
+    """Set up the integration with the clock at this UTC time."""
+    await hass.config.async_set_time_zone("UTC")
+    freezer.move_to(f"{time}+00:00")
+    entry = create_mock_myenergi_config_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_history_is_read_every_five_minutes(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+) -> None:
+    """Polls in between use the history that was read before."""
+    with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
+        await _set_up_at(hass, freezer, "2026-12-23 12:00:00")
+        for _ in range(4):
+            await next_poll(hass, freezer)
+        assert history.await_count == 1
+
+        await next_poll(hass, freezer)
+
+    assert history.await_count == 2
+
+
+async def test_history_is_read_at_once_on_a_new_day(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+) -> None:
+    """The "today" counters start again with the first poll after midnight."""
+    with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
+        await _set_up_at(hass, freezer, "2026-12-23 23:59:30")
+        await next_poll(hass, freezer)
+
+    assert history.await_count == 2
+    assert history.await_args.args[0] == datetime(2026, 12, 24, tzinfo=UTC)
+
+
+async def test_history_is_read_on_every_poll_before_midnight(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+) -> None:
+    """The last five minutes of a day are not lost from its "today" counters."""
+    with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
+        await _set_up_at(hass, freezer, "2026-12-23 23:55:30")
+        for _ in range(3):
+            await next_poll(hass, freezer)
+
+    assert history.await_count == 4
+
+
+async def test_failed_history_read_is_retried_on_the_next_poll(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+) -> None:
+    """A failed read does not count as read."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh_history",
+        side_effect=[None, TimeoutException(), None],
+    ) as history:
+        await _set_up_at(hass, freezer, "2026-12-23 12:00:00")
+        await next_poll(hass, freezer, timedelta(minutes=5))
+        await next_poll(hass, freezer)
+
+    assert history.await_count == 3
