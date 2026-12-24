@@ -257,16 +257,17 @@ async def test_zappi_status(
         pytest.param("A", 3, "Paused", id="unplugged-charging"),
         pytest.param("A", 4, "Paused", id="unplugged-boosting"),
         pytest.param("A", 5, "Paused", id="unplugged-completed"),
-        pytest.param("B1", 0, "Paused", id="unknown-0"),
-        pytest.param("B1", 2, "Paused", id="unknown-2"),
-        pytest.param("B1", 21, "Paused", id="unknown-21"),
+        pytest.param("B1", 0, STATE_UNKNOWN, id="unknown-0"),
+        pytest.param("B1", 2, STATE_UNKNOWN, id="unknown-2"),
+        pytest.param("B1", 21, STATE_UNKNOWN, id="unknown-21"),
+        pytest.param("A", 21, STATE_UNKNOWN, id="unplugged-unknown-code"),
         pytest.param("X", 5, "Completed", id="unknown-plug-code"),
     ],
 )
-async def test_zappi_status_is_paused_when_unplugged_or_unknown(
+async def test_zappi_status_without_a_car_or_a_name(
     hass: HomeAssistant, set_device_field, pst: str, sta: int, expected: str
 ) -> None:
-    """Status reads "Paused" without a car and for a code without a text."""
+    """Status reads "Paused" without a car, unknown for a code without a name."""
     await set_device_field(ZAPPI, "pst", pst)
     await set_device_field(ZAPPI, "sta", sta)
 

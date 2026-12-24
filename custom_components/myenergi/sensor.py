@@ -183,13 +183,13 @@ ZAPPI_STATUS_OPTIONS = [text for text in ZAPPI_STATES if not text.startswith("Un
 
 
 def _zappi_status(zappi) -> str | None:
-    """The `sta` text, "Paused" without a car or for a code without a text."""
+    """The `sta` text, "Paused" without a car, None for a code without a name."""
     if zappi.data.get("sta") is None:
         return None
     text = zappi.status
-    if zappi.plug_status == "EV Disconnected" or text not in ZAPPI_STATUS_OPTIONS:
-        return "Paused"
-    return text
+    if text not in ZAPPI_STATUS_OPTIONS:
+        return None
+    return "Paused" if zappi.plug_status == "EV Disconnected" else text
 
 
 def _temperature(number: int) -> MyenergiSensorDescription:

@@ -43,7 +43,7 @@ It will create HA devices depending on what you have installed:
   - Green energy today sensor (kWh)
   - Power sensors for internal CT clamps (W)
   - Plug status sensor (EV Connected, Waiting for EV, Charging, EV Disconnected)
-  - Status sensor (Paused, Charging, Boosting, Completed). It reads Paused without a car, and for a status code that has no name
+  - Status sensor (Paused, Charging, Boosting, Completed). It reads Paused without a car, and unknown for a status code that has no name
   - Status code sensor (diagnostic): the status number (`sta`) as myenergi sends it
   - Manual boost, Smart boost and Timed boost binary sensors
   - Smart boost ready by sensor: the time a smart boost must be finished
