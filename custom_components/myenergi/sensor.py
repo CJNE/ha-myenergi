@@ -318,7 +318,7 @@ HUB_SENSORS = (
 COMMON_SENSORS = (
     MyenergiSensorDescription(
         key="device_data_timestamp",
-        name="Last update",
+        name="Last seen",
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_timestamp,
@@ -736,7 +736,7 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
 
     @property
     def available(self) -> bool:
-        """Keep "Last update" readable for a device that stopped reporting."""
+        """Keep "Last seen" readable for a device that stopped reporting."""
         if self.entity_description.key == "device_data_timestamp":
             return self.coordinator.last_update_success
         return super().available

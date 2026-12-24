@@ -540,7 +540,7 @@ async def test_device_gone_from_the_reply_is_unavailable_after_five_minutes(
 ) -> None:
     """A short gap is bridged; after five minutes old values are not shown.
 
-    "Last update" stays readable, to show when the device was last heard from.
+    "Last seen" stays readable, to show when the device was last heard from.
     """
     full_site = load_diagnostics("eddi2_harvi2_zappi2")
     without_eddi = without_devices(full_site, "eddi")
