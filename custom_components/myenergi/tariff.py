@@ -29,8 +29,8 @@ ALL_DAYS = [1, 2, 3, 4, 5, 6, 0]
 
 # Named rather than written inline as `except (KeyError, TypeError):` because
 # Ruff's formatter targets py314 and strips the now-optional parentheses
-# (PEP 758). That is a SyntaxError on the Python 3.13 this project still tests,
-# and on the 3.12 that the minimum supported Home Assistant 2024.12 runs on.
+# (PEP 758). That is a SyntaxError on the Python 3.13 that the minimum supported
+# Home Assistant runs on.
 MALFORMED_BAND_ERRORS = (KeyError, TypeError)
 BAD_INTERVAL_ERRORS = (KeyError, TypeError, ValueError)
 

@@ -15,6 +15,7 @@ from unittest.mock import PropertyMock
 from unittest.mock import patch
 
 import pytest
+from botocore.exceptions import ClientError
 from botocore.exceptions import EndpointConnectionError
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from homeassistant.config_entries import ConfigEntry
@@ -22,10 +23,11 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.setup import async_setup_component
 
-from custom_components.myenergi import SERVICE_SET_ENERGY_TARIFF
-from custom_components.myenergi import SERVICE_SET_TARIFF_PRICES
 from custom_components.myenergi.const import DOMAIN
+from custom_components.myenergi.services import SERVICE_SET_ENERGY_TARIFF
+from custom_components.myenergi.services import SERVICE_SET_TARIFF_PRICES
 
 from . import COMMAND_ERRORS
 from . import MOCK_APP_CONFIG
@@ -285,17 +287,32 @@ async def test_tariff_sensors_show_the_account_tariff(
     assert tariff_state(hass, "energy_tariff").state == "Standard Variable"
 
 
-async def test_tariff_actions_exist_while_an_entry_is_loaded(
-    hass: HomeAssistant, tariff_entry: ConfigEntry
-) -> None:
-    """Both actions are registered while the entry is loaded, and gone after."""
-    assert hass.services.has_service(DOMAIN, SERVICE_SET_TARIFF_PRICES)
-    assert hass.services.has_service(DOMAIN, SERVICE_SET_ENERGY_TARIFF)
+async def test_actions_are_registered_without_an_entry(hass: HomeAssistant) -> None:
+    """Automations can be checked even while no entry is loaded."""
+    assert await async_setup_component(hass, DOMAIN, {})
 
+    assert set(hass.services.async_services_for_domain(DOMAIN)) == {
+        "myenergi_boost",
+        "myenergi_smart_boost",
+        "myenergi_stop_boost",
+        "myenergi_unlock",
+        "myenergi_eddi_boost",
+        "myenergi_libbi_charge_target",
+        SERVICE_SET_TARIFF_PRICES,
+        SERVICE_SET_ENERGY_TARIFF,
+    }
+
+
+async def test_tariff_action_after_unload_says_why(
+    hass: HomeAssistant, tariff_entry: ConfigEntry, account_api: AccountApi
+) -> None:
+    """The action stays after unload and explains that there is no tariff."""
     await hass.config_entries.async_unload(tariff_entry.entry_id)
 
-    assert not hass.services.has_service(DOMAIN, SERVICE_SET_TARIFF_PRICES)
-    assert not hass.services.has_service(DOMAIN, SERVICE_SET_ENERGY_TARIFF)
+    with pytest.raises(ServiceValidationError, match="No myenergi account tariff"):
+        await set_prices(hass, EVERY_DAY)
+
+    assert account_api.writes == []
 
 
 async def test_tariff_actions_stay_while_another_entry_is_loaded(
@@ -429,38 +446,29 @@ async def test_location_is_ambiguous_with_several_and_no_match(
         await set_prices(hass, EVERY_DAY)
 
 
-async def test_a_rejected_write_is_retried_with_a_fresh_token(
+async def test_a_refused_write_is_a_clear_error_and_not_sent_again(
     hass: HomeAssistant, tariff_entry: ConfigEntry, account_api: AccountApi
 ) -> None:
-    """pymyenergi does not retry a 401 itself, so the action must."""
+    """pymyenergi renews the token and retries itself, so the action does not."""
     account_api.rejected_writes = 1
-
-    await set_prices(hass, EVERY_DAY)
-
-    assert len(account_api.writes) == 1
-
-
-async def test_credentials_rejected_twice_becomes_a_clear_error(
-    hass: HomeAssistant, tariff_entry: ConfigEntry, account_api: AccountApi
-) -> None:
-    """A write that is rejected again after a new token shows what to check."""
-    account_api.rejected_writes = 2
 
     with pytest.raises(HomeAssistantError, match="rejected the app credentials"):
         await set_prices(hass, EVERY_DAY)
 
+    assert [method for method, _ in account_api.requests].count("POST") == 1
     assert account_api.writes == []
 
 
-async def test_a_rejected_token_refresh_is_retried(
+async def test_an_expired_app_login_signs_in_again_during_an_action(
     hass: HomeAssistant, tariff_entry: ConfigEntry, account_api: AccountApi
 ) -> None:
-    """A wrong app password is rejected by the token refresh, not by the call.
-
-    The first refresh has to be inside the retry for that to produce the
-    intended error rather than escaping raw (review finding on PR #811).
-    """
-    account_api.reject_token_refresh(1)
+    """A refused token renewal does not stop the action (#811)."""
+    account_api.cognito.check_token.side_effect = [
+        ClientError({"Error": {"Code": "NotAuthorizedException"}}, "Auth"),
+        None,
+        None,
+        None,
+    ]
 
     await set_prices(hass, EVERY_DAY)
 
