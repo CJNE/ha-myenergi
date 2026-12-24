@@ -29,7 +29,7 @@ all goes in `unit/`.
 | `test_coordinator.py` | the coordinators in `coordinator.py` | During an outage or an unexpected reply entities go unavailable, it is logged once, and they recover; a device missing from one poll causes no errors; the account tariff waits for the account API and recovers |
 | `test_config_flow.py` | `config_flow.py` | Setup steps (hub login, app login), options, reauth, reconfigure (API key, app login), errors and retry. Re-login for a refused app password is in `test_coordinator.py` |
 | `test_entity.py` | `entity.py` | Friendly names and entity_ids, also from older versions |
-| `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), boost amounts, missing values, Last update |
+| `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), boost amounts, missing values, Last seen |
 | `test_energy_dashboard.py` | `sensor.py` | Sensors in Home Assistant's Energy dashboard: grid, solar, power sensors, devices and Libbi battery pass its validation, "today" counters over midnight, Import price cost and statistics (needs the recorder) |
 | `test_binary_sensor.py` | `binary_sensor.py` | Entity snapshot, Zappi manual boost |
 | `test_select.py` | `select.py` | Entity snapshot, values (value tables), commands, failed commands |

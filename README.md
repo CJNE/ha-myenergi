@@ -95,7 +95,7 @@ Common sensor entities may also include:
 - Serial number
 - Firmware version
 - Device priority; used for deciding which gets power first
-- Last update (diagnostic): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting.
+- Last seen (diagnostic): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting.
 
 This Home Assistant integration talks to the myenergi API using the [pymyenergi python library](https://github.com/cjne/pymyenergi).
 

@@ -14,7 +14,7 @@ The integration must still set up, create only the sensors that make sense,
 and log no warnings or errors. Known problems with missing values (#792 grid
 total) are fixed in their own threads, which add their tests with the fix.
 
-The "Last update" sensor (#805) shows the date (`dat`) and time (`tim`) the
+The "Last seen" sensor (#805) shows the date (`dat`) and time (`tim`) the
 cloud sends with each device's status. When a device stops reporting, the
 cloud keeps sending the last status, so the timestamp stops moving. Users
 alert on that.

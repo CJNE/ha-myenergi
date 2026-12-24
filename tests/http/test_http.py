@@ -3,7 +3,7 @@
 Only the HTTP replies are faked, so a pymyenergi release that breaks Home
 Assistant is caught here. Nothing goes to the network.
 
-Each test checks what a user sees: the config entry, the Zappi's "Last update"
+Each test checks what a user sees: the config entry, the Zappi's "Last seen"
 sensor (or its charge mode select), the error and the log. The replies are the
 files in the scenario folders (see README.md); most tests send the replies of
 read/ and swap one.
@@ -140,7 +140,7 @@ def _entity_id(hass: HomeAssistant, domain: str, entry: ConfigEntry, key: str) -
 
 
 def _last_update(hass: HomeAssistant, entry: ConfigEntry) -> str:
-    """Return the state of the Zappi's "Last update" sensor."""
+    """Return the state of the Zappi's "Last seen" sensor."""
     entity_id = _entity_id(hass, "sensor", entry, "device_data_timestamp")
     return hass.states.get(entity_id).state
 

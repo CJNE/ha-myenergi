@@ -3,7 +3,7 @@
 `test_http.py` runs the real pymyenergi against a fake myenergi cloud. Only the
 HTTP replies are faked, so a pymyenergi release that breaks Home Assistant is
 caught here. Each test checks what a user sees: the state of the config entry,
-one entity (the Zappi's "Last update"), the error and the log.
+one entity (the Zappi's "Last seen"), the error and the log.
 
 Every scenario has a folder. The folder `read/` holds the capture that the
 others start from; a scenario swaps one reply of it.

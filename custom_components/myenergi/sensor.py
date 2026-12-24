@@ -322,7 +322,7 @@ HUB_SENSORS = (
 COMMON_SENSORS = (
     MyenergiSensorDescription(
         key="device_data_timestamp",
-        name="Last update",
+        name="Last seen",
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_timestamp,
