@@ -871,6 +871,31 @@ async def test_import_price_drops_known_prices_when_the_tariff_changes(
     assert tariff_state(hass, "import_price").state == "unknown"
 
 
+@pytest.mark.parametrize(
+    ("sbh", "sbm", "state"),
+    [
+        (7, 0, "07:00"),
+        (23, 45, "23:45"),
+        (0, 0, "00:00"),
+        (-1, -1, STATE_UNKNOWN),
+        (REMOVED, 0, STATE_UNKNOWN),
+        (7, REMOVED, STATE_UNKNOWN),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_zappi_smart_boost_ready_by(
+    hass: HomeAssistant, set_device_field, sbh, sbm, state: str
+) -> None:
+    """The sensor shows when the smart boost must be finished, from `sbh`/`sbm`."""
+    await set_device_field(ZAPPI, "sbh", sbh)
+    await set_device_field(ZAPPI, "sbm", sbm)
+
+    entity_id = get_entity_id(
+        hass, "sensor", f"77889900ab-{ZAPPI}-smart_boost_ready_by"
+    )
+    assert hass.states.get(entity_id).state == state
+
+
 async def test_unused_ct1_to_ct3_get_no_sensor(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,

@@ -44,6 +44,8 @@ It will create HA devices depending on what you have installed:
   - Power sensors for internal CT clamps (W)
   - Plug status sensor (EV Connected, Waiting for EV, Charging, EV Disconnected)
   - Status sensor (Paused, Charging, Boosting, Completed)
+  - Manual boost, Smart boost and Timed boost binary sensors
+  - Smart boost ready by sensor: the time a smart boost must be finished
   - Minimum green level number input (%); how much power must be sourced from green sources (local generation) to do diversion charging
   - Service to start boost (provide boost amount in kWh as parameter)
   - Service to start smart boost (provide boost amount in kWh and desired finished time as parameters)
