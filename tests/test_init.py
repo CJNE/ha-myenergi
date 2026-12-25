@@ -136,6 +136,17 @@ async def test_devices(
         assert device == snapshot(name=device.name)
 
 
+async def test_no_deprecated_use_of_the_device_registry(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture, mock_myenergi: None
+) -> None:
+    """Home Assistant does not warn about code that a later version breaks."""
+    entry = create_mock_myenergi_config_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert "stop working in Home Assistant" not in caplog.text
+
+
 async def test_devices_are_linked_to_the_hub(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
