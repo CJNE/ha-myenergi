@@ -2,10 +2,14 @@
 
 import logging
 
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from custom_components.myenergi.diagnostics import async_get_config_entry_diagnostics
+
+from . import find_device
+from . import next_poll
 
 # A Zappi of the default site and the mock serial it gets
 ZAPPI = 10000021
@@ -95,3 +99,35 @@ async def test_log_line_without_power_has_no_brackets(
     await set_device_field(10000011, "newfield", 7)
 
     assert "harvi 90000003 changed: newfield None -> 7" in caplog.messages
+
+
+async def test_removed_device_keeps_its_history_and_stand_in(
+    hass: HomeAssistant, init_integration: ConfigEntry, set_device_field
+) -> None:
+    """The download still works when a device with history is no longer there."""
+    await set_device_field(ZAPPI, "newfield", 7)
+
+    # pymyenergi keeps missing devices today; do not depend on that
+    del init_integration.runtime_data.client.devices[ZAPPI]
+
+    [change] = await history(hass, init_integration)
+    assert change["device"] == ZAPPI_ALIAS
+
+
+async def test_new_device_does_not_renumber_the_others(
+    hass: HomeAssistant,
+    init_integration: ConfigEntry,
+    set_device_field,
+    site_data: dict,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A device that appears later gets the next number, so old lines stay true."""
+    await set_device_field(ZAPPI, "newfield", 7)
+
+    zappi = find_device(site_data, "zappi", ZAPPI)
+    site_data["devices"].append({"zappi": [{**zappi, "sno": 10000000 + 5}]})
+    await next_poll(hass, freezer)
+    diagnostics = await async_get_config_entry_diagnostics(hass, init_integration)
+
+    assert diagnostics["history"][0]["device"] == ZAPPI_ALIAS
+    assert max(device["sno"] for device in diagnostics["devices"]) == 90000007

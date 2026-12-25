@@ -10,7 +10,6 @@ from homeassistant.core import HomeAssistant
 
 from .const import CONF_APP_EMAIL
 from .const import CONF_APP_PASSWORD
-from .history import mock_serials
 
 
 def _last_error(coordinator) -> str | None:
@@ -57,12 +56,12 @@ async def async_get_config_entry_diagnostics(
 
     # Don't cause a refresh when fetching devices
     all_devices = await coordinator.client.get_devices("all", False)
-    aliases = mock_serials(all_devices)
+    aliases = coordinator.changes.aliases_for(all_devices)
     return {
         "status": status,
         "devices": [
             {**device.data, "sno": aliases[device.data["sno"]]}
             for device in all_devices
         ],
-        "history": coordinator.changes.as_list(aliases),
+        "history": coordinator.changes.as_list(),
     }
