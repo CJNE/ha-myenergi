@@ -18,6 +18,7 @@ from homeassistant.const import STATE_ON
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from pymyenergi.exceptions import TimeoutException
 from syrupy.assertion import SnapshotAssertion
@@ -82,6 +83,20 @@ async def test_failed_command(hass: HomeAssistant) -> None:
         )
 
     assert hass.states.get(entity_id).state == STATE_ON
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_switch_needs_app_login(hass: HomeAssistant) -> None:
+    """Without the app login, charge from grid cannot be set, and the user is told."""
+    entity_id = get_entity_id(hass, SWITCH_DOMAIN, CHARGE_FROM_GRID)
+
+    with pytest.raises(ServiceValidationError, match="myenergi app login"):
+        await hass.services.async_call(
+            SWITCH_DOMAIN,
+            SERVICE_TURN_ON,
+            {ATTR_ENTITY_ID: entity_id},
+            blocking=True,
+        )
 
 
 async def test_entities(

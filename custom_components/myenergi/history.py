@@ -46,15 +46,19 @@ class ChangeHistory:
         self._previous: dict = {}
 
     def record(self, devices) -> None:
-        """Compare each device with the previous poll and keep what changed."""
+        """Compare each device with the previous poll and keep what changed.
+
+        The first poll of a device only sets the values to compare with.
+        """
         aliases = mock_serials(devices)
         for device in devices:
             serial = device.data["sno"]
-            new = dict(device.data)
             old = self._previous.get(serial)
-            self._previous[serial] = new
+            # A copy, so a later change of the same dict is still seen
+            new = self._previous[serial] = dict(device.data)
             if old is None:
                 continue
+            # Field name -> [old, new]; None for a field that was not sent
             changed = {
                 key: [old.get(key), new.get(key)]
                 for key in {**old, **new}
@@ -66,21 +70,14 @@ class ChangeHistory:
             self._changes.append(
                 {
                     "time": dt_util.now().isoformat(timespec="seconds"),
+                    # The real serial: the mock one is chosen at download time
                     "serial": serial,
                     "kind": device.kind,
                     "changed": changed,
                     "power": power,
                 }
             )
-            _LOGGER.debug(
-                "%s %s changed: %s (%s)",
-                device.kind,
-                aliases[serial],
-                ", ".join(
-                    f"{key} {was} -> {now}" for key, (was, now) in changed.items()
-                ),
-                ", ".join(f"{key} {value}" for key, value in power.items()),
-            )
+            _log_change(f"{device.kind} {aliases[serial]}", changed, power)
 
     def as_list(self, aliases: dict) -> list[dict]:
         """Return the changes, oldest first, with mock serials."""
@@ -92,6 +89,13 @@ class ChangeHistory:
                 "power": change["power"],
             }
             for change in self._changes
-            # A device that is gone has no mock serial any more
-            if change["serial"] in aliases
         ]
+
+
+def _log_change(device: str, changed: dict, power: dict) -> None:
+    """Write one change to the debug log, such as "zappi 90000001 changed: ..."."""
+    line = ", ".join(f"{key} {old} -> {new}" for key, (old, new) in changed.items())
+    if power:
+        context = ", ".join(f"{key} {value}" for key, value in power.items())
+        line = f"{line} ({context})"
+    _LOGGER.debug("%s changed: %s", device, line)

@@ -84,3 +84,14 @@ async def test_history_keeps_the_newest_500(
     changes = await history(hass, init_integration)
     assert len(changes) == 500
     assert changes[-1]["changed"] == {"newfield": [500, 501]}
+
+
+async def test_log_line_without_power_has_no_brackets(
+    hass: HomeAssistant, init_integration: ConfigEntry, set_device_field, caplog
+) -> None:
+    """A Harvi has no power values to add, so the line ends after the change."""
+    caplog.set_level(logging.DEBUG, logger="custom_components.myenergi")
+
+    await set_device_field(10000011, "newfield", 7)
+
+    assert "harvi 90000003 changed: newfield None -> 7" in caplog.messages
