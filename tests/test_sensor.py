@@ -368,6 +368,20 @@ async def test_zappi_with_unused_ct4_to_ct6(
     assert logged_problems(caplog) == []
 
 
+async def test_eddi_probe_unplugged_while_running(
+    hass: HomeAssistant, set_device_field
+) -> None:
+    """A probe that is no longer there shows unknown, not -1 °C, until it is back."""
+    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000002-temp_1")
+    assert hass.states.get(entity_id).state == "48"
+
+    await set_device_field(10000002, "tp1", 127)
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+    await set_device_field(10000002, "tp1", 50)
+    assert hass.states.get(entity_id).state == "50"
+
+
 async def test_eddi_without_temperature_probes(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
