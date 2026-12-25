@@ -93,18 +93,22 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
     def house_power(self) -> int | None:
         """Home power, corrected for what the library's value leaves out.
 
-        It adds batteries on a "Storage" clamp and solar from a hybrid inverter.
-        A solar sensor from the options replaces all solar that myenergi measures.
+        It always adds "Storage" and "Generation & Battery" clamps. A solar sensor
+        from the options only replaces the solar of "Generation" clamps.
         Its value stays in Home Assistant: it is never sent to myenergi.
         """
         home_power = self.client.consumption_home
         if home_power is None:
             return None
         clamps = self.client.get_power_totals()
-        house_power = home_power + (clamps.get(CT_STORAGE) or 0)
+        house_power = (
+            home_power
+            + (clamps.get(CT_STORAGE) or 0)
+            + (clamps.get(CT_GENERATION_BATTERY) or 0)
+        )
         solar_sensor = self.config_entry.options.get(CONF_SOLAR_POWER_SENSOR)
         if solar_sensor is None:
-            return house_power + (clamps.get(CT_GENERATION_BATTERY) or 0)
+            return house_power
         solar_power = self._read_solar_power(solar_sensor)
         if solar_power is None:
             return None

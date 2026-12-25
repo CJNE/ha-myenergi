@@ -1209,15 +1209,15 @@ async def test_house_power_counts_clamps_that_home_power_misses(
 @pytest.mark.parametrize(
     ("now", "solar", "unit", "expected"),
     [
-        # The recorded site: 16757 W grid, 2698 W Eddi, and 313 W and 2040 W
-        # solar measured by myenergi, which the solar sensor replaces
-        pytest.param("20:00", "2500", "W", "16559", id="watt"),
-        pytest.param("20:00", "2.5", "kW", "16559", id="kilowatt"),
+        # The recorded site: 16757 W grid, 2698 W Eddi, 2040 W from a hybrid
+        # inverter, and 313 W solar, which the solar sensor replaces
+        pytest.param("20:00", "2500", "W", "18599", id="watt"),
+        pytest.param("20:00", "2.5", "kW", "18599", id="kilowatt"),
         pytest.param("20:00", "unavailable", "W", STATE_UNKNOWN, id="gone-by-day"),
         # Inverters often switch off at night, when there is no solar power
-        pytest.param("09:00", "unavailable", "W", "14059", id="gone-at-night"),
+        pytest.param("09:00", "unavailable", "W", "16099", id="gone-at-night"),
         # Sunrise is at 14:50; an inverter can take a while to start
-        pytest.param("15:35", "unavailable", "W", "14059", id="starting-up"),
+        pytest.param("15:35", "unavailable", "W", "16099", id="starting-up"),
         pytest.param("20:00", "2500", "VA", STATE_UNKNOWN, id="not-a-power-unit"),
         pytest.param("20:00", "nan", "W", STATE_UNKNOWN, id="not-a-number"),
         pytest.param("20:00", "inf", "W", STATE_UNKNOWN, id="infinite"),
@@ -1247,6 +1247,65 @@ async def test_house_power_uses_the_solar_sensor(
     assert _house_power(hass) == expected
 
 
+@pytest.mark.parametrize(
+    ("clamp", "power", "expected"),
+    [
+        # 16559 W without these clamps
+        pytest.param("Generation & Battery", 1687, "18246", id="hybrid-inverter"),
+        pytest.param("Generation & Battery", -500, "16059", id="hybrid-charging"),
+        pytest.param("Storage", 1000, "17559", id="storage"),
+        pytest.param("Storage", -1000, "15559", id="storage-charging"),
+    ],
+)
+async def test_solar_sensor_does_not_replace_battery_clamps(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    clamp: str,
+    power: int,
+    expected: str,
+) -> None:
+    """Hybrid inverter and storage clamps still count next to a solar sensor."""
+    freezer.move_to("2026-12-24 20:00:30+00:00")
+    _set_solar(hass, "2500")
+    with patch(
+        "pymyenergi.client.MyenergiClient.get_power_totals",
+        return_value={clamp: power},
+    ):
+        entry = create_mock_myenergi_config_entry(
+            hass, options={CONF_SOLAR_POWER_SENSOR: "sensor.solar"}
+        )
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert _house_power(hass) == expected
+
+
+async def test_house_energy_adds_up_corrected_power(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+) -> None:
+    """House energy is made from the corrected power, not from home power.
+
+    House goes from 18599 W to 21099 W in 5 minutes: 19849 W x 1/12 hour is
+    1.654 kWh. Home stays 14372 W, which is 1.198 kWh.
+    next_poll adds a second, hence the wider margin.
+    """
+    freezer.move_to("2026-12-24 20:00:30+00:00")
+    _set_solar(hass, "2500")
+    entry = create_mock_myenergi_config_entry(
+        hass, options={CONF_SOLAR_POWER_SENSOR: "sensor.solar"}
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    _set_solar(hass, "5000")
+    await next_poll(hass, freezer, timedelta(minutes=5))
+
+    house = hass.states.get(get_entity_id(hass, "sensor", f"{HUB}-energy_house"))
+    assert float(house.state) == pytest.approx(1.654, abs=0.01)
+    assert float(_home_energy(hass).state) == pytest.approx(1.198, abs=0.01)
+
+
 async def test_house_sensors_survive_a_bad_solar_value(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -1268,7 +1327,7 @@ async def test_house_sensors_survive_a_bad_solar_value(
 
     _set_solar(hass, "2500")
     await next_poll(hass, freezer)
-    assert _house_power(hass) == "16559"
+    assert _house_power(hass) == "18599"
     assert logged_problems(caplog) == []
 
 
@@ -1287,4 +1346,4 @@ async def test_house_power_is_unknown_when_the_solar_sensor_does_not_exist(
 
     _set_solar(hass, "2500")
     await next_poll(hass, freezer)
-    assert _house_power(hass) == "16559"
+    assert _house_power(hass) == "18599"

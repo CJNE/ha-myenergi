@@ -362,7 +362,8 @@ If myenergi has no CT clamp on your solar panels, it does not know what they mak
 **This is for energy tracking only.** The value stays in Home Assistant and is not sent to myenergi. Your Zappi, Eddi and Libbi cannot see it and will not change how they charge or heat. For that, myenergi needs its own CT clamp on the solar system.
 
 - The sensor replaces myenergi's own solar value, it is not added to it. For two solar systems, add them up with a Home Assistant helper first and choose that.
-- With a hybrid inverter, choose the sensor of its AC output, not of the panels. Otherwise the battery is left out.
+- Does a "Generation & Battery" clamp measure your hybrid inverter? It always counts, also next to a solar sensor. Choose a sensor for your other panels only, otherwise the same panels count twice.
+- For a hybrid inverter without that clamp, choose the sensor of its AC output, not of the panels. Otherwise the battery is left out.
 - When the sensor is unavailable, `House power - corrected` is unknown. At night, and in the hour after sunrise and before sunset, it counts as 0 W, because many inverters switch off when there is no sun.
 - `House energy - corrected` is an estimate, just like `Home energy today`.
 - Did you rename the solar sensor's entity ID? Then choose it again.
