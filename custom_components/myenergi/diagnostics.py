@@ -13,8 +13,18 @@ from .const import CONF_APP_PASSWORD
 from .history import mock_serials
 
 
+def _last_error(coordinator) -> str | None:
+    """Why the coordinator's last read failed, without serial numbers.
+
+    None when the last read worked, or without a coordinator.
+    """
+    if coordinator is None or coordinator.last_update_success:
+        return None
+    return _hide_serials(coordinator.last_exception)
+
+
 def _hide_serials(message) -> str | None:
-    """An error message as text, without the serial numbers it may hold."""
+    """An error message as text. Long numbers are hidden: they can be serials."""
     if message is None:
         return None
     return re.sub(r"\d{6,}", "***", str(message))
@@ -37,19 +47,12 @@ async def async_get_config_entry_diagnostics(
     if coordinator is None:
         return {"status": status, "devices": [], "history": []}
 
+    # None without the app login
     tariff = coordinator.tariff
     status["last_update_success"] = coordinator.last_update_success
-    status["last_error"] = (
-        None
-        if coordinator.last_update_success
-        else _hide_serials(coordinator.last_exception)
-    )
+    status["last_error"] = _last_error(coordinator)
     status["tariff_success"] = tariff.last_update_success if tariff else None
-    status["tariff_error"] = (
-        _hide_serials(tariff.last_exception)
-        if tariff and not tariff.last_update_success
-        else None
-    )
+    status["tariff_error"] = _last_error(tariff)
     status["hub_firmware"] = coordinator.client.firmware_version
 
     # Don't cause a refresh when fetching devices
