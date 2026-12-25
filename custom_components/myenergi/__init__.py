@@ -16,7 +16,6 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.httpx_client import get_async_client
-from homeassistant.util import dt as dt_util
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
 
@@ -31,7 +30,6 @@ from .coordinator import MIN_SCAN_INTERVAL
 from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
 from .coordinator import MyenergiTariffDataUpdateCoordinator
-from .entity import MISSING_DEVICE_GRACE
 from .entity import hub_device_info
 from .services import async_setup_services
 
@@ -149,11 +147,10 @@ async def async_remove_config_entry_device(
 
 def _is_in_use(client: MyenergiClient, device: DeviceEntry) -> bool:
     """Whether this is the hub, or belongs to a device the cloud still reports."""
-    gone_before = dt_util.utcnow() - MISSING_DEVICE_GRACE
     reported = {
         str(found.serial_number)
         for found in client.get_devices_sync()
-        if found.missing_since is None or found.missing_since > gone_before
+        if not found.is_gone
     }
     return any(
         identifier == client.serial_number

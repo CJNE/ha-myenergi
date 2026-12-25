@@ -3,7 +3,6 @@
 import datetime
 import logging
 from collections.abc import Awaitable
-from datetime import timedelta
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -16,7 +15,6 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from homeassistant.util import dt as dt_util
 from pymyenergi.eddi import BOOST_TARGETS
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
@@ -25,9 +23,6 @@ from pymyenergi.exceptions import UnsupportedCommand
 from .const import DOMAIN
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
-
-# A device may miss a reply; after this long its old values are not shown
-MISSING_DEVICE_GRACE = timedelta(minutes=5)
 
 
 def clear_last_error_signal(config_entry, device) -> str:
@@ -104,10 +99,7 @@ class MyenergiEntity(CoordinatorEntity):
     @property
     def available(self) -> bool:
         """Unavailable once the hub's replies have left the device out too long."""
-        since = self.device.missing_since
-        return super().available and (
-            since is None or dt_util.utcnow() - since < MISSING_DEVICE_GRACE
-        )
+        return super().available and not self.device.is_gone
 
     @property
     def entity_category(self):
