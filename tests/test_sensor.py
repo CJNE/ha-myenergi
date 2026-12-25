@@ -1156,9 +1156,7 @@ async def test_home_energy_keeps_its_total_after_a_reload_in_an_outage(
     """The total also comes back when the sensor was unavailable at the reload."""
     entry = await _start_home_energy(hass, freezer, "2026-12-24 20:00:30+00:00")
     await next_poll(hass, freezer, timedelta(minutes=5))
-    with patch(
-        "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
-    ):
+    with patch("pymyenergi.connection.Connection.get", side_effect=TimeoutException):
         await next_poll(hass, freezer)
     assert _home_energy(hass).state == STATE_UNAVAILABLE
 

@@ -136,7 +136,7 @@ async def test_config_flow_needs_both_app_fields(hass, mock_myenergi, field):
 )
 async def test_failed_hub_login_then_retry(hass, mock_myenergi, exception, error):
     """A failed hub login shows the reason, and submitting again works."""
-    with patch("pymyenergi.client.MyenergiClient.refresh", side_effect=exception):
+    with patch("pymyenergi.connection.Connection.get", side_effect=exception):
         result = await _submit_hub_login(hass)
 
     assert result["type"] == data_entry_flow.FlowResultType.FORM
@@ -485,7 +485,7 @@ async def test_new_key_flow_errors_keep_the_form_open(
     entry.add_to_hass(hass)
     result = await _start_key_flow(hass, entry, source)
 
-    with patch("pymyenergi.client.MyenergiClient.refresh", side_effect=exception):
+    with patch("pymyenergi.connection.Connection.get", side_effect=exception):
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], user_input={CONF_PASSWORD: "wrong_api_key"}
         )
@@ -516,6 +516,7 @@ async def test_new_key_flow_ignores_a_stale_app_login(
     # Checking the app login would fail, and no test may reach the Cognito service.
     with patch("custom_components.myenergi.config_flow.Connection") as connection:
         connection.return_value.discoverLocations = AsyncMock(side_effect=Exception)
+        connection.return_value.get = AsyncMock(side_effect=mock_myenergi.answer)
         connection.return_value.trpc_get = AsyncMock(return_value={})
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], user_input={CONF_PASSWORD: "new_api_key"}
