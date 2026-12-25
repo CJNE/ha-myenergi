@@ -302,6 +302,29 @@ Perform all of the following steps before submitting an issue:
 #### If all else fails
 
 7. Check the (closed) issues and [Community Forum](https://community.home-assistant.io/t/myenergi-zappi-eddi-harvi/908261)
+8. Still stuck? [Send us debug information](#send-us-debug-information).
+
+### Send us debug information
+
+This helps us fix problems and learn what the myenergi values mean.
+
+**Normally this is all we need: the diagnostics file**
+
+1. Note when the problem happened and what the myenergi app showed.
+2. Go to **Settings** > **Devices & services** > **myenergi**.
+3. Open the three-dot menu of the entry and choose **Download diagnostics**. Do this before restarting Home Assistant, as a restart clears the history of changed values.
+
+**If we ask for a debug log**
+
+1. On the same page, open the menu and choose **Enable debug logging**.
+2. Make the problem happen, then wait at least two minutes.
+3. Choose **Disable debug logging**. Your browser downloads a `.log` file.
+
+**Send it**
+
+Open an [issue](https://github.com/CJNE/ha-myenergi/issues/new/choose), or comment on yours. Drag the file into the text box and add the time and what you saw.
+
+**Check the file first**, as issues are public. The diagnostics file only holds myenergi data, with stand-in serial numbers. The log file holds messages from all of Home Assistant and can contain your serial numbers. Open it in a text editor, search for your serial numbers and remove anything private.
 
 ### Installing a beta version
 
