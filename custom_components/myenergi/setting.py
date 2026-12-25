@@ -23,7 +23,8 @@ from .entity import MyenergiEntity
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
-# If myenergi has not started on a command by now, it got lost
+# Stop waiting when myenergi has not started on a command by now. It is not sent
+# again: the setting may as well have been changed back in the app.
 START_LIMIT = timedelta(minutes=2)
 # myenergi reports a failure after 4 to 5 minutes. After this, stop waiting and do
 # not send it again: a command that is late can do harm, such as start a charge.
@@ -81,6 +82,11 @@ class MyenergiSettingEntity(MyenergiEntity):
     async def async_choose(self, value: Any) -> None:
         """Send a new value, and show it until the device reports it."""
         earlier = self._chosen
+        if earlier is not None and value == earlier.value:
+            # The same choice again: keep waiting as before, so that a repeating
+            # automation cannot hide forever that the command does not arrive
+            await self.send_command(self.set_command(value))
+            return
         if earlier is None:
             reported = self.reported_value
             old_values = {reported}
@@ -128,32 +134,34 @@ class MyenergiSettingEntity(MyenergiEntity):
         elif chosen.done_at is None:
             chosen.done_at = dt_util.utcnow()
 
-        if reported not in chosen.old_values and reported is not None:
-            # It arrived, or the setting was changed in the app or on the device
-            self._stop_waiting(reported)
-        elif chosen.done_at and (
-            reported == chosen.value or dt_util.utcnow() - chosen.done_at >= DONE_LIMIT
-        ):
-            # It arrived. An old value means that it was changed back since then.
-            self._stop_waiting(reported)
-        elif waited >= SEND_LIMIT:
-            self._give_up(chosen)
-        elif chosen.started and status == "Failed":
-            self._resend_or_give_up(chosen)
-        elif not chosen.started and waited >= START_LIMIT:
-            if reported == chosen.value:
-                self._stop_waiting(reported)
-            else:
-                self._resend_or_give_up(chosen)
+        is_new = reported is not None and reported not in chosen.old_values
+        is_chosen = reported == chosen.value
+        is_done = chosen.done_at is not None and (
+            is_chosen or dt_util.utcnow() - chosen.done_at >= DONE_LIMIT
+        )
+        has_failed = chosen.started and status == "Failed"
 
-    def _stop_waiting(self, reported: Any) -> None:
-        _LOGGER.debug("%s: the device reports %s", self.entity_id, reported)
+        if is_new or is_done:
+            # It arrived, or the setting was changed in the app or on the device
+            self._stop_waiting(chosen)
+        elif has_failed or waited >= (SEND_LIMIT if chosen.started else START_LIMIT):
+            if is_chosen:
+                self._stop_waiting(chosen)
+            elif has_failed and chosen.may_resend and waited < SEND_LIMIT:
+                self._resend(chosen)
+            else:
+                self._give_up(chosen)
+
+    def _stop_waiting(self, chosen: ChosenValue) -> None:
+        _LOGGER.debug(
+            "%s was set to %s, the device reports %s",
+            self.entity_id,
+            chosen.value,
+            chosen.reported,
+        )
         self._chosen = None
 
-    def _resend_or_give_up(self, chosen: ChosenValue) -> None:
-        if not chosen.may_resend:
-            self._give_up(chosen)
-            return
+    def _resend(self, chosen: ChosenValue) -> None:
         chosen.may_resend = False
         chosen.resend = self.config_entry.async_create_background_task(
             self.hass, self._async_resend(chosen), f"resend {self.entity_id}"

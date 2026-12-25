@@ -270,7 +270,9 @@ This is about `Charging mode`, `Phase switching`, `Minimum green level` and `Dev
 
 myenergi passes a new value on to the device, which takes seconds and sometimes minutes. Until the device reports it, Home Assistant shows the value you chose. The attribute `reported_value` is there during that time and holds what the device still reports.
 
-If myenergi says the command failed, or has not started on it after 2 minutes, the integration sends it once more. If that fails too, the entity shows the real value again and there is one warning in the Home Assistant log. After 6 minutes a command is not sent again. Boosts are never sent again.
+If myenergi says within 6 minutes that the command failed, the integration sends it once more. If that fails too, or myenergi does not start on the command within 2 minutes, the entity shows the real value again and there is one warning in the Home Assistant log. Boosts are never sent again.
+
+A boost needs the Zappi itself to be in Eco or Eco+. An automation that changes the mode and then starts a boost should wait until `reported_value` is gone.
 
 ### CT clamp numbers
 

@@ -89,7 +89,7 @@ class ZappiPhaseSettingSelect(MyenergiSettingSelect):
     @property
     def reported_value(self):
         """Return the option the device reports."""
-        return self.device.num_phases
+        return self.device.num_phases or None
 
     def set_command(self, value):
         """Return the command that selects an option."""

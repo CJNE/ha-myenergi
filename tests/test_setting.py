@@ -1,5 +1,6 @@
 """Test that a chosen setting is shown until the device reports it."""
 
+import asyncio
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -10,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from pymyenergi.exceptions import TimeoutException
 
+from . import async_fire_time_changed
 from . import find_device
 from . import get_entity_id
 from . import logged_problems
@@ -144,14 +146,56 @@ async def test_gives_up_after_the_second_failure(
     ]
 
 
-async def test_lost_command_is_sent_once_more(zappi: Zappi) -> None:
-    """A command that myenergi has not started on after two minutes got lost."""
+async def test_command_that_never_starts_is_not_sent_again(
+    zappi: Zappi, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Without a failure, the mode may have been changed back in the app."""
     await zappi.choose("Fast")
-    await zappi.reports(ECO_PLUS, DONE)
+    assert await zappi.reports(ECO_PLUS, DONE) == "Fast"
+
+    assert await zappi.reports(ECO_PLUS, DONE) == "Eco+"
+    assert zappi.commands == [f"Z{ZAPPI}-1"]
+    assert len(logged_problems(caplog)) == 1
+
+
+async def test_reply_without_a_command_status_ends_the_wait(zappi: Zappi) -> None:
+    """Without `cmt` the wait still ends, and nothing is sent again."""
+    await zappi.choose("Fast")
+    find_device(zappi.hub.site, "zappi", ZAPPI).pop("cmt")
+    for _ in range(2):
+        await next_poll(zappi.hass, zappi.freezer)
+
+    assert zappi.shown == "Eco+"
     assert zappi.commands == [f"Z{ZAPPI}-1"]
 
-    assert await zappi.reports(ECO_PLUS, DONE) == "Fast"
+
+async def test_same_choice_twice_still_arrives(zappi: Zappi) -> None:
+    """After a double tap, a change back in the app is accepted as usual."""
+    await zappi.choose("Fast")
+    await zappi.choose("Fast")
+    await zappi.reports(FAST, DONE, after=5)
+    assert zappi.reported is None
+
+    assert await zappi.reports(ECO_PLUS, DONE) == "Eco+"
+    await zappi.reports(ECO_PLUS, DONE, after=180)
     assert zappi.commands == [f"Z{ZAPPI}-1"] * 2
+
+
+async def test_repeating_automation_does_not_hide_a_failure(
+    zappi: Zappi, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Choosing the same mode each minute does not start the wait again."""
+    for _ in range(4):
+        await zappi.choose("Fast")
+        await zappi.reports(ECO_PLUS, SENDING)
+    # The first try fails, then the second
+    await zappi.reports(ECO_PLUS, FAILED)
+    await zappi.choose("Fast")
+    await zappi.reports(ECO_PLUS, SENDING)
+    await zappi.choose("Fast")
+
+    assert await zappi.reports(ECO_PLUS, FAILED) == "Eco+"
+    assert len(logged_problems(caplog)) == 1
 
 
 async def test_old_value_set_again_in_the_app(
@@ -246,6 +290,45 @@ async def test_back_to_the_first_value(zappi: Zappi) -> None:
     assert await zappi.reports(FAST, SENDING, after=5) == "Eco+"
     assert await zappi.reports(ECO_PLUS, DONE, after=5) == "Eco+"
     assert zappi.reported is None
+
+
+@pytest.mark.parametrize("cmt", [FAILED, SENDING])
+async def test_back_to_the_first_value_that_does_not_arrive(
+    zappi: Zappi, caplog: pytest.LogCaptureFixture, cmt: int
+) -> None:
+    """The device has the chosen mode already, so there is nothing to send or warn."""
+    await zappi.choose("Fast")
+    await zappi.choose("Eco+")
+    await zappi.reports(ECO_PLUS, SENDING, after=5)
+    for _ in range(6):
+        await zappi.reports(ECO_PLUS, cmt)
+
+    assert (zappi.shown, zappi.reported) == ("Eco+", None)
+    assert zappi.commands == [f"Z{ZAPPI}-1", f"Z{ZAPPI}-3"]
+    assert logged_problems(caplog) == []
+
+
+async def test_new_choice_stops_the_second_try(zappi: Zappi) -> None:
+    """A second try that is still being sent makes way for a newer choice."""
+    await zappi.choose("Fast")
+    await zappi.reports(ECO_PLUS, SENDING)
+    is_sending = asyncio.Event()
+
+    async def hang(*args) -> None:
+        is_sending.set()
+        await asyncio.Event().wait()
+
+    with patch("pymyenergi.zappi.Zappi.set_charge_mode", side_effect=hang):
+        find_device(zappi.hub.site, "zappi", ZAPPI)["cmt"] = FAILED
+        zappi.freezer.tick(60)
+        async_fire_time_changed(zappi.hass)
+        await is_sending.wait()
+    await zappi.choose("Stopped")
+    # Waits forever when the second try is not stopped
+    await zappi.hass.async_block_till_done(wait_background_tasks=True)
+
+    assert zappi.shown == "Stopped"
+    assert zappi.commands == [f"Z{ZAPPI}-1", f"Z{ZAPPI}-4"]
 
 
 async def test_choosing_the_current_value_waits_for_nothing(zappi: Zappi) -> None:
@@ -394,6 +477,28 @@ async def test_every_setting_waits_for_the_device(
     state = hass.states.get(entity_id)
     assert state.state == chosen
     assert "reported_value" not in state.attributes
+
+
+async def test_reply_without_the_phase_setting(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    init_integration: ConfigEntry,
+) -> None:
+    """A field that is left out once says nothing about the chosen value."""
+    entity_id = get_entity_id(
+        hass, "select", f"77889900ab-{ZAPPI}-phase_setting_select"
+    )
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": entity_id, "option": "auto"},
+        blocking=True,
+    )
+    find_device(mock_myenergi.site, "zappi", ZAPPI).pop("phaseSetting")
+    await next_poll(hass, freezer, timedelta(seconds=5))
+
+    assert hass.states.get(entity_id).state == "auto"
 
 
 def _raise_timeout(url: str) -> None:
