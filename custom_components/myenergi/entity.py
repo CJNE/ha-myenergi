@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 from pymyenergi.eddi import BOOST_TARGETS
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
+from pymyenergi.exceptions import UnsupportedCommand
 
 from .const import DOMAIN
 
@@ -129,6 +130,8 @@ class MyenergiEntity(CoordinatorEntity):
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="command_timeout"
             ) from err
+        except UnsupportedCommand as err:
+            raise cannot_run("not_supported") from err
         except MyenergiException as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,

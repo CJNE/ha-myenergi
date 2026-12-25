@@ -3,7 +3,6 @@
 from homeassistant.components.select import SelectEntity
 from pymyenergi.eddi import EDDI_MODES
 from pymyenergi.libbi import LIBBI_MODES
-from pymyenergi.zappi import CHARGE_MODES
 
 from .entity import MyenergiEntity
 
@@ -93,7 +92,7 @@ class ZappiChargeModeSelect(MyenergiEntity, SelectEntity):
             f"{self.config_entry.entry_id}-{self.device.serial_number}-charge_mode"
         )
         self._attr_name = "Charging mode"
-        self._attr_options = CHARGE_MODES[1:]
+        self._attr_options = device.charge_modes
 
     @property
     def current_option(self):

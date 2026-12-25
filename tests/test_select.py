@@ -10,7 +10,10 @@ Command rows run once per device of that kind, so a command that reaches the
 wrong device fails. To cover a new select option, add a row.
 """
 
+from unittest.mock import patch
+
 import pytest
+from homeassistant.components.select import ATTR_OPTIONS
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID
@@ -19,6 +22,7 @@ from homeassistant.const import SERVICE_SELECT_OPTION
 from homeassistant.const import STATE_UNKNOWN
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from syrupy.assertion import SnapshotAssertion
 
@@ -263,3 +267,39 @@ async def test_unrecognised_libbi_mode_shows_as_unknown(
 
     entity_id = get_entity_id(hass, "select", f"{ENTRY}-10000041-operating_mode")
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+
+@pytest.mark.usefixtures("zappi_3", "init_integration")
+async def test_zappi_3_offers_only_fast_and_eco_plus(hass: HomeAssistant) -> None:
+    """A Zappi 3 has no Eco or Stopped mode, so the select does not offer them."""
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-{ZAPPI}-charge_mode")
+
+    state = hass.states.get(entity_id)
+
+    assert state.attributes[ATTR_OPTIONS] == ["Fast", "Eco+"]
+    assert state.state == "Eco+"
+
+
+@pytest.mark.usefixtures("zappi_3", "init_integration")
+@pytest.mark.parametrize(
+    ("key", "option"), [("charge_mode", "Fast"), ("phase_setting_select", "1")]
+)
+async def test_zappi_3_select_says_it_cannot_be_controlled(
+    hass: HomeAssistant, key: str, option: str
+) -> None:
+    """A change the Zappi 3 would ignore is an error, not a silent success."""
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-{ZAPPI}-{key}")
+
+    with (
+        patch("pymyenergi.connection.Connection.get") as sent,
+        pytest.raises(ServiceValidationError) as raised,
+    ):
+        await hass.services.async_call(
+            SELECT_DOMAIN,
+            SERVICE_SELECT_OPTION,
+            {ATTR_ENTITY_ID: entity_id, ATTR_OPTION: option},
+            blocking=True,
+        )
+
+    assert str(raised.value) == "This device does not support this action"
+    sent.assert_not_called()
