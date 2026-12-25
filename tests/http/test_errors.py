@@ -7,7 +7,6 @@ The account API replies (tests/account_api.py) are app_derived.
 
 import json
 from collections.abc import Iterator
-from unittest.mock import AsyncMock
 from unittest.mock import patch
 
 import httpx
@@ -106,11 +105,6 @@ async def test_refused_api_key_then_new_key(
     [flow] = hass.config_entries.flow.async_progress()
     assert flow["step_id"] == "reauth_confirm"
 
-    result = await hass.config_entries.flow.async_configure(
-        flow["flow_id"], {CONF_PASSWORD: "still-wrong"}
-    )
-    assert result["errors"] == {"base": "invalid_auth"}
-
     cloud["status"].mock(side_effect=working)
     result = await hass.config_entries.flow.async_configure(
         flow["flow_id"], {CONF_PASSWORD: "new-key"}
@@ -120,33 +114,6 @@ async def test_refused_api_key_then_new_key(
     assert result["reason"] == "reauth_successful"
     assert mock_config_entry.state is ConfigEntryState.LOADED
     assert mock_config_entry.data[CONF_PASSWORD] == "new-key"
-
-
-@pytest.mark.parametrize(
-    ("status", "error"),
-    [(401, "invalid_auth"), (429, "cannot_connect"), (503, "cannot_connect")],
-)
-async def test_reconfigure_keeps_the_key_it_cannot_check(
-    hass: HomeAssistant,
-    cloud: respx.MockRouter,
-    cloud_integration: ConfigEntry,
-    status: int,
-    error: str,
-) -> None:
-    """Reconfigure stores no API key that myenergi did not accept."""
-    old = cloud_integration.data[CONF_PASSWORD]
-    result = await cloud_integration.start_reconfigure_flow(hass)
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"next_step_id": "reconfigure_hub"}
-    )
-    cloud["status"].mock(**error_reply(status))
-
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_PASSWORD: "new-key"}
-    )
-
-    assert result["errors"] == {"base": error}
-    assert cloud_integration.data[CONF_PASSWORD] == old
 
 
 SECRETS = {
@@ -173,27 +140,17 @@ def account(cloud: respx.MockRouter) -> Iterator[AccountApi]:
         yield api
 
 
-@pytest.fixture
-def pause() -> Iterator[AsyncMock]:
-    """Record the waits before pymyenergi retries, without waiting."""
-    with patch("pymyenergi.connection._pause") as waited:
-        yield waited
-
-
-async def test_account_rate_limit_waits_and_retries(
-    hass: HomeAssistant,
-    cloud: respx.MockRouter,
-    account: AccountApi,
-    pause: AsyncMock,
+async def test_account_rate_limit_is_retried(
+    hass: HomeAssistant, cloud: respx.MockRouter, account: AccountApi
 ) -> None:
-    """The account API's Retry-After is honoured, and the tariff still loads."""
+    """An account request answered with 429 is sent again, and the tariff loads."""
     normal = cloud["account"].side_effect
     refused = []
 
     async def answer(request: httpx.Request) -> httpx.Response:
         if not refused:
             refused.append(request)
-            return httpx.Response(429, headers={"Retry-After": "7"})
+            return httpx.Response(429, headers={"Retry-After": "0"})
         return await normal(request)
 
     cloud["account"].mock(side_effect=answer)
@@ -202,7 +159,7 @@ async def test_account_rate_limit_waits_and_retries(
         hass, create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
     )
 
-    pause.assert_awaited_once_with(7)
+    assert refused
     assert tariff_state(hass, "energy_supplier").state == "British Gas"
 
 

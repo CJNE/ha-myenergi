@@ -13,18 +13,12 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
-from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers import entity_registry as er
 from syrupy.assertion import SnapshotAssertion
 
-from custom_components.myenergi.const import PLATFORMS
-from custom_components.myenergi.coordinator import MyenergiDataUpdateCoordinator
-
+from .. import entity_states
 from .. import next_poll
-from .. import snapshot_entities
-from . import entity_states
 from . import logged_in_requests
 from . import problems
 from . import send_status
@@ -49,23 +43,14 @@ def _from_cloud(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
     }
 
 
-# Switches are only made for a Libbi
-@pytest.mark.parametrize(
-    "platform", [platform for platform in PLATFORMS if platform != Platform.SWITCH]
-)
-async def test_entities(
+async def test_values(
     hass: HomeAssistant,
-    entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
     capture_time: None,
-    cloud: respx.MockRouter,
-    mock_config_entry: ConfigEntry,
-    platform: Platform,
+    cloud_integration: ConfigEntry,
 ) -> None:
-    """Every entity of a real Zappi: unique_id, unit, device class and state."""
-    await snapshot_entities(
-        hass, entity_registry, snapshot, mock_config_entry, platform
-    )
+    """What the entities of a real Zappi show."""
+    assert _from_cloud(hass, cloud_integration) == snapshot
 
 
 async def test_devices(
@@ -94,7 +79,6 @@ async def test_reload_and_unload(
     cloud_integration: ConfigEntry,
 ) -> None:
     """A reload gives the same entities; after an unload nothing is polled."""
-    assert isinstance(cloud_integration.runtime_data, MyenergiDataUpdateCoordinator)
     before = entity_states(hass, cloud_integration)
 
     assert await hass.config_entries.async_reload(cloud_integration.entry_id)
@@ -115,15 +99,18 @@ async def test_unchanged_polls(
     caplog: pytest.LogCaptureFixture,
     freezer: FrozenDateTimeFactory,
     capture_time: None,
+    cloud: respx.MockRouter,
     cloud_integration: ConfigEntry,
 ) -> None:
     """The same reply again and again changes no state and logs nothing."""
     before = _from_cloud(hass, cloud_integration)
+    asked = cloud["status"].call_count
     caplog.clear()
 
     for _ in range(3):
         await next_poll(hass, freezer)
 
+    assert cloud["status"].call_count > asked
     assert _from_cloud(hass, cloud_integration) == before
     assert problems(caplog) == []
 

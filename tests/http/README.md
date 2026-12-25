@@ -32,14 +32,14 @@ The source says how far to trust the data:
 | --- | --- |
 | `zappi_live_sanitized` | Captured from a real Zappi, serials replaced |
 | `app_derived` | Worked out from the myenergi app, not captured |
-| `partial_payload` | A captured reply with fields left out or set to null |
-| `malformed_or_missing` | A captured reply with values or shapes myenergi never sent |
 
 | File | Source | What it proves |
 | --- | --- | --- |
-| `test_zappi.py` | `zappi_live_sanitized`; the charging reply is `app_derived` | A lone Zappi: snapshot of its devices and entities, reload, unload, unchanged and changed polls |
-| `test_payloads.py` | `partial_payload`, `malformed_or_missing` | Missing, null, wrong, new and old values, and a setup with almost nothing |
+| `test_zappi.py` | `zappi_live_sanitized`; the charging reply is `app_derived` | A lone Zappi: snapshot of its devices and values, reload, unload, unchanged and changed polls |
 | `test_errors.py` | status codes set by the test, account replies `app_derived` | Rate limits, a refused API key, private data kept out of diagnostics |
+
+Partial and odd replies are tested per device in `../test_devices.py`, on the
+fake hub.
 
 The `read/` replies are `zappi_live_sanitized`. The replies in `rejected_write/`
 and `write/` say in their own README how they were captured.
