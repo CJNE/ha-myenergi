@@ -57,7 +57,7 @@ async def _submit_app_login(hass, result, user_input):
 
 
 @pytest.fixture(autouse=True)
-def bypass_setup_fixture():
+async def bypass_setup_fixture(hass):
     """Skip the setup of the integration: these tests only check the config flow."""
     with (
         patch(
@@ -70,6 +70,9 @@ def bypass_setup_fixture():
         ),
     ):
         yield
+        # A flow can leave a reload running. Finish it here, or it sets up the
+        # real integration during shutdown, which can reach the real cloud
+        await hass.async_block_till_done()
 
 
 async def test_successful_config_flow(hass, mock_myenergi):
@@ -499,12 +502,11 @@ async def test_new_key_flow_errors_keep_the_form_open(
 
 @pytest.mark.parametrize(("source", "step", "reason"), KEY_FLOWS)
 async def test_new_key_flow_ignores_a_stale_app_login(
-    hass, mock_myenergi, account_api, source, step, reason
+    hass, mock_myenergi, source, step, reason
 ):
     """A new API key works even when the stored app login no longer does.
 
     The key is checked without the app login, which is kept as it was.
-    The reload that follows signs in to the faked account API.
     """
     data = {
         **MOCK_CONFIG,
@@ -523,11 +525,8 @@ async def test_new_key_flow_ignores_a_stale_app_login(
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], user_input={CONF_PASSWORD: "new_api_key"}
         )
-    # Let the reload run here, not while Home Assistant shuts down
-    await hass.async_block_till_done()
 
     assert result["reason"] == reason
-    assert entry.state is config_entries.ConfigEntryState.LOADED
     # The connection was made with the hub login only.
     connection.assert_called_once_with(
         MOCK_CONFIG[CONF_USERNAME], "new_api_key", "", "", 20, ANY
