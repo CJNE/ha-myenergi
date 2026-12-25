@@ -243,7 +243,12 @@ def _libbi_overall_status(libbi) -> str | None:
 
 
 def _temperature(number: int) -> MyenergiSensorDescription:
-    """An Eddi temperature probe; the cloud sends -1 when there is none."""
+    """An Eddi temperature probe; pymyenergi gives -1 when there is none."""
+
+    def value(device) -> int | None:
+        temperature = getattr(device, f"temp_{number}")
+        return None if temperature == -1 else temperature
+
     return MyenergiSensorDescription(
         key=f"temp_{number}",
         name_fn=lambda device: f"{getattr(device, f'temp_name_{number}')} temperature",
@@ -253,7 +258,8 @@ def _temperature(number: int) -> MyenergiSensorDescription:
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:thermometer",
-        exists_fn=lambda device: getattr(device, f"temp_{number}") != -1,
+        value_fn=value,
+        exists_fn=lambda device: value(device) is not None,
     )
 
 
