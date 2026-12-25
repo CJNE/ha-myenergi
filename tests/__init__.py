@@ -185,6 +185,18 @@ def states_from_cloud(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]
     return found
 
 
+def entity_states(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
+    """Return the state of every entity of the entry, by unique_id without its id."""
+    return {
+        entity.unique_id.removeprefix(f"{entry.entry_id}-"): hass.states.get(
+            entity.entity_id
+        ).state
+        for entity in er.async_entries_for_config_entry(
+            er.async_get(hass), entry.entry_id
+        )
+    }
+
+
 def logged_problems(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     """Return errors from anywhere, and warnings from the integration or pymyenergi.
 

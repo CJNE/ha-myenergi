@@ -1,8 +1,8 @@
 # HTTP tests
 
-`test_http.py` runs the real pymyenergi against a fake myenergi cloud. Only the
+The tests here run the real pymyenergi against a fake myenergi cloud. Only the
 HTTP replies are faked, so a pymyenergi release that breaks Home Assistant is
-caught here. Each test checks what a user sees: the state of the config entry,
+caught here. Each test in `test_http.py` checks what a user sees: the state of the config entry,
 one entity (the Zappi's "Last seen"), the error and the log.
 
 Every scenario has a folder. The folder `read/` holds the capture that the
@@ -22,6 +22,30 @@ The errors (404, 503, timeouts) have no file: the tests set them.
 
 Serials are anonymous: hub `10000001`, Zappi `10000002`. Never commit the API
 key, a real serial or an address.
+
+## Test files without a scenario folder
+
+These change the replies of `read/` in the test itself, so they need no folder.
+The source says how far to trust the data:
+
+| Source | Meaning |
+| --- | --- |
+| `zappi_live_sanitized` | Captured from a real Zappi, serials replaced |
+| `app_derived` | Worked out from the myenergi app, not captured |
+
+| File | Source | What it proves |
+| --- | --- | --- |
+| `test_zappi.py` | `zappi_live_sanitized`; the charging reply is `app_derived` | A lone Zappi: snapshot of its devices and values, unchanged and changed polls |
+| `test_errors.py` | status codes set by the test, account replies `app_derived` | Rate limits, a refused API key, private data kept out of diagnostics |
+
+Partial and odd replies are tested per device in `../test_devices.py`, on the
+fake hub.
+
+The `read/` replies are `zappi_live_sanitized`. The replies in `rejected_write/`
+and `write/` say in their own README how they were captured.
+
+Snapshots are in `snapshots/`. After a change you meant to make, update them with
+`pytest tests/http --snapshot-update --no-cov`.
 
 ## Run
 
