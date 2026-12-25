@@ -18,9 +18,9 @@ from .entity import last_seen
 # The coordinator does the reading; nothing to limit.
 PARALLEL_UPDATES = 0
 
-# A device that has not reported for this long is disconnected. As long as the
-# longest update interval, and as the time after which a missing device is gone.
-MAX_SILENCE = timedelta(minutes=5)
+# A device that has not reported for this long is disconnected. A working Zappi
+# reports every 20 seconds or so, but was once seen to skip 6 minutes.
+MAX_SILENCE = timedelta(minutes=10)
 
 
 def _sensor(name: str, prop_name: str, icon: str | None = None, **extra) -> dict:

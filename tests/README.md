@@ -30,7 +30,7 @@ all goes in `unit/`.
 | `test_history.py` | `history.py` | Changed device values are kept for diagnostics and the debug log, without real serials |
 | `test_config_flow.py` | `config_flow.py` | Setup steps (hub login, app login), options, reauth, reconfigure (API key, app login), errors and retry. Re-login for a refused app password is in `test_coordinator.py` |
 | `test_entity.py` | `entity.py` | An entity_id from an older version is kept, tariff sensor names, the polls after a command |
-| `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), boost amounts, missing values, Last seen, Last command, home energy added up from home power, corrected house power (hybrid inverter, storage, solar sensor from another integration), tariff and price forecast sensors |
+| `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), boost amounts, missing values, Last seen, home energy added up from home power, corrected house power (hybrid inverter, storage, solar sensor from another integration), tariff and price forecast sensors |
 | `test_devices.py` | each kind of device alone | A lone Zappi, Eddi, Harvi and Libbi: values, fields left out, wrong or new, setup with only a serial, and the commands of a Libbi |
 | `test_energy_dashboard.py` | `sensor.py` | Sensors in Home Assistant's Energy dashboard: grid, solar, power sensors, devices and Libbi battery pass its validation, "today" counters over midnight, net counters that go down, Import price cost and statistics (needs the recorder) |
 | `test_binary_sensor.py` | `binary_sensor.py` | Entity snapshot, Zappi manual, smart and timed boost, plugged in, charging and problem, connection of the cloud and of a device, prices for tomorrow |

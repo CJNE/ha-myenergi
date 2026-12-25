@@ -144,14 +144,14 @@ async def test_device_connection(
     init_integration: ConfigEntry,
     mock_myenergi: HubApi,
 ) -> None:
-    """The "Connection" binary sensor is off once the last report is 5 minutes old.
+    """The "Connection" binary sensor is off once the last report is 10 minutes old.
 
     A shorter silence changes nothing, and the next report turns it on again.
     """
     entity_id = get_entity_id(hass, "binary_sensor", CONNECTION)
     _zappi_reports_now(mock_myenergi)
 
-    await next_poll(hass, freezer, timedelta(minutes=4))
+    await next_poll(hass, freezer, timedelta(minutes=9))
     assert hass.states.get(entity_id).state == STATE_ON
 
     await next_poll(hass, freezer, timedelta(minutes=1))
@@ -184,7 +184,7 @@ async def test_connection_of_a_device_the_cloud_leaves_out(
     mock_myenergi.site = without_devices(mock_myenergi.site, "zappi")
 
     await next_poll(hass, freezer)
-    await next_poll(hass, freezer, timedelta(minutes=5))
+    await next_poll(hass, freezer, timedelta(minutes=10))
 
     plugged_in = get_entity_id(hass, "binary_sensor", f"77889900ab-{ZAPPI}-plugged_in")
     assert hass.states.get(plugged_in).state == STATE_UNAVAILABLE
