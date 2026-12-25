@@ -9,6 +9,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 
 from . import async_fire_time_changed
@@ -338,6 +339,58 @@ async def test_choosing_the_current_value_waits_for_nothing(zappi: Zappi) -> Non
     assert zappi.commands == [f"Z{ZAPPI}-3"]
     assert (zappi.shown, zappi.reported) == ("Eco+", None)
     assert await zappi.reports(FAST, DONE) == "Fast"
+
+
+@pytest.mark.parametrize(
+    ("error", "tries"),
+    [
+        pytest.param(TimeoutException(), 2, id="timeout"),
+        pytest.param(MyenergiException("CONNECTION_ERROR"), 2, id="no-connection"),
+        pytest.param(MyenergiException(500), 1, id="http-error"),
+        pytest.param(MyenergiException("COMMAND_REFUSED_3"), 1, id="refused"),
+    ],
+)
+async def test_only_a_missing_answer_is_tried_again(
+    zappi: Zappi, error: MyenergiException, tries: int
+) -> None:
+    """Without an answer the command is sent twice; then the user gets the error."""
+    with (
+        patch.object(zappi.hub, "answer", side_effect=error) as answer,
+        pytest.raises(HomeAssistantError),
+    ):
+        await zappi.choose("Fast")
+
+    assert answer.call_count == tries
+    assert (zappi.shown, zappi.reported) == ("Eco+", None)
+
+
+async def test_second_try_after_a_missing_answer(zappi: Zappi) -> None:
+    """The user does not notice a single missing answer."""
+    with patch.object(
+        zappi.hub, "answer", side_effect=[TimeoutException(), {"status": 0}]
+    ) as answer:
+        await zappi.choose("Fast")
+
+    assert answer.call_count == 2
+    assert zappi.shown == "Fast"
+    assert await zappi.reports(FAST, DONE, after=5) == "Fast"
+    assert zappi.reported is None
+
+
+async def test_boost_is_never_tried_again(zappi: Zappi) -> None:
+    """A boost that did arrive without an answer must not be sent twice."""
+    with (
+        patch.object(zappi.hub, "answer", side_effect=TimeoutException()) as answer,
+        pytest.raises(HomeAssistantError),
+    ):
+        await zappi.hass.services.async_call(
+            "myenergi",
+            "myenergi_boost",
+            {"entity_id": zappi.entity_id, "amount": 5},
+            blocking=True,
+        )
+
+    assert answer.call_count == 1
 
 
 async def test_refused_command_keeps_the_earlier_choice(zappi: Zappi) -> None:

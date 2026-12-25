@@ -351,13 +351,17 @@ async def assert_failed_command(
     data: dict,
     error: Exception,
     message: str,
+    *,
+    is_setting: bool = False,
 ) -> None:
     """Check a failed command shows a clear error, keeps the state and can be retried.
 
     The requests are stopped in the pymyenergi connection, so the library's own
     code runs. The user gets a Home Assistant error with a readable message, not
-    the library's exception.
+    the library's exception. A setting that gets no answer is sent twice, an
+    action such as a boost never is.
     """
+    tries = 2 if is_setting and isinstance(error, TimeoutException) else 1
     before = hass.states.get(entity_id).state
     call = {ATTR_ENTITY_ID: entity_id, **data}
 
@@ -366,7 +370,7 @@ async def assert_failed_command(
     ) as failing:
         with pytest.raises(HomeAssistantError) as raised:
             await hass.services.async_call(domain, service, call, blocking=True)
-    failing.assert_awaited_once()
+    assert failing.await_count == tries
     assert str(raised.value) == message
     assert hass.states.get(entity_id).state == before
 

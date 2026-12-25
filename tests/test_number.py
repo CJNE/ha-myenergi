@@ -135,6 +135,7 @@ async def test_failed_command(
         {"value": value},
         error,
         message,
+        is_setting=True,
     )
 
 

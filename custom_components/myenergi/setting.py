@@ -18,6 +18,8 @@ from typing import Any
 import homeassistant.util.dt as dt_util
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
+from pymyenergi.exceptions import MyenergiException
+from pymyenergi.exceptions import TimeoutException
 
 from .entity import MyenergiEntity
 
@@ -85,7 +87,7 @@ class MyenergiSettingEntity(MyenergiEntity):
         if earlier is not None and value == earlier.value:
             # The same choice again: keep waiting as before, so that a repeating
             # automation cannot hide forever that the command does not arrive
-            await self.send_command(self.set_command(value))
+            await self.send_command(self._async_send(value))
             return
         if earlier is None:
             reported = self.reported_value
@@ -99,13 +101,28 @@ class MyenergiSettingEntity(MyenergiEntity):
                 earlier.resend.cancel()
 
         async def send() -> Any:
-            result = await self.set_command(value)
+            result = await self._async_send(value)
             # Without a change there is nothing to wait for
             if earlier is not None or value != reported:
                 self._chosen = ChosenValue(value, old_values, reported)
             return result
 
         await self.send_command(send())
+
+    async def _async_send(self, value: Any) -> Any:
+        """Send the command, and once more at once when myenergi does not answer.
+
+        Sending the same value twice is harmless. An answer that refuses the
+        command is final.
+        """
+        try:
+            return await self.set_command(value)
+        except MyenergiException as err:
+            is_timeout = isinstance(err, TimeoutException)
+            if not is_timeout and err.code != "CONNECTION_ERROR":
+                raise
+        _LOGGER.debug("%s: no answer, sending %s again", self.entity_id, value)
+        return await self.set_command(value)
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -173,7 +190,7 @@ class MyenergiSettingEntity(MyenergiEntity):
         chosen.sent_at = dt_util.utcnow()
         chosen.started = False
         try:
-            await self.send_command(self.set_command(chosen.value))
+            await self.send_command(self._async_send(chosen.value))
             chosen.sent_at = dt_util.utcnow()
         except HomeAssistantError:
             # A newer choice has its own command
