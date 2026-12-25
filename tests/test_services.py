@@ -5,26 +5,40 @@ Rows run once per device of that kind, so a command that reaches the wrong
 device fails. To cover a new action, add a row.
 """
 
+from datetime import date
+from datetime import datetime
+from datetime import time
+from datetime import timedelta
 from unittest.mock import PropertyMock
 from unittest.mock import patch
 
 import pytest
 import voluptuous as vol
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
+from pymyenergi.exceptions import MyenergiException
 
 from custom_components.myenergi.const import DOMAIN
 
 from . import COMMAND_ERRORS
+from . import MockConfigEntry
 from . import assert_command_reaches_device
 from . import assert_failed_command
 from . import get_entity_id
+from . import set_up_with_app_login
+from .account_api import AccountApi
+from .account_api import half_hour_prices
+from .const import MOCK_APP_CONFIG
 
 ENTRY = "77889900ab"
+TODAY = date(2026, 12, 23)
 EDDIS = [10000001, 10000002]
 ZAPPIS = [10000021, 10000321]
 
@@ -271,6 +285,7 @@ async def test_actions_are_registered_without_an_entry(hass: HomeAssistant) -> N
         "myenergi_unlock",
         "myenergi_eddi_boost",
         "myenergi_libbi_charge_target",
+        "get_prices",
     }
 
 
@@ -379,3 +394,149 @@ async def test_action_refuses_a_value_that_cannot_be_sent(
         )
 
     sent.assert_not_called()
+
+
+async def _get_prices(hass: HomeAssistant, **data) -> list[dict]:
+    """Call get_prices and return the list it gives."""
+    reply = await hass.services.async_call(
+        DOMAIN, "get_prices", data, blocking=True, return_response=True
+    )
+    return reply["prices"]
+
+
+@pytest.fixture
+def noon(freezer: FrozenDateTimeFactory) -> None:
+    """Make it noon of 23 Dec 2026."""
+    freezer.move_to(datetime.combine(TODAY, time(12), dt_util.DEFAULT_TIME_ZONE))
+
+
+@pytest.mark.parametrize(
+    ("data", "first"),
+    [
+        pytest.param({}, 0.14001, id="today"),
+        pytest.param({"date": "2026-12-24"}, 0.02793, id="tomorrow"),
+        pytest.param({"date": "2026-12-20"}, 0.05, id="earlier-day"),
+    ],
+)
+async def test_get_prices(
+    hass: HomeAssistant,
+    noon: None,
+    mock_myenergi: None,
+    account_api: AccountApi,
+    data: dict,
+    first: float,
+) -> None:
+    """The half-hour prices of a day, per kWh, also of a day not read before."""
+    days = {TODAY: 14.001, TODAY + timedelta(days=1): 2.793, date(2026, 12, 20): 5.0}
+    account_api.prices = {
+        day.isoformat(): half_hour_prices(day, price) for day, price in days.items()
+    }
+    await set_up_with_app_login(hass)
+
+    prices = await _get_prices(hass, **data)
+
+    day = data.get("date", TODAY.isoformat())
+    assert len(prices) == 48
+    assert prices[0] == {
+        "start": f"{day}T00:00:00-08:00",
+        "end": f"{day}T00:30:00-08:00",
+        "price": first,
+    }
+
+
+async def test_get_prices_of_a_fixed_tariff(
+    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+) -> None:
+    """A saved schedule gives the same list, for any day."""
+    account_api.schedules = [
+        {
+            "days": [0, 1, 2, 3, 4, 5, 6],
+            "tariffs": [{"fromMinutes": 0, "toMinutes": 1440, "price": 36}],
+        }
+    ]
+    await set_up_with_app_login(hass)
+
+    prices = await _get_prices(hass, date="2027-01-15")
+
+    assert [price["price"] for price in prices] == [0.36] * 48
+
+
+async def test_get_prices_not_published_yet(
+    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+) -> None:
+    """A day without prices gives an empty list."""
+    await set_up_with_app_login(hass)
+
+    assert await _get_prices(hass, date="2026-12-24") == []
+
+
+async def test_get_prices_when_myenergi_cannot_be_read(
+    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+) -> None:
+    """A failing read is an error, not an empty list."""
+    await set_up_with_app_login(hass)
+    account_api.price_error = MyenergiException(500)
+
+    with pytest.raises(HomeAssistantError) as error:
+        await _get_prices(hass)
+
+    assert error.value.translation_key == "prices_not_read"
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_get_prices_needs_the_app_login(hass: HomeAssistant) -> None:
+    """Without the app login there is no tariff to read."""
+    with pytest.raises(ServiceValidationError) as error:
+        await _get_prices(hass)
+
+    assert error.value.translation_key == "no_tariff_account"
+
+
+async def test_get_prices_of_one_of_two_accounts(
+    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+) -> None:
+    """With two accounts the call has to say which one."""
+    account_api.prices = {TODAY.isoformat(): half_hour_prices(TODAY, 14.001)}
+    first = await set_up_with_app_login(hass)
+    second = MockConfigEntry(
+        entry_id="second", domain=DOMAIN, data=MOCK_APP_CONFIG, title=""
+    )
+    second.add_to_hass(hass)
+    await hass.config_entries.async_setup(second.entry_id)
+    await hass.async_block_till_done()
+
+    with pytest.raises(ServiceValidationError) as error:
+        await _get_prices(hass)
+    assert error.value.translation_key == "which_tariff_account"
+
+    assert len(await _get_prices(hass, config_entry_id=first.entry_id)) == 48
+
+
+async def test_get_prices_before_the_tariff_was_read(
+    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+) -> None:
+    """When the tariff could not be read at all, the action says so."""
+    account_api.read_error = MyenergiException(500)
+    await set_up_with_app_login(hass)
+
+    with pytest.raises(HomeAssistantError) as error:
+        await _get_prices(hass)
+
+    assert error.value.translation_key == "prices_not_read"
+
+
+async def test_get_prices_of_a_day_the_schedule_skips(
+    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+) -> None:
+    """A schedule without the asked weekday gives an empty list, without a read."""
+    account_api.schedules = [
+        {
+            "days": [0],
+            "tariffs": [{"fromMinutes": 0, "toMinutes": 1440, "price": 36}],
+        }
+    ]
+    await set_up_with_app_login(hass)
+
+    assert await _get_prices(hass, date="2026-12-23") == []
+    paths = [path for _, path in account_api.requests]
+    assert not [path for path in paths if path.endswith("GetBestPriceIntervalsGraph")]

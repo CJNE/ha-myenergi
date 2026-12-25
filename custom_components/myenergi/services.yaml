@@ -95,3 +95,20 @@ myenergi_libbi_charge_target:
           min: 0
           max: 20400
           step: 255
+get_prices:
+  name: Get prices
+  description: Get the half-hour import prices of one day, per kWh
+  fields:
+    config_entry_id:
+      name: Account
+      description: The myenergi account, only needed when there is more than one
+      required: false
+      selector:
+        config_entry:
+          integration: myenergi
+    date:
+      name: Date
+      description: The day to get prices for; today when empty
+      required: false
+      selector:
+        date:

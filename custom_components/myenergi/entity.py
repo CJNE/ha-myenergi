@@ -7,11 +7,14 @@ from datetime import timedelta
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityCategory
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 from pymyenergi.eddi import BOOST_TARGETS
@@ -204,3 +207,49 @@ class MyenergiHub(CoordinatorEntity):
     def extra_state_attributes(self):
         """Return the state attributes."""
         return {"integration": DOMAIN}
+
+
+class MyenergiAccountEntity(CoordinatorEntity):
+    """An entity of the myenergi account, fed by the tariff coordinator."""
+
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator, config_entry, hub_serial, site_name, key: str):
+        super().__init__(coordinator)
+        self.config_entry = config_entry
+        self._site_name = site_name
+        self._attr_translation_key = key
+        self._attr_unique_id = f"{config_entry.entry_id}-{hub_serial}-{key}"
+
+    @property
+    def device_info(self):
+        """The myenergi account: its data needs the app login, not the hub."""
+        return DeviceInfo(
+            identifiers={(DOMAIN, f"{self.config_entry.entry_id}-account")},
+            translation_key="account",
+            translation_placeholders={"site": self._site_name},
+            model="Account",
+            manufacturer="myenergi",
+            entry_type=DeviceEntryType.SERVICE,
+        )
+
+    @property
+    def available(self):
+        return self.coordinator.last_update_success and bool(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self):
+        return {"integration": DOMAIN}
+
+    async def async_added_to_hass(self):
+        """Recompute on each half hour, not only when the coordinator refreshes."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_track_time_change(
+                self.hass, self._handle_slot_boundary, minute=[0, 30], second=5
+            )
+        )
+
+    @callback
+    def _handle_slot_boundary(self, _now):
+        self.async_write_ha_state()

@@ -1,13 +1,16 @@
 """Sensor platform for myenergi."""
 
 import operator
+from datetime import timedelta
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.helpers.entity import EntityCategory
+from homeassistant.util import dt as dt_util
 from pymyenergi import EDDI
 from pymyenergi import ZAPPI
 
+from .entity import MyenergiAccountEntity
 from .entity import MyenergiEntity
 
 # The coordinator does the reading; nothing to limit.
@@ -60,7 +63,29 @@ async def async_setup_entry(hass, entry, async_add_devices):
                 MyenergiBinarySensor(coordinator, device, entry, meta)
                 for meta in EDDI_SENSORS
             ]
+    if coordinator.tariff is not None:
+        sensors.append(
+            TomorrowPricesBinarySensor(
+                coordinator.tariff,
+                entry,
+                coordinator.client.serial_number,
+                coordinator.client.site_name,
+                "tomorrow_prices",
+            )
+        )
     async_add_devices(sensors)
+
+
+class TomorrowPricesBinarySensor(MyenergiAccountEntity, BinarySensorEntity):
+    """On when the prices of tomorrow are known."""
+
+    _attr_icon = "mdi:cash-clock"
+
+    @property
+    def is_on(self) -> bool:
+        """Return True if myenergi has published tomorrow's prices."""
+        tomorrow = dt_util.now().date() + timedelta(days=1)
+        return bool(self.coordinator.prices(tomorrow))
 
 
 class MyenergiBinarySensor(MyenergiEntity, BinarySensorEntity):

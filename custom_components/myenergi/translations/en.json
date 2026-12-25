@@ -125,6 +125,11 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "tomorrow_prices": {
+        "name": "Import prices for tomorrow"
+      }
+    },
     "select": {
       "phase_setting": {
         "state": {
@@ -143,6 +148,18 @@
       },
       "import_price": {
         "name": "Import price"
+      },
+      "next_price": {
+        "name": "Next import price"
+      },
+      "lowest_price_today": {
+        "name": "Lowest import price today"
+      },
+      "highest_price_today": {
+        "name": "Highest import price today"
+      },
+      "average_price_today": {
+        "name": "Average import price today"
       }
     }
   },
@@ -164,6 +181,15 @@
     },
     "unknown_boost_target": {
       "message": "Unknown boost target {target}. Use Heater 1, Heater 2, Relay 1 or Relay 2"
+    },
+    "no_tariff_account": {
+      "message": "No myenergi account with the app login is loaded. Add the app login with Reconfigure"
+    },
+    "which_tariff_account": {
+      "message": "There is more than one myenergi account. Choose one with config_entry_id"
+    },
+    "prices_not_read": {
+      "message": "Could not read the prices from myenergi. Try again later"
     }
   }
 }
