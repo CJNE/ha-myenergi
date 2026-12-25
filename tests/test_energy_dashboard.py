@@ -31,6 +31,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 
 from custom_components.myenergi.const import DOMAIN
@@ -477,3 +478,29 @@ async def test_net_counter_keeps_its_day_when_history_cannot_be_read(
     after = hass.states.get(net)
     assert after.state == before.state
     assert after.attributes["last_reset"] == "2026-12-23T08:00:00+00:00"
+
+
+async def test_a_failing_device_does_not_keep_yesterday_for_the_others(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+) -> None:
+    """A net counter that was read starts its new day, though another failed."""
+    # Tests run in the US/Pacific time zone: a new day starts at 08:00 UTC
+    freezer.move_to("2026-12-24 07:30:30+00:00")
+    entry = create_mock_myenergi_config_entry(hass)
+    er.async_get(hass).async_get_or_create(
+        "sensor", DOMAIN, "77889900ab-10000021-ct_grid", config_entry=entry
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    net = _sensor(hass, "77889900ab-10000021-ct_grid")
+
+    with patch(
+        "pymyenergi.eddi.Eddi.fetch_history_data",
+        side_effect=MyenergiException("no history"),
+    ):
+        await next_poll(hass, freezer, timedelta(minutes=40))
+
+    last_reset = hass.states.get(net).attributes["last_reset"]
+    assert last_reset == "2026-12-24T08:00:00+00:00"

@@ -960,7 +960,7 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
     def last_reset(self) -> datetime | None:
         """Tell when a net counter started at zero; the others never go down."""
         if self.state_class == SensorStateClass.TOTAL:
-            return self.coordinator.history_start
+            return self.device.history_start
         return None
 
 
