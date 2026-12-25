@@ -114,7 +114,6 @@ A sensor such as `CT4 grid power` uses the number from the myenergi data, where 
 | Zappi, single-phase | CT1 | CT2, CT3, CT4 |
 | Zappi, three-phase | CT1, CT2, CT3 | CT4, CT5, CT6 |
 | Eddi | CT1 | CT2, CT3 |
-| Eddi+ | CT1 | CT2, CT3, then CT4 to CT6 |
 | Harvi | none | CT1, CT2, CT3 |
 
 This Home Assistant integration talks to the myenergi API using the [pymyenergi python library](https://github.com/cjne/pymyenergi).
