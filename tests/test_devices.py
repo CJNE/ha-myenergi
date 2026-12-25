@@ -200,6 +200,8 @@ async def test_values(
     init_integration: ConfigEntry,
 ) -> None:
     """What the entities of a lone device show."""
+    # The older test package of the minimum version does not find these snapshots
+    pytest.importorskip("pytest_homeassistant")
     states = entity_states(hass, init_integration)
     assert {
         key: state
