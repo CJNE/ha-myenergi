@@ -32,6 +32,7 @@ all goes in `unit/`.
 | `test_entity.py` | `entity.py` | An entity_id from an older version is kept, tariff sensor names, the polls after a command |
 | `test_setting.py` | `setting.py` | A chosen mode or level stays visible until the device reports it; when it is sent again, once, and when Home Assistant stops waiting |
 | `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), boost amounts, missing values, Last seen, home energy added up from home power, corrected house power (hybrid inverter, storage, solar sensor from another integration), tariff and price forecast sensors |
+| `test_devices.py` | each kind of device alone | A lone Zappi, Eddi, Harvi and Libbi: values, fields left out, wrong or new, setup with only a serial, and the commands of a Libbi |
 | `test_energy_dashboard.py` | `sensor.py` | Sensors in Home Assistant's Energy dashboard: grid, solar, power sensors, devices and Libbi battery pass its validation, "today" counters over midnight, net counters that go down, Import price cost and statistics (needs the recorder) |
 | `test_binary_sensor.py` | `binary_sensor.py` | Entity snapshot, Zappi manual, smart and timed boost, plugged in, charging and problem, prices for tomorrow |
 | `test_button.py` | `button.py` | Entity snapshot, clearing the Zappi "Last error" sensor, and how that sensor keeps an error |
@@ -42,6 +43,8 @@ all goes in `unit/`.
 | `diagnostics/test_diagnostics_files.py` | test data | Each diagnostics file follows its README |
 | `diagnostics/test_diagnostics.py` | `diagnostics.py` | The download hides real serials, shows the state and last error, and works after a failed setup |
 | `http/test_http.py` | with real pymyenergi | Real replies and status codes, from setup to commands |
+| `http/test_zappi.py` | with real pymyenergi | A lone real Zappi: values and device snapshots, unchanged and changed polls |
+| `http/test_errors.py` | with real pymyenergi | Rate limits, a refused API key, private data in diagnostics |
 | `unit/test_tariff.py` | `tariff.py` | Tariff helpers, without Home Assistant |
 | `unit/test_claude_hooks.py` | `.claude/hooks/` | Repository tooling |
 | `unit/test_pymyenergi_pin.py` | `manifest.json`, `requirements_test.txt`, `tests.yaml` | All three pin the same pymyenergi version |
@@ -53,6 +56,9 @@ fail, patch `pymyenergi.connection.Connection.get` with an error. `http/` fakes
 HTTP, one level lower: logins, servers and status codes. The pymyenergi library
 has its own tests in its repository.
 
+A docstring that starts with `BRITTLE` or `GAP` records behaviour that is wrong
+or missing. The test passes today. When the behaviour is fixed, change the test.
+
 ## Shared test facilities
 
 These stay where Home Assistant expects them, so pytest and Home Assistant's
@@ -60,7 +66,7 @@ test tools find them:
 
 | File | What it holds |
 | --- | --- |
-| `conftest.py` | Fixtures every test can use: `mock_myenergi` (a fake hub with a recorded site, a `HubApi`), `site` (a diagnostics file; default `eddi2_harvi2_zappi2`), `mock_config_entry`, `init_integration`, `account_api` (a fake myenergi account API, for entries with an app login) and `error_on_get_data` |
+| `conftest.py` | Fixtures every test can use: `mock_myenergi` (a fake hub with a recorded site, a `HubApi`), `site` (a diagnostics file; default `eddi2_harvi2_zappi2`), `mock_config_entry`, `init_integration` and `account_api` (a fake myenergi account API, for entries with an app login) |
 | `__init__.py` | Helpers to import: `get_entity_id`, `load_diagnostics`, `create_mock_myenergi_config_entry`, `set_up`, `next_poll`, `poll_changed_site`, `states`, `logged_problems`, and the command checks |
 | `hub_api.py` | The fake hub behind `mock_myenergi`: devices, names, energy of today, and the requests it got. `fake_hub(site)` does the same for another site inside a `with` |
 | `account_api.py` | The fake account API behind the `account_api` fixture: tariff data and failures to trigger |

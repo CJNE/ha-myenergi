@@ -540,11 +540,11 @@ This helps us fix problems and learn what the myenergi values mean.
 
 1. Note when the problem happened and what the myenergi app showed.
 2. Go to **Settings** > **Devices & services** > **myenergi**.
-3. Open the three-dot menu of the entry and choose **Download diagnostics**. Do this before restarting Home Assistant, as a restart clears the history of changed values.
+3. Open the three-dot menu of the entry and choose **Download diagnostics**. Do this before restarting Home Assistant, as a restart clears the history of changed values. If the menu does not have it, for example because the integration could not start, open one of your myenergi devices and download it there.
 
 **If we ask for a debug log**
 
-1. On the same page, open the menu and choose **Enable debug logging**.
+1. On the same page, open the three-dot menu at the top right (not the one of the entry) and choose **Enable debug logging**.
 2. Make the problem happen, then wait at least two minutes.
 3. Choose **Disable debug logging**. Your browser downloads a `.log` file.
 

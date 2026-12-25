@@ -36,6 +36,7 @@ from . import set_up_with_app_login
 from .account_api import AccountApi
 from .account_api import half_hour_prices
 from .const import MOCK_APP_CONFIG
+from .hub_api import HubApi
 
 ENTRY = "77889900ab"
 TODAY = date(2026, 12, 23)
@@ -421,7 +422,7 @@ def noon(freezer: FrozenDateTimeFactory) -> None:
 async def test_get_prices(
     hass: HomeAssistant,
     noon: None,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
     data: dict,
     first: float,
@@ -445,7 +446,7 @@ async def test_get_prices(
 
 
 async def test_get_prices_of_a_fixed_tariff(
-    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+    hass: HomeAssistant, noon: None, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
     """A saved schedule gives the same list, for any day."""
     account_api.schedules = [
@@ -462,7 +463,7 @@ async def test_get_prices_of_a_fixed_tariff(
 
 
 async def test_get_prices_not_published_yet(
-    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+    hass: HomeAssistant, noon: None, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
     """A day without prices gives an empty list."""
     await set_up_with_app_login(hass)
@@ -471,7 +472,7 @@ async def test_get_prices_not_published_yet(
 
 
 async def test_get_prices_when_myenergi_cannot_be_read(
-    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+    hass: HomeAssistant, noon: None, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
     """A failing read is an error, not an empty list."""
     await set_up_with_app_login(hass)
@@ -493,7 +494,7 @@ async def test_get_prices_needs_the_app_login(hass: HomeAssistant) -> None:
 
 
 async def test_get_prices_of_one_of_two_accounts(
-    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+    hass: HomeAssistant, noon: None, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
     """With two accounts the call has to say which one."""
     account_api.prices = {TODAY.isoformat(): half_hour_prices(TODAY, 14.001)}
@@ -513,7 +514,7 @@ async def test_get_prices_of_one_of_two_accounts(
 
 
 async def test_get_prices_before_the_tariff_was_read(
-    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+    hass: HomeAssistant, noon: None, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
     """When the tariff could not be read at all, the action says so."""
     account_api.read_error = MyenergiException(500)
@@ -526,7 +527,7 @@ async def test_get_prices_before_the_tariff_was_read(
 
 
 async def test_get_prices_of_a_day_the_schedule_skips(
-    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+    hass: HomeAssistant, noon: None, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
     """A schedule without the asked weekday gives an empty list, without a read."""
     account_api.schedules = [
@@ -543,7 +544,7 @@ async def test_get_prices_of_a_day_the_schedule_skips(
 
 
 async def test_get_prices_does_not_guess_when_an_account_is_not_loaded(
-    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+    hass: HomeAssistant, noon: None, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
     """The other account's prices are not given for one that failed to load."""
     await set_up_with_app_login(hass)

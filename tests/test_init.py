@@ -76,9 +76,12 @@ EDDIS = ALL_DEVICES["eddi"]
 
 
 async def test_setup_unload_and_reload_entry(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
 ) -> None:
-    """The entry sets up, reloads and unloads, and its entities follow.
+    """The entry sets up, reloads and unloads; after that nothing is polled.
 
     Setup, reload and unload go through the config entries manager, as
     Home Assistant does them.
@@ -99,10 +102,13 @@ async def test_setup_unload_and_reload_entry(
     await hass.async_block_till_done()
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
     assert set(states(hass, mock_config_entry).values()) == {STATE_UNAVAILABLE}
+    sent = len(mock_myenergi.requests)
+    await next_poll(hass, freezer)
+    assert len(mock_myenergi.requests) == sent
 
 
 async def test_reload_with_a_platform_option_from_old_versions(
-    hass: HomeAssistant, caplog: pytest.LogCaptureFixture, mock_myenergi: None
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture, mock_myenergi: HubApi
 ) -> None:
     """Old installs may store a disabled platform. Reloading must still work."""
     entry = create_mock_myenergi_config_entry(hass, options={"sensor": False})
@@ -140,7 +146,7 @@ async def test_devices(
 
 
 async def test_no_deprecated_use_of_the_device_registry(
-    hass: HomeAssistant, caplog: pytest.LogCaptureFixture, mock_myenergi: None
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture, mock_myenergi: HubApi
 ) -> None:
     """Home Assistant does not warn about code that a later version breaks."""
     entry = create_mock_myenergi_config_entry(hass)
@@ -174,7 +180,7 @@ async def test_devices_are_linked_to_the_hub(
 
 
 async def test_external_clamps_move_to_their_own_device(
-    hass: HomeAssistant, device_registry: dr.DeviceRegistry, mock_myenergi: None
+    hass: HomeAssistant, device_registry: dr.DeviceRegistry, mock_myenergi: HubApi
 ) -> None:
     """A grid clamp wired to a Zappi moves off the Zappi and keeps its entity id.
 
@@ -249,7 +255,7 @@ async def test_empty_clamps_device_can_be_deleted(
 
 
 async def test_tariff_sensors_move_to_the_account_device(
-    hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
+    hass: HomeAssistant, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
     """A tariff sensor from an older version moves and keeps its entity id."""
     entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
@@ -279,7 +285,7 @@ async def test_tariff_sensors_move_to_the_account_device(
 
 async def test_account_device_can_be_deleted_once_the_app_login_is_removed(
     hass: HomeAssistant,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """Only the leftover account device can be deleted, not a device in use."""
@@ -305,15 +311,6 @@ async def test_account_device_can_be_deleted_once_the_app_login_is_removed(
 
     assert not await async_remove_config_entry_device(hass, entry, hub)
     assert await async_remove_config_entry_device(hass, entry, account)
-
-
-async def test_setup_entry_exception(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, error_on_get_data: None
-) -> None:
-    """The entry is retried later when the first update raises an unexpected error."""
-    assert not await hass.config_entries.async_setup(mock_config_entry.entry_id)
-    await hass.async_block_till_done()
-    assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
 
 
 @pytest.mark.parametrize(
@@ -356,12 +353,14 @@ def _entities(hass: HomeAssistant, entry: ConfigEntry) -> list[er.RegistryEntry]
         pytest.param({"side_effect": MyenergiException(503)}, id="server-error"),
         pytest.param({"side_effect": WrongAppCredentials()}, id="refused-app-login"),
         pytest.param({"return_value": {"status": -14}}, id="unexpected-reply"),
+        # Not one of the library's errors, so the cause is not known
+        pytest.param({"side_effect": Exception}, id="unexpected-error"),
     ],
 )
 async def test_first_update_fails_then_works(
     hass: HomeAssistant,
     mock_config_entry: ConfigEntry,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     first_refresh: dict,
 ) -> None:
     """A failed first update leaves the entry retrying, and a later try loads it."""
@@ -383,7 +382,7 @@ async def test_first_update_fails_then_works(
 
 
 async def test_refused_api_key_at_setup_asks_for_a_new_one(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
 ) -> None:
     """A refused API key at startup opens the re-login form instead of retrying."""
     with patch("pymyenergi.connection.Connection.get", side_effect=WrongCredentials):
@@ -409,7 +408,7 @@ async def test_refused_api_key_at_setup_asks_for_a_new_one(
 async def test_failed_app_login_does_not_block_the_hub(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
     app_login: Exception | None,
     location_lookup: Exception | None,
@@ -541,7 +540,7 @@ async def test_saving_options_while_cloud_is_down(
 )
 async def test_old_entry_gets_the_hub_serial_as_unique_id(
     hass: HomeAssistant,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     other_entry_unique_id: str | None,
     expected: str | None,
 ) -> None:
@@ -571,7 +570,7 @@ async def test_old_entry_gets_the_hub_serial_as_unique_id(
 )
 async def test_update_interval_is_moved_inside_the_limits(
     hass: HomeAssistant,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     stored_in: str,
     stored: int,
     expected: int,
@@ -659,7 +658,7 @@ async def test_device_added_after_setup(
     caplog: pytest.LogCaptureFixture,
     freezer: FrozenDateTimeFactory,
     mock_config_entry: ConfigEntry,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """A device added after setup gets its entities after a reload, with no duplicates."""
     full_site = load_diagnostics("eddi2_harvi2_zappi2")
@@ -720,7 +719,7 @@ def _entity_ids(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
 @pytest.mark.parametrize("data", [MOCK_CONFIG, MOCK_APP_CONFIG], ids=["hub", "tariff"])
 async def test_replaced_hub_keeps_entities(
     hass: HomeAssistant,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
     data: dict,
 ) -> None:

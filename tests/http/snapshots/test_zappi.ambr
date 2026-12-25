@@ -1,0 +1,157 @@
+# serializer version: 1
+# name: test_devices[Home]
+  DeviceRegistryEntrySnapshot({
+    'area_id': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'configuration_url': None,
+    'connections': set({
+    }),
+    'disabled_by': None,
+    'entry_type': None,
+    'hw_version': None,
+    'id': <ANY>,
+    'identifiers': set({
+      tuple(
+        'myenergi',
+        'test_username',
+      ),
+    }),
+    'labels': set({
+    }),
+    'manufacturer': 'myenergi',
+    'model': 'Hub',
+    'model_id': None,
+    'name': 'Home',
+    'name_by_user': None,
+    'serial_number': None,
+    'sw_version': None,
+    'via_device_id': None,
+  })
+# ---
+# name: test_devices[Zappi clamps]
+  DeviceRegistryEntrySnapshot({
+    'area_id': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'configuration_url': None,
+    'connections': set({
+    }),
+    'disabled_by': None,
+    'entry_type': None,
+    'hw_version': None,
+    'id': <ANY>,
+    'identifiers': set({
+      tuple(
+        'myenergi',
+        '10000002-clamps',
+      ),
+    }),
+    'labels': set({
+    }),
+    'manufacturer': 'myenergi',
+    'model': 'CT clamps',
+    'model_id': None,
+    'name': 'Zappi clamps',
+    'name_by_user': None,
+    'serial_number': None,
+    'sw_version': None,
+    'via_device_id': <DeviceEntry identifiers=[('myenergi', 10000002)]>,
+  })
+# ---
+# name: test_devices[Zappi]
+  DeviceRegistryEntrySnapshot({
+    'area_id': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'configuration_url': None,
+    'connections': set({
+    }),
+    'disabled_by': None,
+    'entry_type': None,
+    'hw_version': None,
+    'id': <ANY>,
+    'identifiers': set({
+      tuple(
+        'myenergi',
+        10000002,
+      ),
+    }),
+    'labels': set({
+    }),
+    'manufacturer': 'myenergi',
+    'model': 'Zappi',
+    'model_id': None,
+    'name': 'Zappi',
+    'name_by_user': None,
+    'serial_number': None,
+    'sw_version': '3560S5.418',
+    'via_device_id': <DeviceEntry identifiers=[('myenergi', 'test_username')]>,
+  })
+# ---
+# name: test_devices[names]
+  list([
+    'Home',
+    'Zappi',
+    'Zappi clamps',
+  ])
+# ---
+# name: test_values
+  dict({
+    '10000002-boost_amount': 'unknown',
+    '10000002-bsm': 'off',
+    '10000002-bss': 'off',
+    '10000002-bst': 'off',
+    '10000002-charge_added': '6.5',
+    '10000002-charge_mode': 'Fast',
+    '10000002-charge_when_locked': 'off',
+    '10000002-clear_last_error': 'unknown',
+    '10000002-ct1.power': '0',
+    '10000002-ct2.power': '0',
+    '10000002-ct3.power': '0',
+    '10000002-ct4.power': '144',
+    '10000002-ct5.power': '349',
+    '10000002-ct6.power': '527',
+    '10000002-ct_internal_load': 'unknown',
+    '10000002-device_data_timestamp': '2026-12-18T19:37:58+00:00',
+    '10000002-device_priority': '2',
+    '10000002-energy_green': '0.0',
+    '10000002-energy_total': '0.0',
+    '10000002-firmware_version': '3560S5.418',
+    '10000002-is_charging': 'off',
+    '10000002-last_error': 'No error',
+    '10000002-lock_when_pluggedin': 'off',
+    '10000002-lock_when_unplugged': 'off',
+    '10000002-locked': 'off',
+    '10000002-minimum_green_level': '100',
+    '10000002-num_phases': '1',
+    '10000002-overall_status': 'Disconnected',
+    '10000002-phase_setting_select': '1',
+    '10000002-plug_status': 'EV Disconnected',
+    '10000002-plugged_in': 'off',
+    '10000002-power-ct_internal_load': '0',
+    '10000002-problem': 'off',
+    '10000002-pwm': '40.86',
+    '10000002-serial_number': '10000002',
+    '10000002-smart_boost_amount': '5',
+    '10000002-smart_boost_ready_by': '23:00',
+    '10000002-status': 'Boosting',
+    '10000002-status_detailed': 'EV disconnected',
+    '10000002-update_available': 'off',
+    'hub-test_username-consumption_home': '1127',
+    'hub-test_username-energy_exported': '0.02',
+    'hub-test_username-energy_generated': '0.0',
+    'hub-test_username-energy_green': '0.0',
+    'hub-test_username-energy_imported': '15.76',
+    'hub-test_username-firmware_version': '3401S5.007',
+    'hub-test_username-frequency_grid': '50.01',
+    'hub-test_username-house_power': '1127',
+    'hub-test_username-power_charging': '0',
+    'hub-test_username-power_export': '0',
+    'hub-test_username-power_generation': '0',
+    'hub-test_username-power_grid': '1127',
+    'hub-test_username-power_import': '1127',
+    'hub-test_username-serial_number': 'test_username',
+    'hub-test_username-voltage_grid': '226.7',
+  })
+# ---

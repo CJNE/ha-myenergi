@@ -33,6 +33,7 @@ from . import assert_failed_command
 from . import get_entity_id
 from . import snapshot_entities
 from . import state_after_change
+from .hub_api import HubApi
 
 ENTRY = "77889900ab"
 ZAPPI = 10000021
@@ -217,7 +218,7 @@ async def test_entities(
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
     mock_config_entry: ConfigEntry,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """Every select entity of the recorded site has the expected details and state."""
     await snapshot_entities(
@@ -231,7 +232,7 @@ async def test_libbi_entities(
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
     mock_config_entry: ConfigEntry,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """Every select entity of the Libbi site has the expected details and state."""
     await snapshot_entities(

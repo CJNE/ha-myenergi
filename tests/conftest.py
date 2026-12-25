@@ -29,19 +29,6 @@ def auto_enable_custom_integrations(
     """Enable custom integrations defined in the test dir."""
 
 
-# This fixture is used to prevent HomeAssistant from attempting to create and dismiss persistent
-# notifications. These calls would fail without this fixture since the persistent_notification
-# integration is never loaded during a test.
-@pytest.fixture(name="skip_notifications", autouse=True)
-def skip_notifications_fixture():
-    """Skip notification calls."""
-    with (
-        patch("homeassistant.components.persistent_notification.async_create"),
-        patch("homeassistant.components.persistent_notification.async_dismiss"),
-    ):
-        yield
-
-
 @pytest.fixture
 def site() -> str:
     """Return the recorded API response that the mocked myenergi cloud sends.
@@ -72,13 +59,7 @@ def zappi_3(site_data: dict) -> None:
 @pytest.fixture
 def mock_myenergi(site_data: dict) -> Iterator[HubApi]:
     """Let a fake hub with a recorded site answer pymyenergi, not the cloud."""
-    with (
-        fake_hub(site_data) as hub,
-        # Libbi reads its charge target from the app API, which needs a login.
-        patch("pymyenergi.libbi.Libbi.refresh_extra"),
-        # A Zappi reads its export margin from the app API, which needs a login.
-        patch("pymyenergi.connection.Connection.trpc_get", return_value={}),
-    ):
+    with fake_hub(site_data) as hub:
         yield hub
 
 
@@ -90,7 +71,7 @@ def mock_config_entry(hass: HomeAssistant) -> ConfigEntry:
 
 @pytest.fixture
 async def init_integration(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
 ) -> ConfigEntry:
     """Set up the integration with the mocked myenergi cloud."""
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -151,13 +132,3 @@ def set_device_field(
         await next_poll(hass, freezer)
 
     return set_field
-
-
-@pytest.fixture(name="error_on_get_data")
-def error_get_data_fixture():
-    """Make every poll of the myenergi cloud raise an unexpected error."""
-    with patch(
-        "pymyenergi.connection.Connection.get",
-        side_effect=Exception,
-    ):
-        yield

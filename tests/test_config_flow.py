@@ -11,6 +11,7 @@ from homeassistant import config_entries
 from homeassistant import data_entry_flow
 from homeassistant.data_entry_flow import InvalidData
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
@@ -56,7 +57,7 @@ async def _submit_app_login(hass, result, user_input):
 
 
 @pytest.fixture(autouse=True)
-def bypass_setup_fixture():
+async def bypass_setup_fixture(hass):
     """Skip the setup of the integration: these tests only check the config flow."""
     with (
         patch(
@@ -69,6 +70,9 @@ def bypass_setup_fixture():
         ),
     ):
         yield
+        # A flow can leave a reload running. Finish it here, or it sets up the
+        # real integration during shutdown, which can reach the real cloud
+        await hass.async_block_till_done()
 
 
 async def test_successful_config_flow(hass, mock_myenergi):
@@ -616,3 +620,12 @@ async def test_reconfigure_app_error_keeps_the_stored_login(
     assert entry.data == MOCK_APP_CONFIG
     # What was typed stays filled in, except the password
     assert _suggested_values(result) == {CONF_APP_EMAIL: user_input[CONF_APP_EMAIL]}
+
+
+async def test_update_interval_has_help_text(hass):
+    """Every option tells the user what it does."""
+    translations = await async_get_translations(hass, "en", "options", [DOMAIN])
+
+    prefix = f"component.{DOMAIN}.options.step.user.data_description."
+    assert translations[f"{prefix}scan_interval"]
+    assert translations[f"{prefix}solar_power_sensor"]

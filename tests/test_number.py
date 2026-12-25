@@ -26,6 +26,7 @@ from . import assert_command_reaches_device
 from . import assert_failed_command
 from . import get_entity_id
 from . import snapshot_entities
+from .hub_api import HubApi
 
 ENTRY = "77889900ab"
 EDDIS = [10000001, 10000002]
@@ -177,7 +178,7 @@ async def test_entities(
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
     mock_config_entry: ConfigEntry,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """Every number entity of the recorded site has the expected details and state."""
     await snapshot_entities(
@@ -191,7 +192,7 @@ async def test_libbi_entities(
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
     mock_config_entry: ConfigEntry,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """Every number entity of the Libbi site has the expected details and state."""
     await snapshot_entities(
