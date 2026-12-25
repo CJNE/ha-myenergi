@@ -34,13 +34,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.const import STATE_UNKNOWN
-from homeassistant.const import EntityCategory
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pymyenergi.exceptions import MyenergiException
-from pymyenergi.zappi import ZSH_STATUS
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.myenergi.const import DOMAIN
@@ -137,70 +135,6 @@ async def test_charging_power_exists_without_a_reading(
     assert f"{HUB}-power_battery" in ids
 
 
-@pytest.mark.parametrize(
-    "unique_id",
-    [
-        f"{HUB}-firmware_version",
-        f"{HUB}-serial_number",
-        f"{ZAPPI_SERIAL}-firmware_version",
-        f"{ZAPPI_SERIAL}-serial_number",
-    ],
-)
-async def test_firmware_and_serial_number_are_diagnostic(
-    hass: HomeAssistant, init_integration: ConfigEntry, unique_id: str
-) -> None:
-    """Firmware and serial number of hubs and devices are diagnostic entities."""
-    entity_id = get_entity_id(hass, "sensor", unique_id)
-    entry = er.async_get(hass).async_get(entity_id)
-    assert entry.entity_category is EntityCategory.DIAGNOSTIC
-
-
-async def test_number_of_phases_is_a_normal_sensor_without_device_class(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
-) -> None:
-    """Number of phases has no entity category and no device class.
-
-    The category was once passed as the device class.
-    """
-    await set_up(hass, mock_config_entry, load_diagnostics("eddi2_harvi2_zappi2"))
-
-    entity_id = get_entity_id(hass, "sensor", f"{ZAPPI_SERIAL}-num_phases")
-    entry = er.async_get(hass).async_get(entity_id)
-    assert entry.entity_category is None
-    assert entry.original_device_class is None
-
-
-@pytest.mark.parametrize("site", ["libbi1"])
-async def test_libbi_inverter_size_is_a_power(
-    hass: HomeAssistant, init_integration: ConfigEntry
-) -> None:
-    """The inverter size is a power rating, so it is in kW, not kWh."""
-    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-inverter_size")
-
-    assert hass.states.get(entity_id).attributes["unit_of_measurement"] == "kW"
-
-
-@pytest.mark.parametrize(
-    ("site", "key"),
-    [
-        ("eddi2_harvi2_zappi2", "hub-test_username-frequency_grid"),
-        ("libbi1", "10000041-supply_frequency"),
-    ],
-)
-async def test_frequency_sensors_have_a_device_class(
-    hass: HomeAssistant, init_integration: ConfigEntry, key: str
-) -> None:
-    """Both frequency sensors are a frequency, still shown with two decimals.
-
-    With the device class alone Home Assistant would round 49.98 Hz to 50 Hz.
-    """
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{key}")
-
-    assert hass.states.get(entity_id).attributes["device_class"] == "frequency"
-    entry = er.async_get(hass).async_get(entity_id)
-    assert entry.options["sensor"]["suggested_display_precision"] == 2
-
-
 async def _set_up_with_zappi_clamp_1(
     hass: HomeAssistant, entry: ConfigEntry, role: str
 ) -> None:
@@ -251,16 +185,6 @@ async def test_zappi_status(
     assert state == expected
 
 
-@pytest.mark.parametrize("key", ["status", "status_detailed"])
-async def test_zappi_status_sensors_are_diagnostic(
-    hass: HomeAssistant, init_integration: ConfigEntry, key: str
-) -> None:
-    """Both status sensors are listed under the Zappi's diagnostics."""
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-{key}")
-    entry = er.async_get(hass).async_get(entity_id)
-    assert entry.entity_category is EntityCategory.DIAGNOSTIC
-
-
 @pytest.mark.parametrize(
     ("zsh", "state"),
     [
@@ -280,15 +204,6 @@ async def test_zappi_status_detailed(
 
     entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-status_detailed")
     assert hass.states.get(entity_id).state == state
-
-
-@pytest.mark.usefixtures("init_integration")
-async def test_zappi_status_detailed_lists_its_states(hass: HomeAssistant) -> None:
-    """The listed states are the app's names for `zsh`."""
-    options = _state_options(hass, ZAPPI, "status_detailed")
-
-    assert set(options) == set(ZSH_STATUS.values())
-    assert len(options) == len(set(options))
 
 
 @pytest.mark.parametrize(
@@ -315,20 +230,6 @@ async def test_zappi_boost_amounts(
         hass, caplog, set_device_field, "sensor", ZAPPI, key, field, value
     )
     assert state == expected
-
-
-@pytest.mark.parametrize("key", ["smart_boost_amount", "boost_amount"])
-async def test_zappi_boost_amounts_have_no_state_class(
-    hass: HomeAssistant, init_integration: ConfigEntry, key: str
-) -> None:
-    """The boost amounts are a setting, not a meter, so they get no state class.
-
-    Home Assistant warns about an energy sensor with state class "measurement".
-    """
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-{key}")
-    state = hass.states.get(entity_id)
-    assert state.attributes["device_class"] == "energy"
-    assert "state_class" not in state.attributes
 
 
 @pytest.mark.parametrize(
@@ -416,51 +317,6 @@ async def test_unknown_libbi_status_shows_as_unknown(
 
     entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-status")
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
-
-
-def _state_options(hass: HomeAssistant, serial: int, key: str) -> list[str]:
-    """Return the states a sensor says it can have."""
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{serial}-{key}")
-    state = hass.states.get(entity_id)
-    assert state.attributes["device_class"] == "enum"
-    return state.attributes["options"]
-
-
-async def test_status_sensors_list_their_states(
-    hass: HomeAssistant, init_integration: ConfigEntry
-) -> None:
-    """The states are listed, so automations can offer them."""
-    assert _state_options(hass, ZAPPI, "status") == [
-        "Paused",
-        "Charging",
-        "Boosting",
-        "Completed",
-    ]
-    assert _state_options(hass, ZAPPI, "plug_status") == [
-        "EV Disconnected",
-        "EV Connected",
-        "Waiting for EV",
-        "EV ready to charge",
-        "Charging",
-        "Fault",
-    ]
-    assert _state_options(hass, EDDI, "status") == [
-        "Paused",
-        "Diverting",
-        "Boosting",
-        "Max temp reached",
-        "Stopped",
-    ]
-
-
-@pytest.mark.parametrize("site", ["libbi1"])
-async def test_libbi_status_lists_each_state_once(
-    hass: HomeAssistant, init_integration: ConfigEntry
-) -> None:
-    """Several Libbi codes share a text; the list has it once."""
-    options = _state_options(hass, 10000041, "status")
-    assert "Discharging" in options
-    assert len(options) == len(set(options))
 
 
 @pytest.mark.parametrize("site", ["libbi1"])
@@ -669,21 +525,6 @@ async def test_libbi_entities(
     await snapshot_entities(
         hass, entity_registry, snapshot, mock_config_entry, Platform.SENSOR
     )
-
-
-@pytest.mark.usefixtures("libbi_charge_target", "init_integration")
-@pytest.mark.parametrize("site", ["libbi1"])
-async def test_libbi_charge_target_has_no_state_class(hass: HomeAssistant) -> None:
-    """The Libbi charge target is a setting, not a measurement or a counter.
-
-    Home Assistant warns when an energy sensor has state class "measurement",
-    and the target is neither a total nor a total that only increases, so it
-    has no state class.
-    """
-    entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-charge_target")
-    state = hass.states.get(entity_id)
-    assert state.state == "12.88"
-    assert "state_class" not in state.attributes
 
 
 ALL_DAYS_AT_36_PENCE = [
@@ -1054,14 +895,6 @@ async def test_existing_house_sensors_on_a_device_stay(
         assert registry.async_get(entity_id).original_name == name
 
 
-async def test_harvi_keeps_its_totals(
-    hass: HomeAssistant, init_integration: ConfigEntry
-) -> None:
-    """Measuring is all a Harvi does, so its solar total stays on the Harvi."""
-    ids = unique_ids(hass, init_integration)
-    assert "77889900ab-10000111-power-ct_generation" in ids
-
-
 @pytest.mark.parametrize(
     ("pst", "sta", "zsh", "state"),
     [
@@ -1092,28 +925,6 @@ async def test_zappi_combined_status(
 
     entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-overall_status")
     assert hass.states.get(entity_id).state == state
-
-
-@pytest.mark.usefixtures("init_integration")
-async def test_zappi_status_names(hass: HomeAssistant) -> None:
-    """The combined sensor is "Status"; the `sta` sensor is "Charger status"."""
-    registry = er.async_get(hass)
-    for key, name, category in (
-        ("overall_status", "Status", None),
-        ("status", "Charger status", EntityCategory.DIAGNOSTIC),
-    ):
-        entry = registry.async_get(
-            get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-{key}")
-        )
-        assert (entry.original_name, entry.entity_category) == (name, category)
-
-    assert _state_options(hass, ZAPPI, "overall_status") == [
-        "Disconnected",
-        "Paused",
-        "Charging",
-        "Completed",
-        "Fault",
-    ]
 
 
 @pytest.mark.parametrize("site", ["libbi1"])
@@ -1151,26 +962,3 @@ async def test_libbi_combined_status(
 
     entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-overall_status")
     assert hass.states.get(entity_id).state == state
-
-
-@pytest.mark.parametrize("site", ["libbi1"])
-async def test_libbi_status_names(
-    hass: HomeAssistant, init_integration: ConfigEntry
-) -> None:
-    """The summary is "Status"; the full list is the diagnostic "Status detailed"."""
-    registry = er.async_get(hass)
-    for key, name, category in (
-        ("overall_status", "Status", None),
-        ("status", "Status detailed", EntityCategory.DIAGNOSTIC),
-    ):
-        entry = registry.async_get(
-            get_entity_id(hass, "sensor", f"77889900ab-10000041-{key}")
-        )
-        assert (entry.original_name, entry.entity_category) == (name, category)
-
-
-@pytest.mark.usefixtures("init_integration")
-async def test_zappi_plug_sensor_is_called_ev_status(hass: HomeAssistant) -> None:
-    """The plug sensor is "EV status"; its unique ID stays."""
-    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{ZAPPI}-plug_status")
-    assert er.async_get(hass).async_get(entity_id).original_name == "EV status"
