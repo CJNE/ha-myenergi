@@ -62,7 +62,7 @@ test tools find them:
 
 | File | What it holds |
 | --- | --- |
-| `conftest.py` | Fixtures every test can use: `mock_myenergi` (a fake hub with a recorded site, a `HubApi`), `site` (a diagnostics file; default `eddi2_harvi2_zappi2`), `mock_config_entry`, `init_integration`, `account_api` (a fake myenergi account API, for entries with an app login) and `error_on_get_data` |
+| `conftest.py` | Fixtures every test can use: `mock_myenergi` (a fake hub with a recorded site, a `HubApi`), `site` (a diagnostics file; default `eddi2_harvi2_zappi2`), `mock_config_entry`, `init_integration` and `account_api` (a fake myenergi account API, for entries with an app login) |
 | `__init__.py` | Helpers to import: `get_entity_id`, `load_diagnostics`, `create_mock_myenergi_config_entry`, `set_up`, `next_poll`, `poll_changed_site`, `states`, `logged_problems`, and the command checks |
 | `hub_api.py` | The fake hub behind `mock_myenergi`: devices, names, energy of today, and the requests it got. `fake_hub(site)` does the same for another site inside a `with` |
 | `account_api.py` | The fake account API behind the `account_api` fixture: tariff data and failures to trigger |

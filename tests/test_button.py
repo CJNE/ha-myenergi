@@ -16,6 +16,7 @@ from syrupy.assertion import SnapshotAssertion
 from . import find_device
 from . import get_entity_id
 from . import snapshot_entities
+from .hub_api import HubApi
 
 ZAPPI = 10000021
 OTHER_ZAPPI = 10000321
@@ -49,7 +50,7 @@ async def test_entities(
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
     mock_config_entry: ConfigEntry,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """Every button of the recorded site has the expected details and state."""
     await snapshot_entities(
