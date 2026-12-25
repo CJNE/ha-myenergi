@@ -407,7 +407,7 @@ HUB_SENSORS = (
 )
 
 # Like Home power, but it uses the solar sensor of the options
-HOUSE_POWER = _power("house_power", "House power")
+HOUSE_POWER = _power("house_power", "House power - corrected")
 
 # Energy that myenergi does not count; the value is the power it is made from.
 # These functions get the coordinator, which knows the solar sensor.
@@ -421,7 +421,7 @@ HOME_ENERGY = _energy(
 )
 HOUSE_ENERGY = _energy(
     "energy_house",
-    "House energy today",
+    "House energy - corrected",
     state_class=SensorStateClass.TOTAL,
     value_fn=lambda coordinator: coordinator.house_power,
 )
