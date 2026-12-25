@@ -15,6 +15,7 @@ from unittest.mock import patch
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.energy import async_get_manager
+from homeassistant.components.energy.data import BatterySourceType
 from homeassistant.components.energy.data import DeviceConsumption
 from homeassistant.components.energy.data import GridSourceType
 from homeassistant.components.energy.validate import async_validate
@@ -355,8 +356,31 @@ async def test_libbi_battery_sensors_are_accepted(
         "stat_energy_from": discharge,
         "stat_energy_to": charge,
     }
+    # Releases before 2026.6 have no field for the state of charge.
+    if "stat_soc" in BatterySourceType.__annotations__:
+        battery["stat_soc"] = _sensor(hass, "77889900ab-10000041-state_of_charge")
 
     assert await _validation_issues(hass, [battery], []) == []
+
+
+async def test_house_is_accepted_as_a_device(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+) -> None:
+    """The corrected House sensors pass as an individual device, as the README says."""
+    freezer.move_to("2026-12-23 20:00:30+00:00")
+    entry = create_mock_myenergi_config_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await _compile_statistics(hass, freezer)
+
+    energy = _sensor(hass, "77889900ab-hub-test_username-energy_house")
+    device_power = {}
+    if "stat_rate" in DeviceConsumption.__annotations__:
+        device_power[energy] = _sensor(hass, "77889900ab-hub-test_username-house_power")
+
+    assert await _validation_issues(hass, [], [energy], device_power) == []
 
 
 async def test_today_counter_survives_the_midnight_reset(
