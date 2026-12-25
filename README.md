@@ -238,7 +238,7 @@ All sensors below are in kWh. "Today" counters start again at local midnight.
 ┌────────┐                              │               │                           └───────┘
 │        │                              │               │
 │        │── Grid import energy today ─►│               │                           ┌───────┐
-│  Grid  │                              │ Utility meter │── Consumed energy today ─►│  Eddi │
+│  Grid  │                              │  Main panel   │── Consumed energy today ─►│  Eddi │
 │        │◄─ Grid export energy today ──│               │                           └───────┘
 │        │                              │               │
 └────────┘                              │               │                           ┌───────┐
@@ -253,7 +253,7 @@ All sensors below are in kWh. "Today" counters start again at local midnight.
                                         └───────────────┘
 ```
 
-"Utility meter" is the point where all energy comes together, not a sensor. "House" is everything except Zappi, Eddi and Libbi. The hub's `Home power` shows it in W; there is no kWh sensor for it.
+"Main panel" is the point where all energy comes together, not a sensor. "House" is everything except Zappi, Eddi and Libbi. The hub's `Home power` shows it in W; there is no kWh sensor for it.
 
 **Inside a Zappi or Eddi**
 
