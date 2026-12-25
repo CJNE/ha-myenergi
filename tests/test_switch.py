@@ -26,6 +26,7 @@ from syrupy.assertion import SnapshotAssertion
 from . import assert_command_reaches_device
 from . import get_entity_id
 from . import snapshot_entities
+from .hub_api import HubApi
 
 LIBBI = 10000041
 CHARGE_FROM_GRID = f"77889900ab-{LIBBI}-charge_from_grid"
@@ -104,7 +105,7 @@ async def test_entities(
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
     mock_config_entry: ConfigEntry,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """Every switch entity of the Libbi site has the expected details and state."""
     await snapshot_entities(

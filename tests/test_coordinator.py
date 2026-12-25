@@ -41,7 +41,6 @@ from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
-from . import cloud_sends
 from . import create_mock_myenergi_config_entry
 from . import get_entity_id
 from . import load_diagnostics
@@ -56,6 +55,8 @@ from . import tariff_state
 from . import without_devices
 from .account_api import AccountApi
 from .const import MOCK_APP_CONFIG
+from .hub_api import HubApi
+from .hub_api import fake_hub
 
 ERROR_REPLY = {"status": -14, "statustext": "Service unavailable"}
 
@@ -87,7 +88,7 @@ async def test_cloud_unavailable(
     A refused app login is treated the same: it says nothing about the API key,
     so no re-login form is opened.
     """
-    with patch("pymyenergi.client.MyenergiClient.refresh", side_effect=error):
+    with patch("pymyenergi.connection.Connection.get", side_effect=error):
         for _ in range(3):
             await next_poll(hass, freezer)
 
@@ -104,9 +105,7 @@ async def test_refused_api_key_while_running_asks_for_a_new_one(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
 ) -> None:
     """A refused API key makes entities unavailable and opens the re-login form."""
-    with patch(
-        "pymyenergi.client.MyenergiClient.refresh", side_effect=WrongCredentials
-    ):
+    with patch("pymyenergi.connection.Connection.get", side_effect=WrongCredentials):
         await next_poll(hass, freezer)
 
     assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
@@ -119,9 +118,7 @@ async def test_entities_recover_after_outage(
 ) -> None:
     """Once the cloud answers again, entities show their values again."""
     before = states_from_cloud(hass, init_integration)
-    with patch(
-        "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
-    ):
+    with patch("pymyenergi.connection.Connection.get", side_effect=TimeoutException):
         await next_poll(hass, freezer)
 
     await next_poll(hass, freezer)
@@ -143,7 +140,7 @@ async def test_second_outage_is_logged_again(
     """
     for _ in range(2):
         with patch(
-            "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
+            "pymyenergi.connection.Connection.get", side_effect=TimeoutException
         ):
             await next_poll(hass, freezer)
             await next_poll(hass, freezer)
@@ -167,9 +164,7 @@ async def test_unload_during_outage(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
 ) -> None:
     """The integration can be removed while the cloud is down."""
-    with patch(
-        "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
-    ):
+    with patch("pymyenergi.connection.Connection.get", side_effect=TimeoutException):
         await next_poll(hass, freezer)
         assert await hass.config_entries.async_unload(init_integration.entry_id)
         await hass.async_block_till_done()
@@ -181,7 +176,7 @@ async def test_app_token_refresh_fails_while_polling(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """A token that cannot be renewed stops the tariff, not the devices."""
@@ -238,7 +233,7 @@ def _refuse_app_login(account_api: AccountApi) -> None:
 async def test_refused_app_password_while_running_asks_for_a_new_one(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """Only the app login is asked for, the devices go on, and the tariff returns."""
@@ -270,7 +265,7 @@ async def test_refused_app_password_while_running_asks_for_a_new_one(
 
 async def test_app_login_can_be_removed_when_it_is_refused(
     hass: HomeAssistant,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """Clearing both fields keeps the devices and drops the app login."""
@@ -296,16 +291,14 @@ def _asked_logins(hass: HomeAssistant) -> list[str]:
 
 async def test_refused_api_key_is_asked_for_when_the_app_login_is_refused_too(
     hass: HomeAssistant,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """The devices need the API key, so it is asked for before the app password."""
     _refuse_app_login(account_api)
     entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
 
-    with patch(
-        "pymyenergi.client.MyenergiClient.refresh", side_effect=WrongCredentials()
-    ):
+    with patch("pymyenergi.connection.Connection.get", side_effect=WrongCredentials()):
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
 
@@ -315,7 +308,7 @@ async def test_refused_api_key_is_asked_for_when_the_app_login_is_refused_too(
 async def test_api_key_refused_later_replaces_the_app_password_question(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """A pending app password form does not hide that the devices stopped."""
@@ -324,9 +317,7 @@ async def test_api_key_refused_later_replaces_the_app_password_question(
     await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
     assert _asked_logins(hass) == ["reauth_app"]
 
-    with patch(
-        "pymyenergi.client.MyenergiClient.refresh", side_effect=WrongCredentials()
-    ):
+    with patch("pymyenergi.connection.Connection.get", side_effect=WrongCredentials()):
         await next_poll(hass, freezer)
 
     assert _asked_logins(hass) == ["reauth_confirm"]
@@ -343,7 +334,7 @@ async def test_api_key_refused_later_replaces_the_app_password_question(
 async def test_account_tariff_unavailable_at_setup(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
     outage: dict,
 ) -> None:
@@ -372,7 +363,7 @@ async def test_account_tariff_unavailable_at_setup(
 
 async def test_account_error_reply_is_not_read_as_no_schedule(
     hass: HomeAssistant,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """An error object from the account API makes the tariff unavailable."""
@@ -385,7 +376,7 @@ async def test_account_error_reply_is_not_read_as_no_schedule(
 
 async def test_account_tariff_is_read_for_an_own_location(
     hass: HomeAssistant,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """An owner has no invitation id, and sending an empty one fails the read."""
@@ -399,7 +390,7 @@ async def test_account_tariff_outage_while_polling_is_logged_once(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """A failed hourly tariff poll shows unavailable sensors and one log line.
@@ -431,7 +422,7 @@ async def test_account_tariff_outage_while_polling_is_logged_once(
 
 
 def _reply_with_devices(devices) -> dict:
-    """Return what MyenergiClient.fetch_data returns, with another device list."""
+    """Return the recorded site with another device list."""
     reply = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))
     reply["devices"] = devices
     return reply
@@ -455,10 +446,7 @@ async def test_unexpected_device_list(
     """A reply that is not a list of devices is one failed update, logged once."""
     before = states_from_cloud(hass, init_integration)
 
-    with patch(
-        "pymyenergi.client.MyenergiClient.fetch_data",
-        return_value=_reply_with_devices(devices),
-    ):
+    with fake_hub(_reply_with_devices(devices)):
         for _ in range(3):
             await next_poll(hass, freezer)
 
@@ -476,21 +464,20 @@ async def test_unexpected_history_reply(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
     freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
     init_integration: ConfigEntry,
 ) -> None:
-    """A history reply without the device's key (#806) keeps the live data.
+    """A history reply without the device's rows (#806) keeps the live data.
 
     The "today" totals keep their last value, with one warning however often
     the read fails.
     """
     before = states_from_cloud(hass, init_integration)
 
-    with patch(
-        "pymyenergi.zappi.Zappi.fetch_history_data", side_effect=KeyError("U10000021")
-    ):
-        # History is read again five minutes after setup, and fails twice
-        await next_poll(hass, freezer, timedelta(minutes=5))
-        await next_poll(hass, freezer, timedelta(minutes=5))
+    mock_myenergi.history["Z"] = None
+    # History is read again five minutes after setup, and fails twice
+    await next_poll(hass, freezer, timedelta(minutes=5))
+    await next_poll(hass, freezer, timedelta(minutes=5))
 
     assert states_from_cloud(hass, init_integration) == before
     problems = logged_problems(caplog)
@@ -555,7 +542,7 @@ async def test_device_gone_from_the_reply_is_unavailable_after_five_minutes(
     seen_before = hass.states.get(last_seen).state
 
     await poll_changed_site(hass, freezer, without_eddi)
-    with cloud_sends(without_eddi):
+    with fake_hub(without_eddi):
         await next_poll(hass, freezer, timedelta(minutes=4))
         assert hass.states.get(eddi_mode).state == mode_before
 
@@ -580,7 +567,7 @@ async def _set_up_at(
 
 
 async def test_history_is_read_every_five_minutes(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: HubApi
 ) -> None:
     """Polls in between use the history that was read before."""
     with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
@@ -595,7 +582,7 @@ async def test_history_is_read_every_five_minutes(
 
 
 async def test_history_is_read_at_once_on_a_new_day(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: HubApi
 ) -> None:
     """The "today" counters start again with the first poll after midnight."""
     with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
@@ -607,7 +594,7 @@ async def test_history_is_read_at_once_on_a_new_day(
 
 
 async def test_history_is_read_on_every_poll_before_midnight(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: HubApi
 ) -> None:
     """The last five minutes of a day are not lost from its "today" counters."""
     with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
@@ -618,8 +605,42 @@ async def test_history_is_read_on_every_poll_before_midnight(
     assert history.await_count == 4
 
 
+@pytest.mark.parametrize(
+    ("start", "reads"),
+    [
+        pytest.param("2026-10-25 22:30:30", [24], id="25-hour-day"),
+        pytest.param("2026-10-25 22:55:30", [24], id="25-hour-day-has-an-hour-left"),
+        pytest.param("2026-10-25 23:10:30", [25], id="25-hour-day-last-hour"),
+        pytest.param("2026-10-25 23:55:30", [25] * 4, id="25-hour-day-before-midnight"),
+        pytest.param("2027-03-28 22:55:30", [24] * 4, id="23-hour-day-before-midnight"),
+    ],
+)
+async def test_history_when_the_clock_changes(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    start: str,
+    reads: list[int],
+) -> None:
+    """A day of 23 or 25 hours is read to its end; `reads` are the hours asked for.
+
+    In London 25 October 2026 ends at 00:00 UTC, 25 hours after it started, and
+    28 March 2027 at 23:00 UTC, after 23 hours.
+    """
+    await hass.config.async_set_time_zone("Europe/London")
+    freezer.move_to(f"{start}+00:00")
+    entry = create_mock_myenergi_config_entry(hass)
+    with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        for _ in range(3):
+            await next_poll(hass, freezer)
+
+    assert [call.args[1] for call in history.await_args_list] == reads
+
+
 async def test_failed_history_read_is_retried_after_five_minutes(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: HubApi
 ) -> None:
     """A failing history read is not repeated on every poll."""
     with patch(
@@ -637,7 +658,7 @@ async def test_failed_history_read_is_retried_after_five_minutes(
 
 
 async def test_failed_history_read_is_not_repeated_on_every_poll_before_midnight(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: HubApi
 ) -> None:
     """The reads on every poll before midnight stop when a read fails."""
     with patch(
@@ -657,7 +678,7 @@ async def test_failed_history_read_is_not_repeated_on_every_poll_before_midnight
 
 
 async def test_failed_first_history_read_retries_the_setup(
-    hass: HomeAssistant, mock_myenergi: None
+    hass: HomeAssistant, mock_myenergi: HubApi
 ) -> None:
     """Without any totals yet, setup waits instead of showing wrong ones."""
     entry = create_mock_myenergi_config_entry(hass)

@@ -5,8 +5,6 @@ from __future__ import annotations
 import copy
 import json
 import logging
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import timedelta
 from typing import Any
 from unittest.mock import AsyncMock
@@ -41,6 +39,7 @@ except ImportError:
 
 from .const import MOCK_APP_CONFIG
 from .const import MOCK_CONFIG
+from .hub_api import fake_hub
 
 TEST_CONFIG_ENTRY_ID = "77889900ab"
 
@@ -58,13 +57,6 @@ def get_entity_id(hass: HomeAssistant, domain: str, unique_id: str) -> str:
     entity_id = er.async_get(hass).async_get_entity_id(domain, DOMAIN, unique_id)
     assert entity_id, f"No {domain} entity with unique_id {unique_id}"
     return entity_id
-
-
-def load_fixture_json(name: str) -> Any:
-    """Load a JSON file from tests/fixtures/."""
-    with open(f"tests/fixtures/{name}.json") as json_file:
-        data = json.load(json_file)
-        return data
 
 
 # What the myenergi cloud reports about the hub. Every diagnostics file in
@@ -193,6 +185,18 @@ def states_from_cloud(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]
     return found
 
 
+def entity_states(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
+    """Return the state of every entity of the entry, by unique_id without its id."""
+    return {
+        entity.unique_id.removeprefix(f"{entry.entry_id}-"): hass.states.get(
+            entity.entity_id
+        ).state
+        for entity in er.async_entries_for_config_entry(
+            er.async_get(hass), entry.entry_id
+        )
+    }
+
+
 def logged_problems(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     """Return errors from anywhere, and warnings from the integration or pymyenergi.
 
@@ -252,26 +256,9 @@ def without_devices(data: dict, *kinds: str) -> dict:
     return data
 
 
-@contextmanager
-def cloud_sends(data: dict) -> Iterator[None]:
-    """Make the mocked cloud send this site, with the recorded history."""
-    with (
-        patch("pymyenergi.client.MyenergiClient.fetch_data", return_value=data),
-        patch(
-            "pymyenergi.zappi.Zappi.fetch_history_data",
-            return_value=load_fixture_json("history_zappi"),
-        ),
-        patch(
-            "pymyenergi.eddi.Eddi.fetch_history_data",
-            return_value=load_fixture_json("history_eddi"),
-        ),
-    ):
-        yield
-
-
 async def set_up(hass: HomeAssistant, entry: ConfigEntry, data: dict) -> None:
     """Set up the integration with a changed copy of a recorded site."""
-    with cloud_sends(data):
+    with fake_hub(data):
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
@@ -305,7 +292,7 @@ async def poll_changed_site(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, data: dict
 ) -> None:
     """Make the cloud send changed data, then run the next poll."""
-    with cloud_sends(data):
+    with fake_hub(data):
         await next_poll(hass, freezer)
 
 

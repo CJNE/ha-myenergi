@@ -62,16 +62,19 @@ def test_tariff_kind_reads_text_booleans(row, expected):
     [(0, "00:00"), (330, "05:30"), (1410, "23:30"), (1440, "24:00")],
 )
 def test_minutes_to_text(minutes, expected):
+    """Minutes after midnight are shown as a clock time, up to 24:00."""
     assert minutes_to_text(minutes) == expected
 
 
 def test_describe_schedules_is_readable():
+    """Each price schedule is one readable line with its days, times and price."""
     described = describe_schedules(REAL_SCHEDULES)
     assert described[0]["bands"][0] == {"from": "00:00", "to": "05:30", "price": 0.07}
     assert described[0]["days"] == [1, 2, 3, 4, 5, 6, 0]
 
 
 def test_pick_hub_prefers_the_polled_serial():
+    """With several hubs on an account, the one that is polled is chosen."""
     hubs = [{"serialNo": "111", "hubId": "a"}, {"serialNo": "24047041", "hubId": "b"}]
     assert pick_hub(hubs, 24047041)["hubId"] == "b"
     assert pick_hub(hubs, 999)["hubId"] == "a"

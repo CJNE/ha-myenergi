@@ -68,6 +68,7 @@ from .account_api import OCTOPUS_GO
 from .account_api import AccountApi
 from .account_api import half_hour_prices
 from .const import MOCK_APP_CONFIG
+from .hub_api import HubApi
 
 ZAPPI = 10000021
 ZAPPI_2 = 10000321
@@ -110,7 +111,7 @@ async def test_grid_power_import_and_export(
 
 
 async def test_missing_grid_power_is_unknown(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
 ) -> None:
     """Without a grid power reading, import and export are unknown, not 0."""
     with patch(
@@ -126,7 +127,7 @@ async def test_missing_grid_power_is_unknown(
 
 
 async def test_charging_power_exists_without_a_reading(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
 ) -> None:
     """A charger that sends no power at startup still gets its hub sensor."""
     with patch(
@@ -152,7 +153,7 @@ async def _set_up_with_zappi_clamp_1(
 
 
 async def test_hub_battery_power_with_a_battery_clamp(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
 ) -> None:
     """A clamp that measures a battery gives the hub a battery power sensor."""
     await _set_up_with_zappi_clamp_1(hass, mock_config_entry, "AC Battery")
@@ -162,7 +163,7 @@ async def test_hub_battery_power_with_a_battery_clamp(
 
 
 async def test_no_hub_battery_power_without_a_battery_clamp(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
 ) -> None:
     """Without a battery clamp the hub has no battery power sensor."""
     await _set_up_with_zappi_clamp_1(hass, mock_config_entry, "Internal Load")
@@ -368,14 +369,15 @@ async def test_zappi_with_unused_ct4_to_ct6(
     assert logged_problems(caplog) == []
 
 
+@pytest.mark.parametrize("unplugged", [127, REMOVED], ids=["no-probe", "left-out"])
 async def test_eddi_probe_unplugged_while_running(
-    hass: HomeAssistant, set_device_field
+    hass: HomeAssistant, set_device_field, unplugged: object
 ) -> None:
     """A probe that is no longer there shows unknown, not -1 °C, until it is back."""
     entity_id = get_entity_id(hass, "sensor", "77889900ab-10000002-temp_1")
     assert hass.states.get(entity_id).state == "48"
 
-    await set_device_field(10000002, "tp1", 127)
+    await set_device_field(10000002, "tp1", unplugged)
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
 
     await set_device_field(10000002, "tp1", 50)
@@ -513,7 +515,7 @@ async def test_entities(
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
     mock_config_entry: ConfigEntry,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """Every sensor entity of the recorded site has the expected details and state."""
     # The start of the day is in the snapshot
@@ -542,7 +544,7 @@ async def test_libbi_entities(
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
     mock_config_entry: ConfigEntry,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """Every sensor entity of the Libbi site has the expected details and state."""
     # The start of the day is in the snapshot
@@ -574,7 +576,7 @@ ALL_DAYS_AT_36_PENCE = [
 )
 async def test_import_price_unit(
     hass: HomeAssistant,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
     currency: str,
     options: dict,
@@ -602,7 +604,7 @@ async def test_import_price_unit(
 async def test_import_price_of_a_dynamic_tariff(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """Without a saved schedule, Import price is myenergi's price of this half hour.
@@ -635,7 +637,7 @@ async def test_import_price_of_a_dynamic_tariff(
 
 
 async def test_import_price_unknown_when_the_price_read_fails(
-    hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
+    hass: HomeAssistant, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
     """A failing price read leaves the supplier and tariff available."""
     account_api.price_error = MyenergiException(500)
@@ -647,7 +649,7 @@ async def test_import_price_unknown_when_the_price_read_fails(
 
 
 async def test_saved_schedule_needs_no_price_read(
-    hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
+    hass: HomeAssistant, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
     """With a saved schedule the half-hour prices are not asked for."""
     account_api.schedules = ALL_DAYS_AT_36_PENCE
@@ -662,7 +664,7 @@ async def test_saved_schedule_needs_no_price_read(
 async def test_import_price_when_only_tomorrows_read_fails(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """A failing read of tomorrow's prices keeps today's."""
@@ -680,7 +682,7 @@ async def test_import_price_when_only_tomorrows_read_fails(
 async def test_import_price_when_tomorrow_is_not_published_at_midnight(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """Without prices for tomorrow, today's are shown, and the new day's are asked for.
@@ -708,7 +710,7 @@ async def test_import_price_when_tomorrow_is_not_published_at_midnight(
 async def test_import_price_keeps_known_prices_when_a_later_read_fails(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """Prices read before are used when the hourly price read fails."""
@@ -726,7 +728,7 @@ async def test_import_price_keeps_known_prices_when_a_later_read_fails(
 async def test_import_price_keeps_known_prices_when_a_later_reply_is_empty(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """An empty reply for a day does not remove prices already read."""
@@ -745,7 +747,7 @@ async def test_import_price_keeps_known_prices_when_a_later_reply_is_empty(
 async def test_import_price_drops_known_prices_when_the_tariff_changes(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
     error: Exception | None,
 ) -> None:
@@ -786,7 +788,7 @@ async def _set_up_at(hass, freezer, account_api, moment: time) -> None:
 async def test_price_forecast_sensors(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
     key: str,
     state: str,
@@ -805,7 +807,7 @@ async def test_price_forecast_sensors(
 async def test_price_sensors_follow_the_clock_past_midnight(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """The next price can be tomorrow's, and at midnight tomorrow becomes today."""
@@ -832,7 +834,7 @@ async def test_price_sensors_follow_the_clock_past_midnight(
     ],
 )
 async def test_price_forecast_unknown_without_prices(
-    hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi, key: str
+    hass: HomeAssistant, mock_myenergi: HubApi, account_api: AccountApi, key: str
 ) -> None:
     """Without prices the forecast sensors are unknown."""
     await set_up_with_app_login(hass)
@@ -866,7 +868,7 @@ async def test_zappi_smart_boost_ready_by(
 
 
 async def test_eddi_plus_external_clamps(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
 ) -> None:
     """An Eddi+ gets a power sensor for each clamp 4 to 6 that is set up (#808)."""
     site = load_diagnostics("eddi2_harvi2_zappi2")
@@ -903,7 +905,7 @@ async def test_unused_ct1_to_ct3_get_no_sensor(
 
 
 async def test_clamp_without_a_reading_gets_a_sensor(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
 ) -> None:
     """A clamp that is set up gets a sensor, also when it measures nothing.
 
@@ -921,7 +923,7 @@ async def test_clamp_without_a_reading_gets_a_sensor(
 
 
 async def test_clamp_set_up_later_gets_a_sensor_after_a_reload(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
 ) -> None:
     """A user who first gives a clamp a type later only has to reload."""
     site = load_diagnostics("eddi2_harvi2_zappi2")
@@ -939,7 +941,7 @@ async def test_clamp_set_up_later_gets_a_sensor_after_a_reload(
 
 
 async def test_existing_sensor_of_an_unused_clamp_stays(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
 ) -> None:
     """An install that already has a sensor for an unused clamp keeps it working.
 
@@ -973,7 +975,10 @@ HOUSE_SENSORS = {
 
 @pytest.mark.parametrize("site", HOUSE_SENSORS)
 async def test_house_figures_are_only_on_the_hub(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None, site: str
+    hass: HomeAssistant,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    site: str,
 ) -> None:
     """A new install gets no second grid or solar sensor on a device."""
     await set_up(hass, mock_config_entry, load_diagnostics(site))
@@ -986,7 +991,10 @@ async def test_house_figures_are_only_on_the_hub(
 
 @pytest.mark.parametrize("site", HOUSE_SENSORS)
 async def test_existing_house_sensors_on_a_device_stay(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None, site: str
+    hass: HomeAssistant,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    site: str,
 ) -> None:
     """An install that already has these sensors keeps them, as they may be in use."""
     registry = er.async_get(hass)
@@ -1101,7 +1109,7 @@ async def _start_home_energy(
 async def test_home_energy_adds_up_home_power(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     home_power: PropertyMock,
 ) -> None:
     """Energy is the average of two readings times the time between them.
@@ -1120,7 +1128,7 @@ async def test_home_energy_adds_up_home_power(
 async def test_home_energy_starts_again_at_midnight(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     home_power: PropertyMock,
 ) -> None:
     """A new local day counts from midnight, not from the last reading before it.
@@ -1142,7 +1150,7 @@ async def test_home_energy_starts_again_at_midnight(
 async def test_home_energy_keeps_its_total_after_a_reload(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     home_power: PropertyMock,
 ) -> None:
     """The total of today is still there after a reload; yesterday's is not."""
@@ -1164,15 +1172,13 @@ async def test_home_energy_keeps_its_total_after_a_reload(
 async def test_home_energy_keeps_its_total_after_a_reload_in_an_outage(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     home_power: PropertyMock,
 ) -> None:
     """The total also comes back when the sensor was unavailable at the reload."""
     entry = await _start_home_energy(hass, freezer, "2026-12-24 20:00:30+00:00")
     await next_poll(hass, freezer, timedelta(minutes=5))
-    with patch(
-        "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
-    ):
+    with patch("pymyenergi.connection.Connection.get", side_effect=TimeoutException):
         await next_poll(hass, freezer)
     assert _home_energy(hass).state == STATE_UNAVAILABLE
 
@@ -1185,7 +1191,7 @@ async def test_home_energy_keeps_its_total_after_a_reload_in_an_outage(
 async def test_home_energy_does_not_guess_a_long_gap(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     home_power: PropertyMock,
 ) -> None:
     """Time without a reading adds nothing when it lasts longer than 10 minutes."""
@@ -1201,7 +1207,7 @@ async def test_home_energy_does_not_guess_a_long_gap(
 async def test_home_energy_bridges_a_missing_reading(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     home_power: PropertyMock,
 ) -> None:
     """One reading without home power is bridged by the ones around it."""
@@ -1216,7 +1222,7 @@ async def test_home_energy_bridges_a_missing_reading(
 
 
 async def test_home_energy_is_unknown_without_home_power(
-    hass: HomeAssistant, mock_myenergi: None, home_power: PropertyMock
+    hass: HomeAssistant, mock_myenergi: HubApi, home_power: PropertyMock
 ) -> None:
     """A site that never sends grid power gets no made-up 0 kWh."""
     home_power.return_value = None
@@ -1242,7 +1248,7 @@ def _set_solar(hass: HomeAssistant, state: str, unit: str = "W") -> None:
 async def test_house_sensors_equal_home_when_nothing_needs_correcting(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     home_power: PropertyMock,
 ) -> None:
     """Without a solar sensor or hybrid inverter, house and home show the same."""
@@ -1266,7 +1272,7 @@ async def test_house_sensors_equal_home_when_nothing_needs_correcting(
 )
 async def test_house_power_counts_clamps_that_home_power_misses(
     hass: HomeAssistant,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     home_power: PropertyMock,
     clamp: str,
     power: int,
@@ -1306,7 +1312,7 @@ async def test_house_power_counts_clamps_that_home_power_misses(
 async def test_house_power_uses_the_solar_sensor(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     now: str,
     solar: str,
     unit: str,
@@ -1340,7 +1346,7 @@ async def test_house_power_uses_the_solar_sensor(
 async def test_solar_sensor_does_not_replace_battery_clamps(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     clamp: str,
     power: int,
     expected: str,
@@ -1362,7 +1368,7 @@ async def test_solar_sensor_does_not_replace_battery_clamps(
 
 
 async def test_house_energy_adds_up_corrected_power(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: HubApi
 ) -> None:
     """House energy is made from the corrected power, not from home power.
 
@@ -1389,7 +1395,7 @@ async def test_house_energy_adds_up_corrected_power(
 async def test_house_sensors_survive_a_bad_solar_value(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A solar value that is not a number gives no errors, and the next one counts."""
@@ -1412,7 +1418,7 @@ async def test_house_sensors_survive_a_bad_solar_value(
 
 
 async def test_house_power_is_unknown_when_the_solar_sensor_does_not_exist(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: HubApi
 ) -> None:
     """A missing solar sensor gives unknown, until it is there."""
     freezer.move_to("2026-12-24 20:00:30+00:00")
