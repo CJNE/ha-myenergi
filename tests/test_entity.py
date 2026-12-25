@@ -19,6 +19,7 @@ from . import next_poll
 from . import set_up_with_app_login
 from . import tariff_state
 from .account_api import AccountApi
+from .hub_api import HubApi
 
 TEST_ZAPPI_SELECT_CHARGE_MODE = ("select", "77889900ab-10000021-charge_mode")
 
@@ -46,7 +47,7 @@ async def test_existing_entity_id_is_kept(
 
 
 async def test_tariff_sensor_names(
-    hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
+    hass: HomeAssistant, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
     """Tariff sensors are named after the account device: site name, account, what."""
     await set_up_with_app_login(hass)

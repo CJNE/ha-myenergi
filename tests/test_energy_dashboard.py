@@ -80,7 +80,7 @@ def _grid_source(price_id: str) -> dict:
 
 async def test_energy_dashboard_cost(
     hass: HomeAssistant,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """10 kWh at 36p costs 3.60 pounds."""
@@ -121,7 +121,7 @@ async def _compile_statistics(hass: HomeAssistant, freezer) -> None:
 async def test_old_pence_statistics_get_a_units_changed_repair(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """Statistics stored in p/kWh by an earlier version are flagged, not converted."""
@@ -238,7 +238,7 @@ def _grid_meters(grid_import: str, grid_export: str, power: str) -> dict:
 async def test_grid_and_device_sensors_are_accepted(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """The grid sensors and each Zappi and Eddi energy sensor pass validation.
 
@@ -267,7 +267,7 @@ async def test_grid_and_device_sensors_are_accepted(
 async def test_solar_and_two_power_sensors_are_accepted(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """The solar, "Two sensors" grid and device power setup the README lists.
 
@@ -316,7 +316,7 @@ async def test_solar_and_two_power_sensors_are_accepted(
 async def test_validation_reports_a_sensor_that_is_not_energy(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """The check above can fail: a status sensor is not accepted as a device."""
     entry = create_mock_myenergi_config_entry(hass)
@@ -365,7 +365,7 @@ async def test_libbi_battery_sensors_are_accepted(
 async def test_house_is_accepted_as_a_device(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """The corrected House sensors pass as an individual device, as the README says."""
     freezer.move_to("2026-12-23 20:00:30+00:00")
