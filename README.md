@@ -282,57 +282,8 @@ statistics of `Import price` in the old unit and shows a repair under **Settings
 System > Repairs** saying the unit changed. Delete the old statistics there, or keep
 them.
 
-### Changing the tariff
-
-Two actions write back to the account.
-
-#### `myenergi.set_energy_tariff`
-
-Sets the supplier and tariff. Use the names myenergi itself uses; an unknown
-name reports the valid choices. Your home settings, such as solar panels and
-heat pump, are sent back as they are stored.
-
-Against a real myenergi account this action has only been tried with the tariff
-that was already set. Check the result in the myenergi app when you change it.
-
-```yaml
-action: myenergi.set_energy_tariff
-data:
-  supplier: Octopus Energy
-  tariff: Dual Rate (eg economy 7)
-```
-
-#### `myenergi.set_tariff_prices`
-
-Replaces the half-hourly import price schedule. **This sends the whole
-schedule, so anything left out is cleared.** A weekday may appear in only one
-schedule, every half hour of a day needs exactly one price, and prices are
-whole pence from 1 to 99. Day numbers are 0 for Sunday through 6 for Saturday,
-and times are local wall clock.
-
-```yaml
-action: myenergi.set_tariff_prices
-data:
-  schedules:
-    - days: [1, 2, 3, 4, 5, 6, 0]
-      bands:
-        - from: "00:00"
-          to: "05:30"
-          price: 7
-        - from: "05:30"
-          to: "23:30"
-          price: 27
-        - from: "23:30"
-          to: "24:00"
-          price: 7
-```
-
-Writing a cheap price band is what makes a Libbi charge from the grid during an
-ad-hoc cheap import period, since the app's charging mode cannot be set directly.
-
-Changing to a *genuinely different* supplier or tariff is not well tested and
-may discard the price schedule; re-sending the current supplier and tariff is
-the tested path.
+To change your supplier, tariff or prices, use the myenergi app or website. The
+integration only reads them.
 
 ## Troubleshooting
 
