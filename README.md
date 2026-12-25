@@ -226,20 +226,29 @@ All sensors below are in kWh. "Today" counters start again at local midnight.
 
 **The house**
 
-```mermaid
-flowchart LR
-    grid(("Grid"))
-    solar(("Solar"))
-    battery(("Libbi battery"))
-    home(("Your home"))
-    devices(("Zappi and Eddi"))
-
-    grid -- "Grid import energy today" --> home
-    home -- "Grid export energy today" --> grid
-    solar -- "Solar generation energy today" --> home
-    home -- "Battery charge energy today" --> battery
-    battery -- "Battery discharge energy today" --> home
-    home -- "Consumed energy today" --> devices
+```text
+                                ┌───────────┐
+                                │   Solar   │
+                                └─────┬─────┘
+                                      │ Solar generation energy today
+                                      ▼
+                                ┌───────────┐                                ┌───────────┐
+                                │           │ ◄─ Grid import energy today ── │           │
+                                │ Your home │                                │   Grid    │
+                                │           │ ── Grid export energy today ─► │           │
+                                └─┬───────┬─┘                                └───────────┘
+                                  │   ▲   │
+                                  │   │   │                                  ┌───────────┐
+                                  │   │   └───── Consumed energy today ────► │ Zappi and │
+                                  │   │                                      │   Eddi    │
+                                  │   │                                      └───────────┘
+           Battery charge energy  │   │  Battery discharge energy
+                            today │   │  today
+                                  ▼   │
+                                ┌─────┴─────┐
+                                │   Libbi   │
+                                │  battery  │
+                                └───────────┘
 ```
 
 **Inside a Zappi or Eddi**
