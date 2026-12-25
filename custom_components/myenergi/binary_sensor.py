@@ -81,10 +81,11 @@ class MyenergiBinarySensor(MyenergiEntity, BinarySensorEntity):
         return f"{self.config_entry.entry_id}-{self.device.serial_number}-{self.meta['prop_name']}"
 
     @property
-    def is_on(self):
+    def is_on(self) -> bool | None:
         """Return the state of the sensor."""
         value = operator.attrgetter(self.meta["prop_name"])(self.device)
-        return value
+        # Some flags come as 0 or 1
+        return None if value is None else bool(value)
 
     @property
     def icon(self):

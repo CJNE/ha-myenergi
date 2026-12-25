@@ -1,5 +1,6 @@
 """MyenergiEntity class"""
 
+import datetime
 import logging
 from collections.abc import Awaitable
 from datetime import timedelta
@@ -150,13 +151,13 @@ class MyenergiEntity(CoordinatorEntity):
             raise cannot_run("not_supported")
         return command
 
-    async def start_boost(self, amount: float) -> None:
+    async def start_boost(self, amount: int) -> None:
         """Start boost."""
         _LOGGER.debug("Start boost called, amount %s", amount)
         start = self._device_command("start_boost")
         await self.send_command(start(amount), ignored="boost_needs_eco")
 
-    async def start_eddi_boost(self, target: str, time: float) -> None:
+    async def start_eddi_boost(self, target: str, time: int) -> None:
         """Start eddi boost."""
         _LOGGER.debug("Start eddi boost called, time %s target %s", time, target)
         boost = self._device_command("manual_boost")
@@ -164,12 +165,11 @@ class MyenergiEntity(CoordinatorEntity):
             raise cannot_run("unknown_boost_target", target=target)
         await self.send_command(boost(target, time))
 
-    async def start_smart_boost(self, amount: float, when: str) -> None:
+    async def start_smart_boost(self, amount: int, when: datetime.time) -> None:
         """Start smart boost."""
         _LOGGER.debug("Start smart boost called, amount %s when %s", amount, when)
         start = self._device_command("start_smart_boost")
-        when = when.replace(":", "")[:4]
-        await self.send_command(start(amount, when))
+        await self.send_command(start(amount, f"{when:%H%M}"))
 
     async def stop_boost(self) -> None:
         """Stop boost."""
@@ -181,7 +181,7 @@ class MyenergiEntity(CoordinatorEntity):
         _LOGGER.debug("unlock called")
         await self.send_command(self._device_command("unlock")())
 
-    async def libbi_set_charge_target(self, chargetarget: float) -> None:
+    async def libbi_set_charge_target(self, chargetarget: int) -> None:
         """Set libbi charge target."""
         _LOGGER.debug("Setting libbi charge target to %s Wh", chargetarget)
         set_target = self._device_command("set_charge_target")
