@@ -69,7 +69,7 @@ MAX_READING_GAP = timedelta(minutes=10)
 class MyenergiSensorDescription(SensorEntityDescription):
     """Describe a sensor of a device, or of the hub.
 
-    The functions get the pymyenergi device, or the client for hub sensors.
+    The functions get the pymyenergi device, or the coordinator for hub sensors.
     """
 
     # Reads the value; by default the attribute named like the key
@@ -330,18 +330,16 @@ def _grid_power(key: str, name: str, value_fn=None, exists_fn=lambda _: True):
     )
 
 
-def _grid_export(client) -> int | None:
+def _grid_export(coordinator) -> int | None:
     """Return the power going to the grid, or None without a reading."""
-    if client.power_grid is None:
-        return None
-    return abs(min(0, client.power_grid))
+    grid = coordinator.client.power_grid
+    return None if grid is None else abs(min(0, grid))
 
 
-def _grid_import(client) -> int | None:
+def _grid_import(coordinator) -> int | None:
     """Return the power coming from the grid, or None without a reading."""
-    if client.power_grid is None:
-        return None
-    return max(0, client.power_grid)
+    grid = coordinator.client.power_grid
+    return None if grid is None else max(0, grid)
 
 
 HUB_SENSORS = (
@@ -396,14 +394,22 @@ HUB_SENSORS = (
     _grid_power(
         "power_charging",
         "Total charging power",
-        exists_fn=lambda client: CT_LOAD in client.get_power_totals(),
+        exists_fn=lambda coordinator: CT_LOAD in coordinator.client.get_power_totals(),
     ),
     _grid_power(
         "power_battery",
         "Battery power",
-        exists_fn=lambda client: CT_BATTERY in client.get_power_totals(),
+        exists_fn=lambda coordinator: (
+            CT_BATTERY in coordinator.client.get_power_totals()
+        ),
     ),
     _grid_power("consumption_home", "Home power"),
+    # Home power with corrections, see the coordinator
+    _power(
+        "house_power",
+        "House power - corrected",
+        value_fn=lambda coordinator: coordinator.house_power,
+    ),
 )
 
 # Energy that myenergi does not count; the value is the power it is made from
@@ -413,7 +419,13 @@ HOME_ENERGY = _energy(
     # Home power can be negative for a moment, so the energy can go down
     state_class=SensorStateClass.TOTAL,
     entity_category=EntityCategory.DIAGNOSTIC,
-    value_fn=lambda client: client.consumption_home,
+    value_fn=lambda coordinator: coordinator.client.consumption_home,
+)
+HOUSE_ENERGY = _energy(
+    "energy_house",
+    "House energy - corrected",
+    state_class=SensorStateClass.TOTAL,
+    value_fn=lambda coordinator: coordinator.house_power,
 )
 
 
@@ -681,9 +693,12 @@ async def async_setup_entry(hass, entry, async_add_devices):
     sensors = [
         MyenergiHubSensor(coordinator, entry, description)
         for description in HUB_SENSORS
-        if description.exists_fn(coordinator.client)
+        if description.exists_fn(coordinator)
     ]
-    sensors.append(MyenergiEnergyFromPowerSensor(coordinator, entry, HOME_ENERGY))
+    sensors += [
+        MyenergiEnergyFromPowerSensor(coordinator, entry, description)
+        for description in (HOME_ENERGY, HOUSE_ENERGY)
+    ]
     registry = er.async_get(hass)
     registered = {
         registry_entry.unique_id
@@ -901,10 +916,9 @@ class MyenergiHubSensor(MyenergiHub, SensorEntity):
     @property
     def native_value(self):
         """Return the value of the sensor."""
-        value_fn = self.entity_description.value_fn or operator.attrgetter(
-            self.entity_description.key
-        )
-        return value_fn(self.coordinator.client)
+        if self.entity_description.value_fn:
+            return self.entity_description.value_fn(self.coordinator)
+        return getattr(self.coordinator.client, self.entity_description.key)
 
 
 class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
@@ -939,7 +953,7 @@ class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
     def _add_reading(self) -> None:
         now = dt_util.utcnow()
         start_of_day = dt_util.as_utc(dt_util.start_of_local_day())
-        power = self.entity_description.value_fn(self.coordinator.client)
+        power = self.entity_description.value_fn(self.coordinator)
         if start_of_day != self._attr_last_reset:
             self._attr_last_reset = start_of_day
             self._energy = None
