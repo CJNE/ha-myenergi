@@ -19,6 +19,8 @@ FIXTURES = Path(__file__).parent / "fixtures"
 STATUS = "/cgi-jstatus-*"
 NAMES = "/cgi-get-app-key-"
 HISTORY = "/cgi-jdayhour-"
+# The hub accepts these commands. The site only changes when a test changes it.
+COMMANDS = ("/cgi-zappi-", "/cgi-eddi-", "/cgi-set-")
 JOULES = 3_600_000  # in one kWh; the hub counts energy in joules
 # The first letter of a device in a request, and its recorded day of energy
 HISTORY_FILES = {"Z": "history_zappi", "E": "history_eddi", "L": "history_libbi"}
@@ -51,6 +53,8 @@ class HubApi:
             if isinstance(rows, Exception):
                 raise rows
             return {f"U{device[1:]}": rows}
+        if url.startswith(COMMANDS):
+            return {"status": 0, "cpm": 0}
         raise AssertionError(f"The fake hub has no reply for {url}")
 
 
