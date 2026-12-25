@@ -48,19 +48,6 @@ def _rate_limited(retry_after: int) -> httpx.Response:
     )
 
 
-async def test_rate_limit_at_setup(
-    hass: HomeAssistant, cloud: respx.MockRouter, mock_config_entry: ConfigEntry
-) -> None:
-    """A 429 at setup is retried by Home Assistant, and names the cause."""
-    cloud["status"].mock(return_value=_rate_limited(3600))
-
-    await set_up_cloud(hass, mock_config_entry)
-
-    assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
-    assert mock_config_entry.reason == "myenergi update failed: TOO_MANY_REQUESTS"
-    assert hass.config_entries.flow.async_progress() == []
-
-
 async def test_retry_after_is_not_honoured(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

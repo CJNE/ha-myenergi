@@ -35,7 +35,7 @@ The source says how far to trust the data:
 
 | File | Source | What it proves |
 | --- | --- | --- |
-| `test_zappi.py` | `zappi_live_sanitized`; the charging reply is `app_derived` | A lone Zappi: snapshot of its devices and values, reload, unload, unchanged and changed polls |
+| `test_zappi.py` | `zappi_live_sanitized`; the charging reply is `app_derived` | A lone Zappi: snapshot of its devices and values, unchanged and changed polls |
 | `test_errors.py` | status codes set by the test, account replies `app_derived` | Rate limits, a refused API key, private data kept out of diagnostics |
 
 Partial and odd replies are tested per device in `../test_devices.py`, on the

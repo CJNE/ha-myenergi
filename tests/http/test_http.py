@@ -256,6 +256,8 @@ NO_DNS = "[Errno -3] Temporary failure in name resolution"
 # (reply, the cause Home Assistant shows). One case per kind of failure; the
 # causes for the other status codes are tested in pymyenergi.
 UNAVAILABLE_REPLIES = [
+    # Too many requests
+    pytest.param(error_reply(429), "TOO_MANY_REQUESTS", id="429"),
     pytest.param(error_reply(503), "SERVICE_MAINTENANCE", id="503"),
     # A reply without the header that names the server, such as the error page
     # of a proxy

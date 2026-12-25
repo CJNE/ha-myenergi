@@ -11,15 +11,12 @@ import pytest
 import respx
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from syrupy.assertion import SnapshotAssertion
 
 from .. import entity_states
 from .. import next_poll
-from . import logged_in_requests
 from . import problems
 from . import send_status
 from . import status_with
@@ -71,29 +68,6 @@ async def test_devices(
     assert sorted(device.name for device in devices) == snapshot(name="names")
     for device in devices:
         assert device == snapshot(name=device.name)
-
-
-async def test_reload_and_unload(
-    hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
-    capture_time: None,
-    cloud: respx.MockRouter,
-    cloud_integration: ConfigEntry,
-) -> None:
-    """A reload gives the same entities; after an unload nothing is polled."""
-    before = entity_states(hass, cloud_integration)
-
-    assert await hass.config_entries.async_reload(cloud_integration.entry_id)
-    await hass.async_block_till_done()
-    assert entity_states(hass, cloud_integration) == before
-
-    assert await hass.config_entries.async_unload(cloud_integration.entry_id)
-    await hass.async_block_till_done()
-    assert cloud_integration.state is ConfigEntryState.NOT_LOADED
-    assert set(entity_states(hass, cloud_integration).values()) == {STATE_UNAVAILABLE}
-    sent = len(logged_in_requests(cloud))
-    await next_poll(hass, freezer)
-    assert len(logged_in_requests(cloud)) == sent
 
 
 async def test_unchanged_polls(

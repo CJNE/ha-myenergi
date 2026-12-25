@@ -18,11 +18,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.exceptions import ServiceValidationError
 from syrupy.assertion import SnapshotAssertion
-
-from custom_components.myenergi import DOMAIN
 
 from . import entity_states
 from . import get_entity_id
@@ -321,27 +317,6 @@ async def test_missing_grid_power_is_added_up_from_the_clamps(
     assert states[f"{HUB}-consumption_home"] == "600"
 
 
-@pytest.mark.parametrize("value", [None, 127], ids=["left-out", "no-probe-code"])
-@pytest.mark.parametrize("kind", ["eddi"])
-async def test_unplugged_temperature_probe_shows_unknown(
-    hass: HomeAssistant,
-    freezer: FrozenDateTimeFactory,
-    init_integration: ConfigEntry,
-    site_data: dict,
-    value: int | None,
-) -> None:
-    """A probe that stops sending during a run shows unknown."""
-    eddi = _device(site_data, "eddi")
-    if value is None:
-        del eddi["tp1"]
-    else:
-        eddi["tp1"] = value
-    await next_poll(hass, freezer)
-
-    states = entity_states(hass, init_integration)
-    assert states[_key("eddi", "temp_1")] == STATE_UNKNOWN
-
-
 @pytest.mark.parametrize(
     ("kind", "field"),
     [
@@ -488,123 +463,57 @@ async def test_old_reply_is_shown_as_current(
     assert states[f"{HUB}-power_grid"] == "999"
 
 
-# The service, the select it is called on, its data and the request it makes
-COMMANDS = [
-    pytest.param(
-        "zappi", "select_option", "charge_mode", {"option": "Eco"},
-        "/cgi-zappi-mode-Z10000321-2-0-0-0000", id="zappi-mode",
-    ),
-    pytest.param(
-        "zappi", "myenergi_stop_boost", "charge_mode", {},
-        "/cgi-zappi-mode-Z10000321-0-2-0-0000", id="zappi-stop-boost",
-    ),
-    pytest.param(
-        "zappi", "myenergi_unlock", "charge_mode", {},
-        "/cgi-jlock-10000321-00000010", id="zappi-unlock",
-    ),
-    pytest.param(
-        "zappi", "set_value", "minimum_green_level", {"value": 60},
-        "/cgi-set-min-green-Z10000321-60", id="zappi-min-green",
-    ),
-    pytest.param(
-        "zappi", "set_value", "device_priority", {"value": 1},
-        "/cgi-set-priority-Z10000321-1", id="zappi-priority",
-    ),
-    pytest.param(
-        "eddi", "select_option", "operating_mode", {"option": "Stopped"},
-        "/cgi-eddi-mode-E10000002-0", id="eddi-mode",
-    ),
-    pytest.param(
-        "eddi", "myenergi_eddi_boost", "operating_mode",
-        {"target": "Heater 2", "time": 20},
-        "/cgi-eddi-boost-E10000002-10-2-20", id="eddi-boost",
-    ),
-    pytest.param(
-        "eddi", "set_value", "device_priority", {"value": 1},
-        "/cgi-set-priority-E10000002-1", id="eddi-priority",
-    ),
-    pytest.param(
-        "libbi", "select_option", "operating_mode", {"option": "Stopped"},
-        "/cgi-libbi-mode-L10000041-0", id="libbi-mode",
-    ),
-    pytest.param(
-        "libbi", "set_value", "device_priority", {"value": 2},
-        "/cgi-set-priority-L10000041-2", id="libbi-priority",
-    ),
-]  # fmt: skip
-
-
-async def _call(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    kind: str,
-    service: str,
-    name: str,
-    data: dict,
-) -> None:
-    """Call a service on one entity of the device, as an automation does."""
-    platform = NUMBER_DOMAIN if service == "set_value" else SELECT_DOMAIN
-    domain = DOMAIN if service.startswith("myenergi_") else platform
-    entity_id = get_entity_id(
-        hass, platform, f"{entry.entry_id}-{DEVICES[kind][1]}-{name}"
-    )
-    await hass.services.async_call(
-        domain, service, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
-    )
-
-
-@pytest.mark.parametrize(("kind", "service", "name", "data", "request_sent"), COMMANDS)
-async def test_command(
-    hass: HomeAssistant,
-    commands: dict,
-    init_integration: ConfigEntry,
-    kind: str,
-    service: str,
-    name: str,
-    data: dict,
-    request_sent: str,
-) -> None:
-    """An action sends this request to the hub, once."""
-    await _call(hass, init_integration, kind, service, name, data)
-
-    assert commands["sent"] == [request_sent]
-
-
-@pytest.mark.parametrize(("kind", "service", "name", "data", "request_sent"), COMMANDS)
-async def test_refused_command(
-    hass: HomeAssistant,
-    commands: dict,
-    init_integration: ConfigEntry,
-    kind: str,
-    service: str,
-    name: str,
-    data: dict,
-    request_sent: str,
-) -> None:
-    """A command the hub refuses raises an error and changes no state."""
-    commands["status"] = -12
-    before = entity_states(hass, init_integration)
-
-    with pytest.raises(HomeAssistantError, match="refused"):
-        await _call(hass, init_integration, kind, service, name, data)
-
-    assert commands["sent"] == [request_sent]
-    assert entity_states(hass, init_integration) == before
-
-
+# The other commands are tested with the entity or action that sends them, in
+# test_select.py, test_number.py and test_services.py
 @pytest.mark.parametrize("kind", ["libbi"])
-async def test_libbi_charge_target_needs_the_app_login(
-    hass: HomeAssistant, commands: dict, init_integration: ConfigEntry
-) -> None:
-    """Without the app login the action says so and sends nothing."""
-    with pytest.raises(ServiceValidationError):
-        await _call(
-            hass,
-            init_integration,
-            "libbi",
-            "myenergi_libbi_charge_target",
+@pytest.mark.parametrize(
+    ("platform", "service", "name", "data", "request_sent"),
+    [
+        pytest.param(
+            SELECT_DOMAIN,
+            "select_option",
             "operating_mode",
-            {"chargetarget": 5100},
-        )
+            {"option": "Stopped"},
+            "/cgi-libbi-mode-L10000041-0",
+            id="mode",
+        ),
+        pytest.param(
+            NUMBER_DOMAIN,
+            "set_value",
+            "device_priority",
+            {"value": 2},
+            "/cgi-set-priority-L10000041-2",
+            id="priority",
+        ),
+    ],
+)
+async def test_libbi_command(
+    hass: HomeAssistant,
+    mock_myenergi: HubApi,
+    init_integration: ConfigEntry,
+    platform: str,
+    service: str,
+    name: str,
+    data: dict,
+    request_sent: str,
+) -> None:
+    """Changing a Libbi setting sends this request to the hub, once."""
+    sent = []
+    answer = mock_myenergi.answer
 
-    assert commands["sent"] == []
+    def accept(url: str) -> Any:
+        if url.startswith(("/cgi-libbi-", "/cgi-set-")):
+            sent.append(url)
+            return {"status": 0}
+        return answer(url)
+
+    mock_myenergi.answer = accept
+    entity_id = get_entity_id(
+        hass, platform, f"{init_integration.entry_id}-{DEVICES['libbi'][1]}-{name}"
+    )
+
+    await hass.services.async_call(
+        platform, service, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
+    )
+
+    assert sent == [request_sent]

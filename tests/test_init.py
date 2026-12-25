@@ -76,9 +76,12 @@ EDDIS = ALL_DEVICES["eddi"]
 
 
 async def test_setup_unload_and_reload_entry(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
 ) -> None:
-    """The entry sets up, reloads and unloads, and its entities follow.
+    """The entry sets up, reloads and unloads; after that nothing is polled.
 
     Setup, reload and unload go through the config entries manager, as
     Home Assistant does them.
@@ -99,6 +102,9 @@ async def test_setup_unload_and_reload_entry(
     await hass.async_block_till_done()
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
     assert set(states(hass, mock_config_entry).values()) == {STATE_UNAVAILABLE}
+    sent = len(mock_myenergi.requests)
+    await next_poll(hass, freezer)
+    assert len(mock_myenergi.requests) == sent
 
 
 async def test_reload_with_a_platform_option_from_old_versions(
