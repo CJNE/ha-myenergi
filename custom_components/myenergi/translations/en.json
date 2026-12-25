@@ -53,7 +53,7 @@
       },
       "app": {
         "title": "myenergi app login (optional)",
-        "description": "Only needed for tariff settings and Libbi charge settings. Leave both fields empty to skip. You can change this later with Reconfigure.",
+        "description": "Only needed for tariff sensors and Libbi charge settings. Leave both fields empty to skip. You can change this later with Reconfigure.",
         "data": {
           "app_email": "myenergi app email",
           "app_password": "myenergi app password"

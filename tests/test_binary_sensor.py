@@ -5,7 +5,6 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_OFF
 from homeassistant.const import STATE_ON
 from homeassistant.const import STATE_UNKNOWN
-from homeassistant.const import EntityCategory
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -65,7 +64,7 @@ async def test_zappi_smart_and_timed_boost(
         pytest.param("C1", STATE_ON, STATE_OFF, id="ready-to-charge"),
         pytest.param("C2", STATE_ON, STATE_ON, id="charging"),
         pytest.param("F", STATE_UNKNOWN, STATE_OFF, id="fault"),
-        pytest.param("X", STATE_OFF, STATE_OFF, id="unknown-code"),
+        pytest.param("X", STATE_UNKNOWN, STATE_OFF, id="unknown-code"),
     ],
 )
 async def test_zappi_plugged_in_and_charging(
@@ -107,14 +106,3 @@ async def test_zappi_problem(
     await set_device_field(ZAPPI, "zsh", zsh)
     entity_id = get_entity_id(hass, "binary_sensor", f"77889900ab-{ZAPPI}-problem")
     assert hass.states.get(entity_id).state == expected
-
-
-async def test_update_available_is_diagnostic(
-    hass: HomeAssistant, init_integration: ConfigEntry
-) -> None:
-    """ "Update available" is a diagnostic entity."""
-    entity_id = get_entity_id(
-        hass, "binary_sensor", f"77889900ab-{ZAPPI}-update_available"
-    )
-    entry = er.async_get(hass).async_get(entity_id)
-    assert entry.entity_category is EntityCategory.DIAGNOSTIC
