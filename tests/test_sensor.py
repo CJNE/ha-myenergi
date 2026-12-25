@@ -1216,7 +1216,11 @@ async def test_house_power_counts_clamps_that_home_power_misses(
         pytest.param("20:00", "unavailable", "W", STATE_UNKNOWN, id="gone-by-day"),
         # Inverters often switch off at night, when there is no solar power
         pytest.param("09:00", "unavailable", "W", "14059", id="gone-at-night"),
+        # Sunrise is at 14:50; an inverter can take a while to start
+        pytest.param("15:35", "unavailable", "W", "14059", id="starting-up"),
         pytest.param("20:00", "2500", "VA", STATE_UNKNOWN, id="not-a-power-unit"),
+        pytest.param("20:00", "nan", "W", STATE_UNKNOWN, id="not-a-number"),
+        pytest.param("20:00", "inf", "W", STATE_UNKNOWN, id="infinite"),
     ],
 )
 async def test_house_power_uses_the_solar_sensor(
@@ -1243,10 +1247,35 @@ async def test_house_power_uses_the_solar_sensor(
     assert _house_power(hass) == expected
 
 
+async def test_house_sensors_survive_a_bad_solar_value(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A solar value that is not a number gives no errors, and the next one counts."""
+    freezer.move_to("2026-12-24 20:00:30+00:00")
+    _set_solar(hass, "2500")
+    entry = create_mock_myenergi_config_entry(
+        hass, options={CONF_SOLAR_POWER_SENSOR: "sensor.solar"}
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    _set_solar(hass, "nan")
+    await next_poll(hass, freezer)
+    assert _house_power(hass) == STATE_UNKNOWN
+
+    _set_solar(hass, "2500")
+    await next_poll(hass, freezer)
+    assert _house_power(hass) == "16559"
+    assert logged_problems(caplog) == []
+
+
 async def test_house_power_is_unknown_when_the_solar_sensor_does_not_exist(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
 ) -> None:
-    """A solar sensor that was removed gives unknown, not a wrong number."""
+    """A missing solar sensor gives unknown, until it is there."""
     freezer.move_to("2026-12-24 20:00:30+00:00")
     entry = create_mock_myenergi_config_entry(
         hass, options={CONF_SOLAR_POWER_SENSOR: "sensor.solar"}
@@ -1255,3 +1284,7 @@ async def test_house_power_is_unknown_when_the_solar_sensor_does_not_exist(
     await hass.async_block_till_done()
 
     assert _house_power(hass) == STATE_UNKNOWN
+
+    _set_solar(hass, "2500")
+    await next_poll(hass, freezer)
+    assert _house_power(hass) == "16559"

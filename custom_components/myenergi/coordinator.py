@@ -1,6 +1,7 @@
 """Data update coordinators for myenergi."""
 
 import logging
+import math
 from datetime import datetime
 from datetime import timedelta
 
@@ -34,6 +35,9 @@ from .tariff import redact
 CT_STORAGE = "Storage"
 # The AC cable of a hybrid inverter: solar and battery together
 CT_GENERATION_BATTERY = "Generation & Battery"
+
+# Around sunrise and sunset an inverter may be off while the sun is up
+INVERTER_START_TIME = timedelta(hours=1)
 
 # The cloud takes a moment to report the result of a command
 REFRESH_AFTER_COMMAND = (
@@ -115,12 +119,21 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         try:
             power = float(state.state)
         except ValueError:
-            # Many inverters switch off at night, when there is no solar power
-            return None if sun.is_up(self.hass) else 0
+            # Many inverters switch off when there is no solar power
+            return None if self._is_full_daylight() else 0
+        if not math.isfinite(power):
+            return None
         unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
         if unit not in PowerConverter.VALID_UNITS:
             return None
         return PowerConverter.convert(power, unit, UnitOfPower.WATT)
+
+    def _is_full_daylight(self) -> bool:
+        """Whether an inverter should be running: not close to sunrise or sunset."""
+        now = dt_util.utcnow()
+        return sun.is_up(self.hass, now - INVERTER_START_TIME) and sun.is_up(
+            self.hass, now + INVERTER_START_TIME
+        )
 
     def _history_is_due(self, now: datetime, start_of_day: datetime) -> bool:
         """Whether today's energy history needs to be read on this poll."""

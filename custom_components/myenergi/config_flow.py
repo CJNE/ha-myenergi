@@ -369,6 +369,13 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 options.pop(CONF_SOLAR_POWER_SENSOR, None)
             return self.async_create_entry(data=options)
 
+        # House power as its own solar sensor would grow at every update
+        own_entities = [
+            entity.entity_id
+            for entity in er.async_entries_for_config_entry(
+                er.async_get(self.hass), self.config_entry.entry_id
+            )
+        ]
         min_interval = MIN_SCAN_INTERVAL.total_seconds()
         # Very old entries have the interval in data, as the coordinator reads it
         scan_interval = self.config_entry.options.get(
@@ -397,6 +404,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                         EntitySelectorConfig(
                             domain=Platform.SENSOR,
                             device_class=SensorDeviceClass.POWER,
+                            exclude_entities=own_entities,
                         )
                     ),
                 }

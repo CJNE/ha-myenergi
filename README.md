@@ -363,7 +363,7 @@ If myenergi has no CT clamp on your solar panels, it does not know what they mak
 
 - The sensor replaces myenergi's own solar value, it is not added to it. For two solar systems, add them up with a Home Assistant helper first and choose that.
 - With a hybrid inverter, choose the sensor of its AC output, not of the panels. Otherwise the battery is left out.
-- When the sensor is unavailable, `House power - corrected` is unknown. After sunset it counts as 0 W, because many inverters switch off at night.
+- When the sensor is unavailable, `House power - corrected` is unknown. At night, and in the hour after sunrise and before sunset, it counts as 0 W, because many inverters switch off when there is no sun.
 - `House energy - corrected` is an estimate, just like `Home energy today`.
 - Did you rename the solar sensor's entity ID? Then choose it again.
 

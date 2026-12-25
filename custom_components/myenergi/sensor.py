@@ -69,7 +69,7 @@ MAX_READING_GAP = timedelta(minutes=10)
 class MyenergiSensorDescription(SensorEntityDescription):
     """Describe a sensor of a device, or of the hub.
 
-    The functions get the pymyenergi device, or the client for hub sensors.
+    The functions get the pymyenergi device, or the coordinator for hub sensors.
     """
 
     # Reads the value; by default the attribute named like the key
@@ -330,18 +330,16 @@ def _grid_power(key: str, name: str, value_fn=None, exists_fn=lambda _: True):
     )
 
 
-def _grid_export(client) -> int | None:
+def _grid_export(coordinator) -> int | None:
     """Return the power going to the grid, or None without a reading."""
-    if client.power_grid is None:
-        return None
-    return abs(min(0, client.power_grid))
+    grid = coordinator.client.power_grid
+    return None if grid is None else abs(min(0, grid))
 
 
-def _grid_import(client) -> int | None:
+def _grid_import(coordinator) -> int | None:
     """Return the power coming from the grid, or None without a reading."""
-    if client.power_grid is None:
-        return None
-    return max(0, client.power_grid)
+    grid = coordinator.client.power_grid
+    return None if grid is None else max(0, grid)
 
 
 HUB_SENSORS = (
@@ -396,21 +394,25 @@ HUB_SENSORS = (
     _grid_power(
         "power_charging",
         "Total charging power",
-        exists_fn=lambda client: CT_LOAD in client.get_power_totals(),
+        exists_fn=lambda coordinator: CT_LOAD in coordinator.client.get_power_totals(),
     ),
     _grid_power(
         "power_battery",
         "Battery power",
-        exists_fn=lambda client: CT_BATTERY in client.get_power_totals(),
+        exists_fn=lambda coordinator: (
+            CT_BATTERY in coordinator.client.get_power_totals()
+        ),
     ),
     _grid_power("consumption_home", "Home power"),
+    # Home power with corrections, see the coordinator
+    _power(
+        "house_power",
+        "House power - corrected",
+        value_fn=lambda coordinator: coordinator.house_power,
+    ),
 )
 
-# Home power with corrections, see the coordinator
-HOUSE_POWER = _power("house_power", "House power - corrected")
-
-# Energy that myenergi does not count; the value is the power it is made from.
-# These functions get the coordinator, which makes the corrections.
+# Energy that myenergi does not count; the value is the power it is made from
 HOME_ENERGY = _energy(
     "energy_home",
     "Home energy today",
@@ -691,9 +693,8 @@ async def async_setup_entry(hass, entry, async_add_devices):
     sensors = [
         MyenergiHubSensor(coordinator, entry, description)
         for description in HUB_SENSORS
-        if description.exists_fn(coordinator.client)
+        if description.exists_fn(coordinator)
     ]
-    sensors.append(MyenergiHousePowerSensor(coordinator, entry, HOUSE_POWER))
     sensors += [
         MyenergiEnergyFromPowerSensor(coordinator, entry, description)
         for description in (HOME_ENERGY, HOUSE_ENERGY)
@@ -915,19 +916,9 @@ class MyenergiHubSensor(MyenergiHub, SensorEntity):
     @property
     def native_value(self):
         """Return the value of the sensor."""
-        value_fn = self.entity_description.value_fn or operator.attrgetter(
-            self.entity_description.key
-        )
-        return value_fn(self.coordinator.client)
-
-
-class MyenergiHousePowerSensor(MyenergiHubSensor):
-    """Power used by everything except the Zappi, Eddi and Libbi."""
-
-    @property
-    def native_value(self) -> int | None:
-        """Return the house power in W."""
-        return self.coordinator.house_power
+        if self.entity_description.value_fn:
+            return self.entity_description.value_fn(self.coordinator)
+        return getattr(self.coordinator.client, self.entity_description.key)
 
 
 class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):

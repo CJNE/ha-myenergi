@@ -10,6 +10,7 @@ from botocore.exceptions import EndpointConnectionError
 from homeassistant import config_entries
 from homeassistant import data_entry_flow
 from homeassistant.data_entry_flow import InvalidData
+from homeassistant.helpers import entity_registry as er
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
@@ -319,6 +320,25 @@ async def test_options_flow_sets_and_clears_the_solar_sensor(hass):
             result["flow_id"], user_input=user_input
         )
         assert entry.options == user_input
+
+
+async def test_options_flow_refuses_our_own_sensor_as_solar_sensor(hass):
+    """House power as its own solar sensor would grow at every update."""
+    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry.add_to_hass(hass)
+    house_power = er.async_get(hass).async_get_or_create(
+        "sensor", DOMAIN, "house_power", config_entry=entry
+    )
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"],
+            user_input={
+                CONF_SCAN_INTERVAL: 60,
+                CONF_SOLAR_POWER_SENSOR: house_power.entity_id,
+            },
+        )
 
 
 async def test_options_flow_refuses_interval_under_the_minimum(hass):
