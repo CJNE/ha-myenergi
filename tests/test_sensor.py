@@ -21,6 +21,7 @@ alert on that.
 """
 
 import copy
+from collections.abc import Iterator
 from datetime import date
 from datetime import datetime
 from datetime import time
@@ -36,9 +37,11 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.const import STATE_UNKNOWN
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.core import State
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pymyenergi.exceptions import MyenergiException
+from pymyenergi.exceptions import TimeoutException
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.myenergi.const import DOMAIN
@@ -490,12 +493,15 @@ async def test_timestamp_follows_device_status(
 
 async def test_entities(
     hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
     mock_config_entry: ConfigEntry,
     mock_myenergi: None,
 ) -> None:
     """Every sensor entity of the recorded site has the expected details and state."""
+    # The start of the day is in the snapshot
+    freezer.move_to("2026-12-24 20:00:30+00:00")
     await snapshot_entities(
         hass, entity_registry, snapshot, mock_config_entry, Platform.SENSOR
     )
@@ -516,12 +522,15 @@ def libbi_charge_target():
 @pytest.mark.parametrize("site", ["libbi1"])
 async def test_libbi_entities(
     hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
     mock_config_entry: ConfigEntry,
     mock_myenergi: None,
 ) -> None:
     """Every sensor entity of the Libbi site has the expected details and state."""
+    # The start of the day is in the snapshot
+    freezer.move_to("2026-12-24 20:00:30+00:00")
     await snapshot_entities(
         hass, entity_registry, snapshot, mock_config_entry, Platform.SENSOR
     )
@@ -980,3 +989,158 @@ async def test_libbi_combined_status(
 
     entity_id = get_entity_id(hass, "sensor", "77889900ab-10000041-overall_status")
     assert hass.states.get(entity_id).state == state
+
+
+@pytest.fixture(name="home_power")
+def home_power_fixture() -> Iterator[PropertyMock]:
+    """Set the hub's home power with `home_power.return_value`, in W."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.consumption_home",
+        new_callable=PropertyMock,
+        return_value=600,
+    ) as home_power:
+        yield home_power
+
+
+def _home_energy(hass: HomeAssistant) -> State:
+    return hass.states.get(get_entity_id(hass, "sensor", f"{HUB}-energy_home"))
+
+
+async def _start_home_energy(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, start: str
+) -> ConfigEntry:
+    """Set the integration up at this time."""
+    freezer.move_to(start)
+    entry = create_mock_myenergi_config_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def test_home_energy_adds_up_home_power(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    home_power: PropertyMock,
+) -> None:
+    """Energy is the average of two readings times the time between them.
+
+    From 600 W to 1200 W in 5 minutes is 900 W x 1/12 hour = 0.075 kWh.
+    """
+    await _start_home_energy(hass, freezer, "2026-12-24 20:00:30+00:00")
+    assert float(_home_energy(hass).state) == 0
+
+    home_power.return_value = 1200
+    await next_poll(hass, freezer, timedelta(minutes=5))
+
+    assert float(_home_energy(hass).state) == pytest.approx(0.075, abs=0.001)
+
+
+async def test_home_energy_starts_again_at_midnight(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    home_power: PropertyMock,
+) -> None:
+    """A new local day counts from midnight, not from the last reading before it.
+
+    Tests run in the US/Pacific time zone: the day starts at 08:00 UTC. The poll
+    is 3 minutes after midnight, so 600 W gives 0.03 kWh.
+    """
+    await _start_home_energy(hass, freezer, "2026-12-24 07:52:58+00:00")
+    await next_poll(hass, freezer, timedelta(minutes=5))
+    assert float(_home_energy(hass).state) == pytest.approx(0.05, abs=0.001)
+    assert _home_energy(hass).attributes["last_reset"] == "2026-12-23T08:00:00+00:00"
+
+    await next_poll(hass, freezer, timedelta(minutes=5))
+
+    assert float(_home_energy(hass).state) == pytest.approx(0.03, abs=0.001)
+    assert _home_energy(hass).attributes["last_reset"] == "2026-12-24T08:00:00+00:00"
+
+
+async def test_home_energy_keeps_its_total_after_a_reload(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    home_power: PropertyMock,
+) -> None:
+    """The total of today is still there after a reload; yesterday's is not."""
+    entry = await _start_home_energy(hass, freezer, "2026-12-24 20:00:30+00:00")
+    await next_poll(hass, freezer, timedelta(minutes=5))
+    assert float(_home_energy(hass).state) == pytest.approx(0.05, abs=0.001)
+
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert float(_home_energy(hass).state) == pytest.approx(0.05, abs=0.001)
+
+    await hass.config_entries.async_unload(entry.entry_id)
+    freezer.tick(timedelta(days=1))
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert float(_home_energy(hass).state) == 0
+
+
+async def test_home_energy_keeps_its_total_after_a_reload_in_an_outage(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    home_power: PropertyMock,
+) -> None:
+    """The total also comes back when the sensor was unavailable at the reload."""
+    entry = await _start_home_energy(hass, freezer, "2026-12-24 20:00:30+00:00")
+    await next_poll(hass, freezer, timedelta(minutes=5))
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
+    ):
+        await next_poll(hass, freezer)
+    assert _home_energy(hass).state == STATE_UNAVAILABLE
+
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert float(_home_energy(hass).state) == pytest.approx(0.05, abs=0.001)
+
+
+async def test_home_energy_does_not_guess_a_long_gap(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    home_power: PropertyMock,
+) -> None:
+    """Time without a reading adds nothing when it lasts longer than 10 minutes."""
+    await _start_home_energy(hass, freezer, "2026-12-24 20:00:30+00:00")
+
+    await next_poll(hass, freezer, timedelta(minutes=30))
+    assert float(_home_energy(hass).state) == 0
+
+    await next_poll(hass, freezer, timedelta(minutes=5))
+    assert float(_home_energy(hass).state) == pytest.approx(0.05, abs=0.001)
+
+
+async def test_home_energy_bridges_a_missing_reading(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    home_power: PropertyMock,
+) -> None:
+    """One reading without home power is bridged by the ones around it."""
+    await _start_home_energy(hass, freezer, "2026-12-24 20:00:30+00:00")
+
+    home_power.return_value = None
+    await next_poll(hass, freezer, timedelta(minutes=2))
+    home_power.return_value = 600
+    await next_poll(hass, freezer, timedelta(minutes=3))
+
+    assert float(_home_energy(hass).state) == pytest.approx(0.05, abs=0.001)
+
+
+async def test_home_energy_is_unknown_without_home_power(
+    hass: HomeAssistant, mock_myenergi: None, home_power: PropertyMock
+) -> None:
+    """A site that never sends grid power gets no made-up 0 kWh."""
+    home_power.return_value = None
+    entry = create_mock_myenergi_config_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert _home_energy(hass).state == STATE_UNKNOWN

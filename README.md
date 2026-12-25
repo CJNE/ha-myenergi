@@ -29,6 +29,7 @@ It will create HA devices depending on what you have installed:
   - Solar generation power sensor (W)
   - Total charging power sensor (W); car charging and Eddi heating together
   - Home power sensor (W); consumed power that is not charging, heating, generation and export
+  - Home energy today (kWh); an estimate, `Home power` added up over time. Short peaks between two updates and the time Home Assistant is off are missed
   - Solar generation energy today sensor (kWh)
   - Grid export energy today sensor (kWh)
   - Grid import energy today sensor (kWh)

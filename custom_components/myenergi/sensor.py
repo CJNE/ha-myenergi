@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC
 from datetime import datetime
+from datetime import timedelta
 from typing import Any
 
 import homeassistant.util.dt as dt_util
@@ -58,6 +59,10 @@ PARALLEL_UPDATES = 0
 
 # State of the "Last error" sensor when there is nothing to show
 NO_ERROR = "No error"
+
+# Longest time between two power readings that still counts as energy. The update
+# interval can be up to 5 minutes, so one missed reading is allowed.
+MAX_READING_GAP = timedelta(minutes=10)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -401,6 +406,16 @@ HUB_SENSORS = (
     _grid_power("consumption_home", "Home power"),
 )
 
+# Energy that myenergi does not count; the value is the power it is made from
+HOME_ENERGY = _energy(
+    "energy_home",
+    "Home energy today",
+    # Home power can be negative for a moment, so the energy can go down
+    state_class=SensorStateClass.TOTAL,
+    entity_category=EntityCategory.DIAGNOSTIC,
+    value_fn=lambda client: client.consumption_home,
+)
+
 
 def _smart_boost_ready_by(zappi) -> str | None:
     """Return the time a smart boost must be finished, as HH:MM."""
@@ -668,6 +683,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
         for description in HUB_SENSORS
         if description.exists_fn(coordinator.client)
     ]
+    sensors.append(MyenergiEnergyFromPowerSensor(coordinator, entry, HOME_ENERGY))
     registry = er.async_get(hass)
     registered = {
         registry_entry.unique_id
@@ -889,6 +905,66 @@ class MyenergiHubSensor(MyenergiHub, SensorEntity):
             self.entity_description.key
         )
         return value_fn(self.coordinator.client)
+
+
+class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
+    """Today's energy, estimated by adding up power over time (a Riemann sum).
+
+    Each update adds the average of the last two power readings times the time
+    between them.
+    """
+
+    # Unknown until the first power reading of the day
+    _energy: float | None = None
+    _power: float | None = None
+    _read_at: datetime | None = None
+
+    async def async_added_to_hass(self) -> None:
+        """Continue with today's total after a restart."""
+        await super().async_added_to_hass()
+        self._attr_last_reset = dt_util.as_utc(dt_util.start_of_local_day())
+        last_data = await self.async_get_last_extra_data()
+        saved = last_data.as_dict() if last_data else {}
+        if saved.get("last_reset") == self._attr_last_reset.isoformat():
+            self._energy = saved.get("energy")
+        self._add_reading()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Add the energy since the last reading."""
+        if self.coordinator.last_update_success:
+            self._add_reading()
+        super()._handle_coordinator_update()
+
+    def _add_reading(self) -> None:
+        now = dt_util.utcnow()
+        start_of_day = dt_util.as_utc(dt_util.start_of_local_day())
+        power = self.entity_description.value_fn(self.coordinator.client)
+        if start_of_day != self._attr_last_reset:
+            self._attr_last_reset = start_of_day
+            self._energy = None
+        if power is None:
+            return
+        if self._energy is None:
+            self._energy = 0.0
+        if self._read_at is not None and now - self._read_at <= MAX_READING_GAP:
+            # After midnight only the part of the new day counts
+            hours = (now - max(self._read_at, start_of_day)) / timedelta(hours=1)
+            self._energy += (self._power + power) / 2 * hours / 1000
+        self._power = power
+        self._read_at = now
+
+    @property
+    def extra_restore_state_data(self) -> RestoredExtraData:
+        """Save the total, also when the sensor is unavailable."""
+        return RestoredExtraData(
+            {"energy": self._energy, "last_reset": self._attr_last_reset.isoformat()}
+        )
+
+    @property
+    def native_value(self) -> float | None:
+        """Return today's energy in kWh."""
+        return None if self._energy is None else round(self._energy, 3)
 
 
 class MyenergiSensor(MyenergiEntity, SensorEntity):
