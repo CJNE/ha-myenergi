@@ -23,8 +23,6 @@ from .const import DOMAIN
 from .const import REAUTH_APP_LOGIN
 from .tariff import pick_hub
 from .tariff import redact
-from .tariff import round_trip_matches
-from .tariff import safe_hub
 
 # The cloud takes a moment to report the result of a command
 REFRESH_AFTER_COMMAND = (
@@ -214,18 +212,8 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             hub = pick_hub(hubs, self._hub_serial)
             if hub is None:
                 raise UpdateFailed("The myenergi account returned no hubs")
-            # Drops hubPassword before the data goes anywhere else.
-            hub = safe_hub(hub)
             provider = await self.api.current_provider(hub["hubId"]) or {}
             schedules = await self.api.price_schedules(hub["hubId"])
-            for schedule in schedules:
-                if not round_trip_matches(schedule.get("tariffs") or []):
-                    _LOGGER.warning(
-                        "myenergi tariff: bands for days %s did not survive a "
-                        "band/slot round trip, so this schedule should not be "
-                        "written back until that is understood",
-                        schedule.get("days"),
-                    )
             prices = []
             if not schedules:
                 tariff = (
@@ -239,7 +227,6 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
                     self._prices_tariff = tariff
                 prices = await self._async_half_hour_prices(hub["hubId"])
             data = {
-                "hub": hub,
                 "provider": provider,
                 "schedules": schedules,
                 "prices": prices,
