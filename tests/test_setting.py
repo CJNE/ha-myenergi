@@ -23,6 +23,7 @@ from .hub_api import HubApi
 
 ZAPPI = 10000021
 EDDI = 10000001
+LIBBI = 10000041
 SENDING, FAILED, DONE = 7, 253, 254
 FAST, ECO_PLUS, STOPPED = 1, 3, 4
 
@@ -551,6 +552,38 @@ async def test_reply_without_the_phase_setting(
     await next_poll(hass, freezer, timedelta(seconds=5))
 
     assert hass.states.get(entity_id).state == "auto"
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_libbi_mode_waits_for_the_device(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    init_integration: ConfigEntry,
+) -> None:
+    """The chosen mode stays until the Libbi reports it; an unknown one is no answer."""
+    entity_id = get_entity_id(hass, "select", f"77889900ab-{LIBBI}-operating_mode")
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": entity_id, "option": "Stopped"},
+        blocking=True,
+    )
+    libbi = find_device(mock_myenergi.site, "libbi", LIBBI)
+    for lmo, reported in (("BALANCE", "Normal"), ("NEW", None)):
+        libbi["lmo"] = lmo
+        await next_poll(hass, freezer, timedelta(seconds=5))
+        state = hass.states.get(entity_id)
+        assert (state.state, state.attributes["reported_value"]) == (
+            "Stopped",
+            reported,
+        )
+
+    libbi["lmo"] = "STOP"
+    await next_poll(hass, freezer, timedelta(seconds=5))
+    state = hass.states.get(entity_id)
+    assert state.state == "Stopped"
+    assert "reported_value" not in state.attributes
 
 
 @pytest.mark.parametrize("site", ["libbi1"])

@@ -4,7 +4,6 @@ from homeassistant.components.select import SelectEntity
 from pymyenergi.eddi import EDDI_MODES
 from pymyenergi.libbi import LIBBI_MODES
 
-from .entity import MyenergiEntity
 from .setting import MyenergiSettingEntity
 
 LIBBI_MODE_NAMES = {"STOP": "Stopped", "BALANCE": "Normal", "DRAIN": "Export"}
@@ -119,7 +118,7 @@ class ZappiChargeModeSelect(MyenergiSettingSelect):
         return self.device.set_charge_mode(value)
 
 
-class LibbiOperatingModeSelect(MyenergiEntity, SelectEntity):
+class LibbiOperatingModeSelect(MyenergiSettingSelect):
     """myenergi Sensor class."""
 
     _attr_name = "Operating mode"
@@ -132,10 +131,12 @@ class LibbiOperatingModeSelect(MyenergiEntity, SelectEntity):
         )
 
     @property
-    def current_option(self):
-        """Return the state of the sensor."""
-        return self.device.get_mode_description(self.device.local_mode)
+    def reported_value(self):
+        """Return the option the device reports."""
+        mode = self.device.get_mode_description(self.device.local_mode)
+        # pymyenergi gives "???" for a mode without a name
+        return None if mode == "???" else mode
 
-    async def async_select_option(self, option: str) -> None:
-        """Change the selected option."""
-        await self.send_command(self.device.set_operating_mode(option))
+    def set_command(self, value):
+        """Return the command that selects an option."""
+        return self.device.set_operating_mode(value)

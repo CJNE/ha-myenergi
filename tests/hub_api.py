@@ -20,7 +20,7 @@ STATUS = "/cgi-jstatus-*"
 NAMES = "/cgi-get-app-key-"
 HISTORY = "/cgi-jdayhour-"
 # The hub accepts these commands. The site only changes when a test changes it.
-COMMANDS = ("/cgi-zappi-", "/cgi-eddi-", "/cgi-set-")
+COMMANDS = ("/cgi-zappi-", "/cgi-eddi-", "/cgi-libbi-", "/cgi-set-")
 JOULES = 3_600_000  # in one kWh; the hub counts energy in joules
 # The first letter of a device in a request, and its recorded day of energy
 HISTORY_FILES = {"Z": "history_zappi", "E": "history_eddi", "L": "history_libbi"}
