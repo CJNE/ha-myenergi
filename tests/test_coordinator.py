@@ -600,6 +600,40 @@ async def test_history_is_read_on_every_poll_before_midnight(
     assert history.await_count == 4
 
 
+@pytest.mark.parametrize(
+    ("start", "reads"),
+    [
+        pytest.param("2026-10-25 22:30:30", [24], id="25-hour-day"),
+        pytest.param("2026-10-25 22:55:30", [24], id="25-hour-day-has-an-hour-left"),
+        pytest.param("2026-10-25 23:10:30", [25], id="25-hour-day-last-hour"),
+        pytest.param("2026-10-25 23:55:30", [25] * 4, id="25-hour-day-before-midnight"),
+        pytest.param("2027-03-28 22:55:30", [24] * 4, id="23-hour-day-before-midnight"),
+    ],
+)
+async def test_history_when_the_clock_changes(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    start: str,
+    reads: list[int],
+) -> None:
+    """A day of 23 or 25 hours is read to its end; `reads` are the hours asked for.
+
+    In London 25 October 2026 ends at 00:00 UTC, 25 hours after it started, and
+    28 March 2027 at 23:00 UTC, after 23 hours.
+    """
+    await hass.config.async_set_time_zone("Europe/London")
+    freezer.move_to(f"{start}+00:00")
+    entry = create_mock_myenergi_config_entry(hass)
+    with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        for _ in range(3):
+            await next_poll(hass, freezer)
+
+    assert [call.args[1] for call in history.await_args_list] == reads
+
+
 async def test_failed_history_read_is_retried_after_five_minutes(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
 ) -> None:
