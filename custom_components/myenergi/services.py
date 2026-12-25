@@ -20,6 +20,8 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.service import async_register_platform_entity_service
 from homeassistant.util import dt as dt_util
 
+from .const import CONF_APP_EMAIL
+from .const import CONF_APP_PASSWORD
 from .const import DOMAIN
 from .tariff import main_unit
 
@@ -117,7 +119,13 @@ def _tariff_coordinator(hass: HomeAssistant, entry_id: str | None):
         for entry in hass.config_entries.async_loaded_entries(DOMAIN)
         if entry.runtime_data.tariff is not None
     }
-    if entry_id is None and len(tariffs) > 1:
+    # Also count accounts that are not loaded, so no other one answers for them
+    accounts = [
+        entry
+        for entry in hass.config_entries.async_entries(DOMAIN, include_disabled=False)
+        if entry.data.get(CONF_APP_EMAIL) and entry.data.get(CONF_APP_PASSWORD)
+    ]
+    if entry_id is None and len(accounts) > 1:
         raise _error(ServiceValidationError, "which_tariff_account")
     coordinator = tariffs.get(entry_id or next(iter(tariffs), None))
     if coordinator is None:

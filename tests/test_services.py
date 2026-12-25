@@ -540,3 +540,18 @@ async def test_get_prices_of_a_day_the_schedule_skips(
     assert await _get_prices(hass, date="2026-12-23") == []
     paths = [path for _, path in account_api.requests]
     assert not [path for path in paths if path.endswith("GetBestPriceIntervalsGraph")]
+
+
+async def test_get_prices_does_not_guess_when_an_account_is_not_loaded(
+    hass: HomeAssistant, noon: None, mock_myenergi: None, account_api: AccountApi
+) -> None:
+    """The other account's prices are not given for one that failed to load."""
+    await set_up_with_app_login(hass)
+    MockConfigEntry(
+        entry_id="second", domain=DOMAIN, data=MOCK_APP_CONFIG, title=""
+    ).add_to_hass(hass)
+
+    with pytest.raises(ServiceValidationError) as error:
+        await _get_prices(hass)
+
+    assert error.value.translation_key == "which_tariff_account"
