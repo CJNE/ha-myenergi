@@ -139,7 +139,6 @@ def _clamp(number: int, **kwargs) -> MyenergiSensorDescription:
         name_fn=lambda device: _clamp_name(number, device),
         clamp_type_fn=lambda device: getattr(device, f"ct{number}").name_as_key,
         exists_fn=lambda device: getattr(device, f"ct{number}").name != "None",
-        entity_category=EntityCategory.DIAGNOSTIC,
         **kwargs,
     )
 
@@ -280,15 +279,12 @@ def _boost_amount(key: str, name: str) -> MyenergiSensorDescription:
     )
 
 
-def _ct_group_power(
-    key: str, category: EntityCategory | None
-) -> MyenergiSensorDescription:
+def _ct_group_power(key: str) -> MyenergiSensorDescription:
     """The total power of all clamps of one type."""
     return _power(
         f"power-{key}",
         f"{_ct_group_label(key)} power",
         icon=None,
-        entity_category=category,
         value_fn=lambda device: device.ct_groups.get(key),
         clamp_type_fn=lambda _: key,
     )
@@ -305,20 +301,8 @@ def _ct_group_energy(key: str) -> MyenergiSensorDescription:
         state_class=(
             SensorStateClass.TOTAL if is_net else SensorStateClass.TOTAL_INCREASING
         ),
-        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda device: device.history_data.get(key),
         clamp_type_fn=lambda _: key,
-    )
-
-
-def _grid_power(key: str, name: str, value_fn=None, exists_fn=lambda _: True):
-    """A power sensor of the hub."""
-    return _power(
-        key,
-        name,
-        entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=value_fn,
-        exists_fn=exists_fn,
     )
 
 
@@ -347,13 +331,13 @@ HUB_SENSORS = (
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:numeric",
     ),
-    _grid_power("power_grid", "Grid power"),
-    _grid_power(
+    _power("power_grid", "Grid power"),
+    _power(
         "power_export",
         "Grid export power",
         value_fn=_grid_export,
     ),
-    _grid_power(
+    _power(
         "power_import",
         "Grid import power",
         value_fn=_grid_import,
@@ -382,20 +366,20 @@ HUB_SENSORS = (
     _energy("energy_exported", "Grid export energy today"),
     _energy("energy_green", "Green energy today"),
     _energy("energy_generated", "Solar generation energy today"),
-    _grid_power("power_generation", "Solar generation power"),
-    _grid_power(
+    _power("power_generation", "Solar generation power"),
+    _power(
         "power_charging",
         "Total charging power",
         exists_fn=lambda coordinator: CT_LOAD in coordinator.client.get_power_totals(),
     ),
-    _grid_power(
+    _power(
         "power_battery",
         "Battery power",
         exists_fn=lambda coordinator: (
             CT_BATTERY in coordinator.client.get_power_totals()
         ),
     ),
-    _grid_power("consumption_home", "Home power"),
+    _power("consumption_home", "Home power"),
     # Home power with corrections, see the coordinator
     _power(
         "house_power",
@@ -410,7 +394,6 @@ HOME_ENERGY = _energy(
     "Home energy today",
     # Home power can be negative for a moment, so the energy can go down
     state_class=SensorStateClass.TOTAL,
-    entity_category=EntityCategory.DIAGNOSTIC,
     value_fn=lambda coordinator: coordinator.client.consumption_home,
 )
 HOUSE_ENERGY = _energy(
@@ -466,14 +449,8 @@ LAST_COMMAND = _status(
 )
 
 ZAPPI_EDDI_SENSORS = (
-    _energy(
-        "energy_total",
-        "Consumed energy today",
-        entity_category=EntityCategory.DIAGNOSTIC,
-    ),
-    _energy(
-        "energy_green", "Green energy today", entity_category=EntityCategory.DIAGNOSTIC
-    ),
+    _energy("energy_total", "Consumed energy today"),
+    _energy("energy_green", "Green energy today"),
 )
 
 ZAPPI_SENSORS = (
@@ -662,11 +639,9 @@ def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescr
 
     existing_keys are the sensors Home Assistant already has for this device.
     """
-    # Harvi clamp totals are its main readings, so they are not diagnostic
-    category = None if device.kind == HARVI else EntityCategory.DIAGNOSTIC
     descriptions = [
         *COMMON_SENSORS,
-        *(_ct_group_power(key, category) for key in device.ct_keys),
+        *(_ct_group_power(key) for key in device.ct_keys),
     ]
     if device.kind in (ZAPPI, EDDI):
         descriptions += ZAPPI_EDDI_SENSORS
