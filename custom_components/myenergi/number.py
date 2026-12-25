@@ -5,6 +5,7 @@ from homeassistant.const import PERCENTAGE
 from homeassistant.helpers.entity import EntityCategory
 
 from .entity import MyenergiEntity
+from .entity import cannot_run
 
 # The myenergi app shows the charge target as a percentage of the usable
 # capacity, which is less than the battery size (mbc) the Libbi reports.
@@ -147,8 +148,9 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         """Set a new charge target percentage (converted to Wh of usable capacity)."""
-        if self._usable_wh:
-            target_wh = round(value / 100 * self._usable_wh)
-            await self.send_command(
-                self.device.set_charge_target(target_wh), ignored="needs_app_login"
-            )
+        if not self._usable_wh:
+            raise cannot_run("not_supported")
+        target_wh = round(value / 100 * self._usable_wh)
+        await self.send_command(
+            self.device.set_charge_target(target_wh), ignored="needs_app_login"
+        )

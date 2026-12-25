@@ -52,6 +52,7 @@ REFRESH_AFTER_COMMAND = (
 SCAN_INTERVAL = timedelta(seconds=60)
 # Polling faster than this only loads the myenergi cloud
 MIN_SCAN_INTERVAL = timedelta(seconds=10)
+MAX_SCAN_INTERVAL = timedelta(minutes=5)
 # Tariffs change rarely, so this is polled far more slowly than the devices.
 TARIFF_SCAN_INTERVAL = timedelta(minutes=60)
 # Today's energy totals change slowly and are a full day of data per device
@@ -64,6 +65,8 @@ type MyenergiConfigEntry = ConfigEntry[MyenergiDataUpdateCoordinator]
 
 class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
     """Class to manage fetching data from the API."""
+
+    config_entry: MyenergiConfigEntry
 
     def __init__(self, hass: HomeAssistant, client: MyenergiClient, entry) -> None:
         """Initialize."""
@@ -247,6 +250,8 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
     Kept separate from the device coordinator: these calls go to the account API
     host rather than the director, and the data changes rarely.
     """
+
+    config_entry: MyenergiConfigEntry
 
     def __init__(self, hass: HomeAssistant, connection, hub_serial, entry) -> None:
         """Initialize."""

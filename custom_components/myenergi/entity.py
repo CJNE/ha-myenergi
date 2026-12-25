@@ -21,6 +21,8 @@ from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import UnsupportedCommand
 
 from .const import DOMAIN
+from .coordinator import MyenergiDataUpdateCoordinator
+from .coordinator import MyenergiTariffDataUpdateCoordinator
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -66,7 +68,7 @@ def connected_via(
     }
 
 
-class MyenergiEntity(CoordinatorEntity):
+class MyenergiEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
     _attr_has_entity_name = True
 
     def __init__(self, coordinator, device, config_entry, meta=None):
@@ -186,7 +188,7 @@ class MyenergiEntity(CoordinatorEntity):
         await self.send_command(set_target(chargetarget), ignored="needs_app_login")
 
 
-class MyenergiHub(CoordinatorEntity):
+class MyenergiHub(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
     _attr_has_entity_name = True
 
     def __init__(self, coordinator, config_entry):
@@ -204,7 +206,7 @@ class MyenergiHub(CoordinatorEntity):
         return {"integration": DOMAIN}
 
 
-class MyenergiAccountEntity(CoordinatorEntity):
+class MyenergiAccountEntity(CoordinatorEntity[MyenergiTariffDataUpdateCoordinator]):
     """An entity of the myenergi account, fed by the tariff coordinator."""
 
     _attr_has_entity_name = True
