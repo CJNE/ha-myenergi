@@ -220,6 +220,60 @@ Use each kind of energy once. Installs from before 0.4.0 can have grid and solar
 
 Solar needs a generation CT clamp. The battery sensors have not been tested with a real Libbi.
 
+### How the energy sensors fit together
+
+All sensors below are in kWh. "Today" counters start again at local midnight.
+
+**The house**
+
+```mermaid
+flowchart LR
+    grid(("Grid"))
+    solar(("Solar"))
+    battery(("Libbi battery"))
+    home(("Your home"))
+    devices(("Zappi and Eddi"))
+
+    grid -- "Grid import energy today" --> home
+    home -- "Grid export energy today" --> grid
+    solar -- "Solar generation energy today" --> home
+    home -- "Battery charge energy today" --> battery
+    battery -- "Battery discharge energy today" --> home
+    home -- "Consumed energy today" --> devices
+```
+
+**Inside a Zappi or Eddi**
+
+```mermaid
+flowchart TB
+    green["Green energy today<br/>(Zappi or Eddi)"] -- "part of" --> consumed["Consumed energy today"]
+    boost["Boosted energy<br/>(no sensor)"] -- "part of" --> consumed
+    green -. "one device only, not a sum" .-> hubgreen["Green energy today<br/>(Hub)"]
+    consumed -. "same use, measured by the clamp" .- load["Internal load energy today"]
+```
+
+**Totals from CT clamps** (only for clamps that are set up)
+
+```mermaid
+flowchart LR
+    imp["Grid import energy today"] -- "plus" --> net["Grid net energy today"]
+    exp["Grid export energy today"] -- "minus" --> net
+    sol["Solar generation energy today"] -. "same flow" .- gen["Generation energy today"]
+```
+
+The clamp totals can show 0.0, because the hourly history from myenergi may not include clamp energy.
+
+**Per session, not part of the daily totals**
+
+| Sensor | Device | Counts |
+| --- | --- | --- |
+| `Charge added session` | Zappi | The current charging session |
+| `Consumed energy session` | Eddi | The current session |
+
+`Boost amount`, `Smart boost amount` and the Libbi's `Charge target energy` are settings, not meters.
+
+`Green energy today` can include grid energy, for example when a Zappi charges in Fast mode.
+
 ### Power sensors (live view)
 
 Power sensors are optional. They show what is happening now and need Home Assistant 2025.12 or newer. The names below are from the latest release; older ones lay out these dialogs differently. On the same **Energy** settings page, edit the entry you added above and pick the sensor:
