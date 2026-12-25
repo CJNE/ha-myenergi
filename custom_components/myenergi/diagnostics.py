@@ -7,13 +7,14 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import CONF_APP_EMAIL
 from .const import CONF_APP_PASSWORD
 from .const import CONF_SOLAR_POWER_SENSOR
 
 
-def _last_error(coordinator) -> str | None:
+def _last_error(coordinator: DataUpdateCoordinator[Any] | None) -> str | None:
     """Why the coordinator's last read failed, without serial numbers.
 
     None when the last read worked, or without a coordinator.
@@ -23,7 +24,7 @@ def _last_error(coordinator) -> str | None:
     return _hide_serials(coordinator.last_exception)
 
 
-def _hide_serials(message) -> str | None:
+def _hide_serials(message: object) -> str | None:
     """An error message as text. Long numbers are hidden: they can be serials."""
     if message is None:
         return None

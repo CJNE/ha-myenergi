@@ -1,10 +1,17 @@
 """Button platform for myenergi."""
 
+from typing import override
+
 from homeassistant.components.button import ButtonEntity
 from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from pymyenergi import ZAPPI
+from pymyenergi.base_device import BaseDevice
 
+from .coordinator import MyenergiConfigEntry
+from .coordinator import MyenergiDataUpdateCoordinator
 from .entity import MyenergiEntity
 from .entity import clear_last_error_signal
 
@@ -12,7 +19,11 @@ from .entity import clear_last_error_signal
 PARALLEL_UPDATES = 0
 
 
-async def async_setup_entry(hass, entry, async_add_devices):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: MyenergiConfigEntry,
+    async_add_devices: AddConfigEntryEntitiesCallback,
+) -> None:
     """Setup button platform."""
     coordinator = entry.runtime_data
     # Don't cause a refresh when fetching devices
@@ -30,7 +41,12 @@ class ClearLastErrorButton(MyenergiEntity, ButtonEntity):
     _attr_name = "Clear last error"
     _attr_icon = "mdi:notification-clear-all"
 
-    def __init__(self, coordinator, device, config_entry):
+    def __init__(
+        self,
+        coordinator: MyenergiDataUpdateCoordinator,
+        device: BaseDevice,
+        config_entry: MyenergiConfigEntry,
+    ) -> None:
         super().__init__(
             coordinator,
             device,
@@ -41,6 +57,7 @@ class ClearLastErrorButton(MyenergiEntity, ButtonEntity):
             f"{config_entry.entry_id}-{device.serial_number}-clear_last_error"
         )
 
+    @override
     async def async_press(self) -> None:
         """Clear the last error."""
         async_dispatcher_send(

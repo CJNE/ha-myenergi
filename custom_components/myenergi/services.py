@@ -6,6 +6,8 @@ entry is loaded.
 
 import datetime
 import logging
+from collections.abc import Awaitable
+from collections.abc import Callable
 from typing import Any
 
 import homeassistant.helpers.config_validation as cv
@@ -24,6 +26,8 @@ from homeassistant.util import dt as dt_util
 from .const import CONF_APP_EMAIL
 from .const import CONF_APP_PASSWORD
 from .const import DOMAIN
+from .coordinator import MyenergiTariffDataUpdateCoordinator
+from .entity import MyenergiEntity
 from .tariff import main_unit
 
 ATTR_BOOST_AMOUNT = "amount"
@@ -35,7 +39,7 @@ ATTR_CONFIG_ENTRY_ID = "config_entry_id"
 ATTR_DATE = "date"
 
 
-def _whole_number(*checks) -> vol.All:
+def _whole_number(*checks: vol.Range) -> vol.All:
     """A number or its text, handed on as the int the library takes.
 
     A fraction is cut off, as automations have always had it.
@@ -43,7 +47,7 @@ def _whole_number(*checks) -> vol.All:
     return vol.All(vol.Coerce(float), *checks, vol.Coerce(int))
 
 
-def _ready_by(value) -> datetime.time:
+def _ready_by(value: object) -> datetime.time:
     """A time such as "07:00", "7:00" or "07:00:00", also "0700" without colon."""
     text = cv.string(value)
     if len(text) in (3, 4) and text.isdecimal():
@@ -90,15 +94,17 @@ DEVICE_ACTIONS: tuple[tuple[str, dict[vol.Marker, Any], str], ...] = (
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 
-def _once_per_device(method: str, fields: list[str]):
+def _once_per_device(
+    method: str, fields: list[str]
+) -> Callable[[MyenergiEntity, ServiceCall], Awaitable[None]]:
     """Return the handler of a device action.
 
     A Zappi has two selects, so an action on the whole device reaches both.
     Home Assistant gives both the same call object, and only the first sends.
     """
-    last_call: dict = {}
+    last_call: dict[int, ServiceCall] = {}
 
-    async def handle(entity, call: ServiceCall) -> None:
+    async def handle(entity: MyenergiEntity, call: ServiceCall) -> None:
         serial = entity.device.serial_number
         if last_call.get(serial) is call:
             return
@@ -108,14 +114,16 @@ def _once_per_device(method: str, fields: list[str]):
     return handle
 
 
-def _error(kind, key: str):
+def _error[ErrorT: HomeAssistantError](kind: type[ErrorT], key: str) -> ErrorT:
     """An error with a translated message."""
     return kind(translation_domain=DOMAIN, translation_key=key)
 
 
-def _tariff_coordinator(hass: HomeAssistant, entry_id: str | None):
+def _tariff_coordinator(
+    hass: HomeAssistant, entry_id: str | None
+) -> MyenergiTariffDataUpdateCoordinator:
     """The tariff of the chosen account, or of the only one."""
-    tariffs = {
+    tariffs: dict[str, MyenergiTariffDataUpdateCoordinator] = {
         entry.entry_id: entry.runtime_data.tariff
         for entry in hass.config_entries.async_loaded_entries(DOMAIN)
         if entry.runtime_data.tariff is not None

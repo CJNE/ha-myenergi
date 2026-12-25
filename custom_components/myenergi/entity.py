@@ -21,6 +21,7 @@ from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import UnsupportedCommand
 
 from .const import DOMAIN
+from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
 from .coordinator import MyenergiTariffDataUpdateCoordinator
 
@@ -71,11 +72,19 @@ def connected_via(
 class MyenergiEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator, device, config_entry, meta=None):
+    def __init__(
+        self,
+        coordinator: MyenergiDataUpdateCoordinator,
+        # Any: the platforms use what only their kind of device has
+        device: Any,
+        config_entry: MyenergiConfigEntry,
+        meta: dict[str, Any] | None = None,
+    ) -> None:
         super().__init__(coordinator)
         self.device = device
         self.coordinator = coordinator
         self.config_entry = config_entry
+        self.meta: dict[str, Any]
         if meta is None:
             self.meta = {"attrs": {}}
         else:

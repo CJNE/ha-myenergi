@@ -692,7 +692,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
     coordinator = entry.runtime_data
     # Don't cause a refresh when fetching sensors
     all_devices = await coordinator.client.get_devices("all", False)
-    sensors = [
+    sensors: list[SensorEntity] = [
         MyenergiHubSensor(coordinator, entry, description)
         for description in HUB_SENSORS
         if description.exists_fn(coordinator)
@@ -1052,7 +1052,8 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
     def last_reset(self) -> datetime | None:
         """Tell when a net counter started at zero; the others never go down."""
         if self.state_class == SensorStateClass.TOTAL:
-            return self.device.history_start
+            start: datetime | None = self.device.history_start
+            return start
         return None
 
 
@@ -1116,7 +1117,7 @@ class ZappiLastErrorSensor(MyenergiEntity, SensorEntity, RestoreEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Add when the last error appeared."""
-        attrs = super().extra_state_attributes
+        attrs: dict[str, Any] = super().extra_state_attributes
         if self._error_time:
             attrs["time"] = self._error_time
         return attrs

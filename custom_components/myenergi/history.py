@@ -2,8 +2,10 @@
 
 import logging
 from collections import deque
+from collections.abc import Iterable
 
 import homeassistant.util.dt as dt_util
+from pymyenergi.base_device import BaseDevice
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -41,7 +43,7 @@ class ChangeHistory:
         # Real serial -> mock serial
         self._aliases: dict = {}
 
-    def aliases_for(self, devices) -> dict:
+    def aliases_for(self, devices: Iterable[BaseDevice]) -> dict[int, int]:
         """Return the mock serial of each real serial, numbering new devices.
 
         A serial keeps its number, also when its device goes away or another one
@@ -51,7 +53,7 @@ class ChangeHistory:
             self._aliases.setdefault(serial, FIRST_MOCK_SERIAL + len(self._aliases))
         return self._aliases
 
-    def record(self, devices) -> None:
+    def record(self, devices: Iterable[BaseDevice]) -> None:
         """Compare each device with the previous poll and keep what changed.
 
         The first poll of a device only sets the values to compare with.
