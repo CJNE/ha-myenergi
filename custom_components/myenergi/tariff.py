@@ -12,6 +12,7 @@ which appends the guest ``invitationId`` to OAuth URLs by itself.
 """
 
 import logging
+from typing import Any
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -57,7 +58,7 @@ REDACT_KEYS = frozenset(
 )
 
 
-def redact(value):
+def redact(value: Any) -> Any:
     """Copy a reply with secret and address values replaced, for logging."""
     if isinstance(value, dict):
         return {
@@ -81,17 +82,17 @@ def tariff_kind(row: dict) -> str:
     return TARIFF_SINGLE
 
 
-def minutes_to_text(minutes) -> str:
+def minutes_to_text(minutes: float | str) -> str:
     """1410 -> '23:30'. 1440 is shown as '24:00'."""
     return f"{int(minutes) // 60:02d}:{int(minutes) % 60:02d}"
 
 
-def main_unit(price):
+def main_unit(price: float | None) -> float | None:
     """myenergi gives prices in pence or cents; return pounds, euros, ..."""
     return None if price is None else round(price / 100, 6)
 
 
-def describe_schedules(schedules: list) -> list:
+def describe_schedules(schedules: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """A readable copy of the schedules, for entity attributes."""
     described = []
     for schedule in schedules:
@@ -114,7 +115,9 @@ def describe_schedules(schedules: list) -> list:
     return described
 
 
-def pick_hub(hubs: list, serial_number):
+def pick_hub(
+    hubs: list[dict[str, Any]], serial_number: int | str | None
+) -> dict[str, Any] | None:
     """The hub matching the polled serial number, else the first hub."""
     if not hubs:
         return None

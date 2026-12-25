@@ -18,7 +18,7 @@ PARALLEL_UPDATES = 1
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup select platform."""
     coordinator = entry.runtime_data
-    devices = []
+    devices: list[SelectEntity] = []
     # Don't cause a refresh when fetching devices
     all_devices = await coordinator.client.get_devices("all", False)
     for device in all_devices:

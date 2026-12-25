@@ -205,6 +205,24 @@ async def test_app_token_refresh_fails_while_polling(
     assert tariff_state(hass, "energy_supplier").state == "British Gas"
 
 
+async def test_a_poll_does_not_wait_for_the_app_server(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """The devices come from the hub, so a slow app server cannot freeze them.
+
+    pymyenergi can read an export margin from the app server in each poll.
+    Home Assistant does not show it, so it must not be asked for.
+    """
+    with patch("pymyenergi.connection.Connection.trpc_get", return_value={}) as read:
+        await set_up_with_app_login(hass)
+        await next_poll(hass, freezer, timedelta(minutes=5))
+
+    read.assert_not_awaited()
+
+
 def _refuse_app_login(account_api: AccountApi) -> None:
     """Make AWS Cognito refuse the app password, at sign in and at renewal."""
     refused = ClientError({"Error": {"Code": "NotAuthorizedException"}}, "Auth")
@@ -585,6 +603,40 @@ async def test_history_is_read_on_every_poll_before_midnight(
             await next_poll(hass, freezer)
 
     assert history.await_count == 4
+
+
+@pytest.mark.parametrize(
+    ("start", "reads"),
+    [
+        pytest.param("2026-10-25 22:30:30", [24], id="25-hour-day"),
+        pytest.param("2026-10-25 22:55:30", [24], id="25-hour-day-has-an-hour-left"),
+        pytest.param("2026-10-25 23:10:30", [25], id="25-hour-day-last-hour"),
+        pytest.param("2026-10-25 23:55:30", [25] * 4, id="25-hour-day-before-midnight"),
+        pytest.param("2027-03-28 22:55:30", [24] * 4, id="23-hour-day-before-midnight"),
+    ],
+)
+async def test_history_when_the_clock_changes(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    start: str,
+    reads: list[int],
+) -> None:
+    """A day of 23 or 25 hours is read to its end; `reads` are the hours asked for.
+
+    In London 25 October 2026 ends at 00:00 UTC, 25 hours after it started, and
+    28 March 2027 at 23:00 UTC, after 23 hours.
+    """
+    await hass.config.async_set_time_zone("Europe/London")
+    freezer.move_to(f"{start}+00:00")
+    entry = create_mock_myenergi_config_entry(hass)
+    with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        for _ in range(3):
+            await next_poll(hass, freezer)
+
+    assert [call.args[1] for call in history.await_args_list] == reads
 
 
 async def test_failed_history_read_is_retried_after_five_minutes(

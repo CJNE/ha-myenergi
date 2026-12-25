@@ -152,7 +152,10 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             return True
         # Read on every poll just before midnight, so little of the day is lost.
         # Not after a failed read: that one waits the normal interval.
-        before_midnight = now >= start_of_day + timedelta(days=1) - HISTORY_INTERVAL
+        # A day has 23 or 25 hours when the clock changes, so count in local time.
+        tomorrow = dt_util.as_local(start_of_day) + timedelta(days=1)
+        end_of_day = dt_util.start_of_local_day(tomorrow)
+        before_midnight = now >= dt_util.as_utc(end_of_day) - HISTORY_INTERVAL
         if before_midnight and not self._history_failed:
             return True
         return now - self._history_read_at >= HISTORY_INTERVAL
@@ -160,8 +163,10 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
     async def _async_refresh_history(self, now: datetime, start_of_day: datetime):
         """Read today's energy totals. A failure keeps the totals read before."""
         _LOGGER.debug("Refresh history, start of day in UTC %s", start_of_day)
+        # When the clock goes back, the day has a 25th hour
+        hours = 25 if now - start_of_day >= timedelta(hours=24) else 24
         try:
-            await self.client.refresh_history(start_of_day, 24, "hour")
+            await self.client.refresh_history(start_of_day, hours, "hour")
         except WrongCredentials:
             raise
         except Exception as exception:
@@ -180,9 +185,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
 
     async def _async_update_data(self):
         """Update data via library."""
-        today = dt_util.now()
-        today = today.replace(hour=0, minute=0, second=0, microsecond=0)
-        utc_today = dt_util.as_utc(today)
+        utc_today = dt_util.as_utc(dt_util.start_of_local_day())
         now = self.poll_started_at = dt_util.utcnow()
         try:
             await self.client.refresh()
