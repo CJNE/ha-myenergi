@@ -123,6 +123,7 @@
           "solar_power_sensor": "Solar power sensor (optional)"
         },
         "data_description": {
+          "scan_interval": "How often Home Assistant reads your devices. A shorter interval sends more requests to myenergi. Today's energy totals are read every 5 minutes, whatever you set here.",
           "solar_power_sensor": "For energy tracking only. Use this when myenergi does not measure your solar panels. The value replaces myenergi's own solar value in House power - corrected and House energy - corrected. It is not sent to myenergi: your Zappi, Eddi and Libbi cannot see it and will not change how they charge or heat. Do not choose panels that myenergi already measures with a Generation & Battery clamp, or they count twice. For a hybrid inverter without that clamp, choose the sensor of its AC output."
         }
       }
