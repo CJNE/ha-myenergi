@@ -37,7 +37,7 @@ all goes in `unit/`.
 | `test_select.py` | `select.py` | Entity snapshot, values (value tables), commands, failed commands |
 | `test_number.py` | `number.py` | Entity snapshot, commands, failed commands, Libbi charge target as percent of usable capacity |
 | `test_switch.py` | `switch.py` | Entity snapshot, turning charge from grid on and off, a failed command, a missing app login |
-| `test_services.py` | actions | Device actions (boost, unlock) and tariff actions, including the tariff sensors they change |
+| `test_services.py` | actions | Device actions (boost, unlock), and that every action is registered at startup |
 | `diagnostics/test_diagnostics_files.py` | test data | Each diagnostics file follows its README |
 | `diagnostics/test_diagnostics.py` | `diagnostics.py` | The download hides real serials, shows the state and last error, and works after a failed setup |
 | `http/test_http.py` | with real pymyenergi | Real replies and status codes, from setup to commands |
@@ -58,7 +58,7 @@ test tools find them:
 | --- | --- |
 | `conftest.py` | Fixtures every test can use: `mock_myenergi` (pymyenergi returns a recorded site), `site` (a diagnostics file; default `eddi2_harvi2_zappi2`), `mock_config_entry`, `init_integration`, `account_api` (a fake myenergi account API, for entries with an app login) and `error_on_get_data` |
 | `__init__.py` | Helpers to import: `get_entity_id`, `load_diagnostics`, `create_mock_myenergi_config_entry`, `set_up`, `next_poll`, `poll_changed_site`, `states`, `logged_problems`, and the command checks |
-| `account_api.py` | The fake account API behind the `account_api` fixture: tariff data, what was written, and failures to trigger |
+| `account_api.py` | The fake account API behind the `account_api` fixture: tariff data and failures to trigger |
 | `const.py` | `MOCK_CONFIG`, the login a test entry uses, and `MOCK_APP_CONFIG`, the same with the app login |
 | `fixtures/` | The recorded history replies (`history_zappi.json`, `history_eddi.json`) and a made-up empty day (`history_libbi.json`) that every polled site gets |
 
