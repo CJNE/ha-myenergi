@@ -166,7 +166,7 @@ This integration is not made or supported by myenergi. It uses cloud APIs that a
 | Login | What you need | Needed for |
 | --- | --- | --- |
 | Hub login (required) | Hub serial number and API key | All devices and most controls |
-| myenergi app login (optional) | Email and password of the myenergi app (the same as for [myaccount](https://myaccount.myenergi.com)) | Tariff settings, Libbi charge target and charge from grid |
+| myenergi app login (optional) | Email and password of the myenergi app (the same as for [myaccount](https://myaccount.myenergi.com)) | Tariff sensors, Libbi charge target and charge from grid |
 
 The API key is not your app password, and neither is the "ecosystem password" you may have set when registering.
 

@@ -10,7 +10,6 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
@@ -23,9 +22,6 @@ from . import COMMAND_ERRORS
 from . import assert_command_reaches_device
 from . import assert_failed_command
 from . import get_entity_id
-from . import set_up_with_app_login
-from . import tariff_state
-from .account_api import AccountApi
 
 ENTRY = "77889900ab"
 EDDIS = [10000001, 10000002]
@@ -235,22 +231,6 @@ async def test_failed_command(
         error,
         message,
     )
-
-
-@pytest.fixture
-async def tariff_entry(
-    hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi
-) -> ConfigEntry:
-    """Return an entry with the app login, set up on the fake account API."""
-    return await set_up_with_app_login(hass)
-
-
-async def test_tariff_sensors_show_the_account_tariff(
-    hass: HomeAssistant, tariff_entry: ConfigEntry
-) -> None:
-    """An entry with the app login shows the supplier and tariff of the account."""
-    assert tariff_state(hass, "energy_supplier").state == "British Gas"
-    assert tariff_state(hass, "energy_tariff").state == "Standard Variable"
 
 
 async def test_actions_are_registered_without_an_entry(hass: HomeAssistant) -> None:

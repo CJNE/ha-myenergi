@@ -1,6 +1,6 @@
 """Test the myenergi account tariff helpers.
 
-These cover the pure conversion and validation helpers, which need no Home
+These cover the pure conversion helpers, which need no Home
 Assistant instance. The band and price shapes used here are the ones a real
 account returned, including prices arriving as floats and ids as GUID strings.
 """
