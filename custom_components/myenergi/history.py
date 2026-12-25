@@ -9,8 +9,8 @@ _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 # Users post diagnostics and logs in public issues. Device serial numbers identify
 # an install, and the hub serial is the myenergi login name, so each device is
-# shown with a mock serial instead: 90000001, 90000002, ... in order of the real
-# serials.
+# shown with a mock serial instead: 90000001, 90000002, ... numbered in order of
+# the real serials when first seen.
 FIRST_MOCK_SERIAL = 90000001
 
 HISTORY_SIZE = 500
@@ -31,12 +31,6 @@ IGNORED_FIELDS = {
 }
 
 
-def mock_serials(devices) -> dict:
-    """Return the mock serial to show for each real serial."""
-    serials = sorted(device.data["sno"] for device in devices)
-    return {serial: FIRST_MOCK_SERIAL + index for index, serial in enumerate(serials)}
-
-
 class ChangeHistory:
     """The latest changes of device values, kept in memory."""
 
@@ -44,13 +38,25 @@ class ChangeHistory:
         """Start with an empty history."""
         self._changes: deque = deque(maxlen=HISTORY_SIZE)
         self._previous: dict = {}
+        # Real serial -> mock serial
+        self._aliases: dict = {}
+
+    def aliases_for(self, devices) -> dict:
+        """Return the mock serial of each real serial, numbering new devices.
+
+        A serial keeps its number, also when its device goes away or another one
+        appears, so earlier log lines and history stay true.
+        """
+        for serial in sorted(device.data["sno"] for device in devices):
+            self._aliases.setdefault(serial, FIRST_MOCK_SERIAL + len(self._aliases))
+        return self._aliases
 
     def record(self, devices) -> None:
         """Compare each device with the previous poll and keep what changed.
 
         The first poll of a device only sets the values to compare with.
         """
-        aliases = mock_serials(devices)
+        aliases = self.aliases_for(devices)
         for device in devices:
             serial = device.data["sno"]
             old = self._previous.get(serial)
@@ -79,12 +85,12 @@ class ChangeHistory:
             )
             _log_change(f"{device.kind} {aliases[serial]}", changed, power)
 
-    def as_list(self, aliases: dict) -> list[dict]:
+    def as_list(self) -> list[dict]:
         """Return the changes, oldest first, with mock serials."""
         return [
             {
                 "time": change["time"],
-                "device": f"{change['kind']} {aliases[change['serial']]}",
+                "device": f"{change['kind']} {self._aliases[change['serial']]}",
                 "changed": change["changed"],
                 "power": change["power"],
             }
