@@ -27,6 +27,7 @@ all goes in `unit/`.
 | --- | --- | --- |
 | `test_init.py` | `__init__.py` | Device snapshot, setup, unload and reload; entities only for devices that exist; setup failures are retried, a refused API key asks for a new one; saving options reloads with the new interval; a new app login is used after reconfigure; old entries get a unique id and at least a 10 second update interval; a replaced hub keeps its entities |
 | `test_coordinator.py` | the coordinators in `coordinator.py` | During an outage or an unexpected reply entities go unavailable, it is logged once, and they recover; a device missing for five minutes is unavailable until it is back and causes no errors; the account tariff waits for the account API and recovers |
+| `test_history.py` | `history.py` | Changed device values are kept for diagnostics and the debug log, without real serials |
 | `test_config_flow.py` | `config_flow.py` | Setup steps (hub login, app login), options, reauth, reconfigure (API key, app login), errors and retry. Re-login for a refused app password is in `test_coordinator.py` |
 | `test_entity.py` | `entity.py` | An entity_id from an older version is kept, tariff sensor names, the polls after a command |
 | `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), boost amounts, missing values, Last seen |
