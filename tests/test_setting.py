@@ -561,7 +561,7 @@ async def test_priority_without_a_command_status(
     init_integration: ConfigEntry,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A Libbi sends no `cmt`: the chosen priority shows for two minutes at most."""
+    """When a Libbi leaves out `cmt`, the chosen priority shows for two minutes at most."""
     libbi = next(
         group["libbi"] for group in mock_myenergi.site["devices"] if "libbi" in group
     )
