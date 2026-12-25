@@ -123,7 +123,7 @@ All options have a default, so you can skip this step. To change them:
 2. Select **Configure**.
 3. Change the options and save.
 
-- **Update interval (seconds)**: how often the integration reads your devices. The default is 60 seconds and the minimum is 10.
+- **Update interval (seconds)**: how often the integration reads your devices. The default is 60 seconds, the minimum 10 and the maximum 300.
 - **Solar power sensor (optional)**: a solar sensor from another integration, for when myenergi does not measure your solar panels. See [Solar from another integration](#solar-from-another-integration).
 
 Some values have their own pace, whatever interval you set:

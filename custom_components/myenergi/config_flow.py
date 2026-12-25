@@ -34,6 +34,7 @@ from .const import CONF_USERNAME
 from .const import DOCS_URL
 from .const import DOMAIN
 from .const import REAUTH_APP_LOGIN
+from .coordinator import MAX_SCAN_INTERVAL
 from .coordinator import MIN_SCAN_INTERVAL
 from .coordinator import SCAN_INTERVAL
 
@@ -61,7 +62,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     """Config flow for myenergi."""
 
     VERSION = 1
-    MINOR_VERSION = 3
+    MINOR_VERSION = 4
 
     def __init__(self):
         """Initialize."""
@@ -384,6 +385,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             )
         ]
         min_interval = MIN_SCAN_INTERVAL.total_seconds()
+        max_interval = MAX_SCAN_INTERVAL.total_seconds()
         # Very old entries have the interval in data, as the coordinator reads it
         scan_interval = self.config_entry.options.get(
             CONF_SCAN_INTERVAL,
@@ -398,7 +400,9 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                     vol.Required(
                         CONF_SCAN_INTERVAL, default=scan_interval
                     ): NumberSelector(
-                        NumberSelectorConfig(min=min_interval, max=300, step=1),
+                        NumberSelectorConfig(
+                            min=min_interval, max=max_interval, step=1
+                        ),
                     ),
                     vol.Optional(
                         CONF_SOLAR_POWER_SENSOR,
