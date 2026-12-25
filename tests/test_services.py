@@ -9,6 +9,7 @@ from unittest.mock import PropertyMock
 from unittest.mock import patch
 
 import pytest
+import voluptuous as vol
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
@@ -35,7 +36,7 @@ ACTIONS = [
         "myenergi_boost",
         {"amount": "44"},
         "pymyenergi.zappi.Zappi.start_boost",
-        (44.0,),
+        (44,),
     ),
     (
         ZAPPIS,
@@ -43,7 +44,7 @@ ACTIONS = [
         "myenergi_smart_boost",
         {"amount": "11", "when": "12:13:14"},
         "pymyenergi.zappi.Zappi.start_smart_boost",
-        (11.0, "1213"),
+        (11, "1213"),
     ),
     (
         ZAPPIS,
@@ -67,7 +68,7 @@ ACTIONS = [
         "myenergi_eddi_boost",
         {"target": "Heater 1", "time": 44},
         "pymyenergi.eddi.Eddi.manual_boost",
-        ("Heater 1", 44.0),
+        ("Heater 1", 44),
     ),
 ]
 
@@ -271,3 +272,110 @@ async def test_actions_are_registered_without_an_entry(hass: HomeAssistant) -> N
         "myenergi_eddi_boost",
         "myenergi_libbi_charge_target",
     }
+
+
+@pytest.mark.usefixtures("init_integration")
+@pytest.mark.parametrize(
+    ("unique_id", "action", "data", "target", "arguments"),
+    [
+        (
+            "10000021-charge_mode",
+            "myenergi_boost",
+            {"amount": "7.5"},
+            "pymyenergi.zappi.Zappi.start_boost",
+            (7,),
+        ),
+        (
+            "10000021-charge_mode",
+            "myenergi_smart_boost",
+            {"amount": 7.5, "when": "7:00"},
+            "pymyenergi.zappi.Zappi.start_smart_boost",
+            (7, "0700"),
+        ),
+        # Without a colon, as some automations write it
+        (
+            "10000021-charge_mode",
+            "myenergi_smart_boost",
+            {"amount": 7, "when": "0700"},
+            "pymyenergi.zappi.Zappi.start_smart_boost",
+            (7, "0700"),
+        ),
+        (
+            "10000001-operating_mode",
+            "myenergi_eddi_boost",
+            {"target": "Heater 1", "time": "20.0"},
+            "pymyenergi.eddi.Eddi.manual_boost",
+            ("Heater 1", 20),
+        ),
+    ],
+)
+async def test_action_values_have_the_types_the_library_declares(
+    hass: HomeAssistant,
+    unique_id: str,
+    action: str,
+    data: dict,
+    target: str,
+    arguments: tuple,
+) -> None:
+    """Text and fractions from an automation are converted as they come in."""
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-{unique_id}")
+
+    with patch(target, autospec=True) as sent:
+        await hass.services.async_call(
+            DOMAIN, action, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
+        )
+
+    received = sent.call_args.args[1:]
+    assert received == arguments
+    assert [type(value) for value in received] == [type(value) for value in arguments]
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+@pytest.mark.usefixtures("init_integration")
+async def test_the_libbi_charge_target_is_a_whole_number(hass: HomeAssistant) -> None:
+    """Wh are whole, also when an automation calculates a fraction."""
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-10000041-operating_mode")
+
+    with patch("pymyenergi.libbi.Libbi.set_charge_target", autospec=True) as sent:
+        await hass.services.async_call(
+            DOMAIN,
+            "myenergi_libbi_charge_target",
+            {ATTR_ENTITY_ID: entity_id, "chargetarget": "1000.5"},
+            blocking=True,
+        )
+
+    value = sent.call_args.args[1]
+    assert (value, type(value)) == (1000, int)
+
+
+@pytest.mark.usefixtures("init_integration")
+@pytest.mark.parametrize(
+    ("unique_id", "action", "data"),
+    [
+        (
+            "10000021-charge_mode",
+            "myenergi_smart_boost",
+            {"amount": 5, "when": "soon"},
+        ),
+        (
+            "10000001-operating_mode",
+            "myenergi_eddi_boost",
+            {"target": "Heater 1", "time": -5},
+        ),
+    ],
+)
+async def test_action_refuses_a_value_that_cannot_be_sent(
+    hass: HomeAssistant, unique_id: str, action: str, data: dict
+) -> None:
+    """Home Assistant rejects the action instead of sending something broken."""
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-{unique_id}")
+
+    with (
+        patch("pymyenergi.connection.Connection.get") as sent,
+        pytest.raises(vol.Invalid),
+    ):
+        await hass.services.async_call(
+            DOMAIN, action, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
+        )
+
+    sent.assert_not_called()
