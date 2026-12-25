@@ -12,9 +12,15 @@ from pymyenergi import ZAPPI
 
 from .entity import MyenergiAccountEntity
 from .entity import MyenergiEntity
+from .entity import MyenergiHub
+from .entity import last_seen
 
 # The coordinator does the reading; nothing to limit.
 PARALLEL_UPDATES = 0
+
+# A device that has not reported for this long is disconnected. A working Zappi
+# reports every 20 seconds or so, but was once seen to skip 6 minutes.
+MAX_SILENCE = timedelta(minutes=10)
 
 
 def _sensor(name: str, prop_name: str, icon: str | None = None, **extra) -> dict:
@@ -48,10 +54,13 @@ EDDI_SENSORS = (
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup binary sensor platform."""
     coordinator = entry.runtime_data
-    sensors: list[BinarySensorEntity] = []
+    sensors: list[BinarySensorEntity] = [
+        CloudConnectionBinarySensor(coordinator, entry)
+    ]
     # Don't cause a refresh when fetching sensors
     all_devices = await coordinator.client.get_devices("all", False)
     for device in all_devices:
+        sensors.append(DeviceConnectionBinarySensor(coordinator, device, entry))
         if device.kind == ZAPPI:
             sensors += [
                 MyenergiBinarySensor(coordinator, device, entry, meta)
@@ -74,6 +83,31 @@ async def async_setup_entry(hass, entry, async_add_devices):
             )
         )
     async_add_devices(sensors)
+
+
+class CloudConnectionBinarySensor(MyenergiHub, BinarySensorEntity):
+    """On while the myenergi cloud answers the polls."""
+
+    _attr_name = "Cloud connection"
+    _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator, config_entry):
+        super().__init__(coordinator, config_entry)
+        hub_serial = coordinator.client.serial_number
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}-hub-{hub_serial}-cloud_connection"
+        )
+
+    @property
+    def available(self) -> bool:
+        """Stay available in an outage, to show it."""
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        """Return whether the last poll succeeded."""
+        return self.coordinator.last_update_success
 
 
 class TomorrowPricesBinarySensor(MyenergiAccountEntity, BinarySensorEntity):
@@ -142,3 +176,31 @@ class ZappiProblemBinarySensor(MyenergiBinarySensor):
         if self.device.zsh is None:
             return None
         return self.device.fault is not None
+
+
+class DeviceConnectionBinarySensor(MyenergiBinarySensor):
+    """On while the device keeps reporting to the myenergi cloud."""
+
+    def __init__(self, coordinator, device, config_entry):
+        super().__init__(
+            coordinator,
+            device,
+            config_entry,
+            _sensor(
+                "Connection",
+                "connection",
+                device_class=BinarySensorDeviceClass.CONNECTIVITY,
+                category=EntityCategory.DIAGNOSTIC,
+            ),
+        )
+
+    @property
+    def available(self) -> bool:
+        """Also show a device that is gone; only an outage hides the answer."""
+        return self.coordinator.last_update_success
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return whether the last report is recent, or None without its time."""
+        seen = last_seen(self.device)
+        return None if seen is None else dt_util.utcnow() - seen < MAX_SILENCE

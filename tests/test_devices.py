@@ -47,7 +47,7 @@ GRID = [
 # A field of the status and the entities that need it. "hub-" marks the hub's.
 MISSING = {
     "zappi": {
-        "dat": ["device_data_timestamp"],
+        "dat": ["connection", "device_data_timestamp"],
         "sta": ["status"],
         "pst": ["overall_status", "plug_status", "plugged_in", "is_charging"],
         "zsh": ["status_detailed", "problem"],
@@ -75,7 +75,7 @@ MISSING = {
         "gen": ["hub-power_generation"],
     },
     "eddi": {
-        "dat": ["device_data_timestamp"],
+        "dat": ["connection", "device_data_timestamp"],
         "sta": ["status", "operating_mode"],
         "che": ["consumed_session"],
         "hpri": ["heater_priority"],
@@ -89,13 +89,13 @@ MISSING = {
         "grd": GRID,
     },
     "harvi": {
-        "dat": ["device_data_timestamp"],
+        "dat": ["connection", "device_data_timestamp"],
         "fwv": ["firmware_version"],
         # The only grid clamp
         "ectp1": ["ct1.power", "power-ct_grid", *GRID],
     },
     "libbi": {
-        "dat": ["device_data_timestamp"],
+        "dat": ["connection", "device_data_timestamp"],
         "sta": ["overall_status", "status"],
         "lmo": ["operating_mode"],
         "soc": ["state_of_charge"],

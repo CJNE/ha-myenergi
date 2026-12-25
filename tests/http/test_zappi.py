@@ -22,7 +22,7 @@ from . import send_status
 from . import status_with
 
 # A little after the captured status, on the day of the captured history
-CAPTURED = datetime(2026, 12, 18, 19, 40, tzinfo=UTC)
+CAPTURED = datetime(2026, 12, 18, 19, 38, 30, tzinfo=UTC)
 
 
 @pytest.fixture

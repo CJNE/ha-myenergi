@@ -34,7 +34,7 @@ all goes in `unit/`.
 | `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), boost amounts, missing values, Last seen, home energy added up from home power, corrected house power (hybrid inverter, storage, solar sensor from another integration), tariff and price forecast sensors |
 | `test_devices.py` | each kind of device alone | A lone Zappi, Eddi, Harvi and Libbi: values, fields left out, wrong or new, setup with only a serial, and the commands of a Libbi |
 | `test_energy_dashboard.py` | `sensor.py` | Sensors in Home Assistant's Energy dashboard: grid, solar, power sensors, devices and Libbi battery pass its validation, "today" counters over midnight, net counters that go down, Import price cost and statistics (needs the recorder) |
-| `test_binary_sensor.py` | `binary_sensor.py` | Entity snapshot, Zappi manual, smart and timed boost, plugged in, charging and problem, prices for tomorrow |
+| `test_binary_sensor.py` | `binary_sensor.py` | Entity snapshot, Zappi manual, smart and timed boost, plugged in, charging and problem, connection of the cloud and of a device, prices for tomorrow |
 | `test_button.py` | `button.py` | Entity snapshot, clearing the Zappi "Last error" sensor, and how that sensor keeps an error |
 | `test_select.py` | `select.py` | Entity snapshot, values (value tables), commands, failed commands |
 | `test_number.py` | `number.py` | Entity snapshot, commands, failed commands, Libbi charge target as percent of usable capacity |
