@@ -65,6 +65,8 @@ type MyenergiConfigEntry = ConfigEntry[MyenergiDataUpdateCoordinator]
 class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
     """Class to manage fetching data from the API."""
 
+    config_entry: MyenergiConfigEntry
+
     def __init__(self, hass: HomeAssistant, client: MyenergiClient, entry) -> None:
         """Initialize."""
         self.client = client
@@ -243,6 +245,8 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
     Kept separate from the device coordinator: these calls go to the account API
     host rather than the director, and the data changes rarely.
     """
+
+    config_entry: MyenergiConfigEntry
 
     def __init__(self, hass: HomeAssistant, connection, hub_serial, entry) -> None:
         """Initialize."""
