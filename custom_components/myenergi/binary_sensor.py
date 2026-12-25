@@ -48,7 +48,7 @@ EDDI_SENSORS = (
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup binary sensor platform."""
     coordinator = entry.runtime_data
-    sensors = []
+    sensors: list[BinarySensorEntity] = []
     # Don't cause a refresh when fetching sensors
     all_devices = await coordinator.client.get_devices("all", False)
     for device in all_devices:
