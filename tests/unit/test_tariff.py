@@ -102,7 +102,7 @@ def test_minutes_to_text(minutes, expected):
 
 def test_describe_schedules_is_readable():
     described = describe_schedules(REAL_SCHEDULES)
-    assert described[0]["bands"][0] == {"from": "00:00", "to": "05:30", "price": 7.0}
+    assert described[0]["bands"][0] == {"from": "00:00", "to": "05:30", "price": 0.07}
     assert described[0]["days"] == [1, 2, 3, 4, 5, 6, 0]
 
 

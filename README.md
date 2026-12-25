@@ -239,7 +239,7 @@ The hub's `Home power` leaves out what your Zappi and Eddi use; the dashboard's 
 
 ### Costs
 
-The hub's `Import price` needs the myenergi app login. First set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff), or costs come out 100 times too high. Then edit the grid connection, and under **Cost tracking** select **Use an entity with current price** and pick `Import price`.
+The hub's `Import price` needs the myenergi app login, see [Account electricity tariff](#account-electricity-tariff). Edit the grid connection, and under **Cost tracking** select **Use an entity with current price** and pick `Import price`.
 
 The integration has no export price sensor. To track what you earn by exporting, choose a static rate or your own sensor under **Export compensation**.
 
@@ -267,20 +267,15 @@ carry no timezone.
 The price is shown as myenergi gives it. Taxes and supplier costs may not be
 included, so compare it with your supplier before using it for costs.
 
-By default the price is in pence or cents per kWh, as in the myenergi app
-(`p/kWh` if Home Assistant uses GBP, otherwise `ct/kWh`). The Energy dashboard
-only reads the `kWh` part of the unit, so it prices every kWh at 100 times the
-real cost. To fix that, open the integration's options (**Configure**) and set
-**Import price unit** to pounds, euros or your currency. The sensor then reports
-for example `GBP/kWh` or `EUR/kWh`.
+The price is per kWh in the currency set in Home Assistant, for example
+`GBP/kWh` or `EUR/kWh`, so the Energy dashboard can use it. The integration does
+not convert currencies.
 
-The integration assumes your tariff is in the currency set in Home Assistant. It
-does not convert currencies.
-
-Switching the unit does not convert the history. Home Assistant keeps the old
-statistics of `Import price` in the old unit and shows a repair under **Settings >
-System > Repairs** saying the unit changed. Delete the old statistics there, or keep
-them.
+Earlier versions showed pence or cents by default. After updating, Home
+Assistant shows a repair under **Settings > System > Repairs** saying the unit of
+`Import price` changed. Delete the old statistics there, or keep them. Change
+automations that compare `Import price` with a number: what was 10 pence is now
+0.10.
 
 To change your supplier, tariff or prices, use the myenergi app or website. The
 integration only reads them.
