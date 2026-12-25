@@ -19,104 +19,13 @@ Myenergi custom component for [Home Assistant](https://home-assistant.io).
 This component will make all supported [myenergi](https://myenergi.com) devices connected to your myenergi hub accessible in Home Assistant.
 The energy sensors are fully compatible with the energy dashboard in Home Assistant.
 
-It will create HA devices depending on what you have installed:
+Home Assistant shows one device for your hub and one for each Zappi, Eddi, Harvi and Libbi. Jump to:
 
-- Hub
-
-  - Grid power sensor (W)
-  - Grid voltage sensor (V)
-  - Grid frequency sensor (Hz)
-  - Solar generation power sensor (W)
-  - Total charging power sensor (W); car charging and Eddi heating together
-  - Home power sensor (W); consumed power that is not charging, heating, generation and export
-  - Home energy today (kWh); an estimate, `Home power` added up over time. Short peaks between two updates and the time Home Assistant is off are missed
-  - House power - corrected (W) and House energy - corrected (kWh); like `Home power` and `Home energy today`, but they also count hybrid inverters ("Generation & Battery" clamps) and "Storage" clamps, and can use a [solar sensor from another integration](#solar-from-another-integration)
-  - Solar generation energy today sensor (kWh)
-  - Grid export energy today sensor (kWh)
-  - Grid import energy today sensor (kWh)
-  - Green energy today sensor (kWh); this is the amount of generated energy that was used for charging or heating instead of being exported
-
-- Zappi
-
-  - Charging mode selector (Stopped, Fast, Eco and Eco+)
-  - Phase switching (Automatic, 1 phase, 3 phase); Used in Eco+ charging mode
-  - Charge added session sensor (kWh)
-  - Consumed energy today sensor (kWh)
-  - Green energy today sensor (kWh)
-  - Power sensors for internal CT clamps (W)
-  - EV status sensor (EV Connected, Waiting for EV, Charging, EV Disconnected)
-  - Status sensor: Disconnected, Paused, Charging, Completed or Fault, from the plug and the charger together
-  - Charger status sensor (diagnostic): Paused, Charging, Boosting or Completed
-  - Status detailed sensor (diagnostic): the myenergi app's name for the detailed status code (`zsh`), such as Waiting for surplus or EV is full
-  - Manual boost, Smart boost and Timed boost binary sensors
-  - Smart boost ready by sensor: the time a smart boost must be finished
-  - Problem binary sensor (diagnostic): on while the Zappi reports a fault, such as a tripped RCD, a wrong cable or a lost grid CT
-  - Last error sensor (diagnostic): the last fault, with the time it appeared, kept until you press the Clear last error button. A fault that starts and ends between two polls is missed
-  - Plugged in and Charging binary sensors. These replace the template helpers this page used to describe; helpers you already made keep working
-  - Minimum green level number input (%); how much power must be sourced from green sources (local generation) to do diversion charging
-  - Service to start boost (provide boost amount in kWh as parameter)
-  - Service to start smart boost (provide boost amount in kWh and desired finished time as parameters)
-  - Service to stop boost
-  - Service to unlock the Zappi
-  - Locked sensor (this is not very useful in the real world)
-  - Charge when locked sensor (this is the sensor that relates to the "unlock" service call and is the one you will want to use)
-  - Lock when plugged in sensor
-  - Lock when unplugged sensor
-
-- Eddi
-
-  - Operating mode selector that lets you switch between Stopped (no heating will take place) and Normal modes
-  - Power sensors for internal CT clamps (W); an Eddi+ can also have external clamps CT4 to CT6
-  - Temperature sensors if fitted
-  - Service to start boost (`myenergi.myenergi_eddi_boost`): select the Eddi operating mode entity, specify `target` (`Heater 1`, `Heater 2`, `Relay 1` or `Relay 2`) and `time` in minutes (the action selector offers 1–240 minutes)
-  - Heater priority; whether the first or second heater should be used first
-
-- Zappi, Eddi or Libbi clamps, for example "Zappi clamps"; only if external CT clamps are wired to that device
-
-  - Power sensors for each external CT clamp, such as `CT4 grid power` (W)
-
-- Harvi
-
-  - Power sensors for internal and external CT clamps (W)
-
-- Libbi
-  - With API Key only
-    - Battery discharge energy today (kWh)
-    - Battery size (kWh)
-    - Frequency (Hz)
-    - CT1 internal load power (W)
-    - Inverter size (kW)
-    - Operating mode
-    - DCPV power (W)
-    - Internal load power (W)
-    - State of charge (%)
-    - Status (Charging, Discharging, Idle, Stopped, Full, Empty, Maintenance or Fault)
-    - Status detailed (diagnostic): the Libbi's own status, such as Duration Charging or Grid CT Lost
-    - Voltage (V)
-  - With the myenergi app login
-    - Battery charge energy today (kWh)
-    - Charge target energy (kWh)
-  - Charging from the grid switch; turns charging the battery from the grid on and off
-  - Charge target number (%); sets the battery charge target as a percentage of battery size (setting it needs app credentials)
-  - Service to set charge target (`myenergi.myenergi_libbi_charge_target`): provide `chargetarget` in Wh (not kWh)
-
-Common sensor entities may also include:
-
-- Serial number
-- Firmware version
-- Device priority; used for deciding which gets power first
-- Last seen (diagnostic, was "Last update"; existing installs keep the `..._last_update` entity ID): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting. A device that the cloud leaves out altogether shows as unavailable after 5 minutes; Last seen then still shows when it was last heard from. If you removed the device for good, you can then delete it from its device page. If it comes back later, reload the integration to get it again.
-
-### CT clamp numbers
-
-A sensor such as `CT4 grid power` uses the number from the myenergi data, where a built-in clamp counts first. It can differ from the number in the device's **CT Config** menu:
-
-| Device | Built-in clamps in Home Assistant | CT1, CT2, CT3 in the device menu |
-| --- | --- | --- |
-| Zappi, single-phase | CT1 | CT2, CT3, CT4 |
-| Zappi, three-phase | CT1, CT2, CT3 | CT4, CT5, CT6 |
-| Eddi | CT1 | CT2, CT3 |
-| Harvi | none | CT1, CT2, CT3 |
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [What each entity means](#what-each-entity-means)
+- [Energy dashboard](#energy-dashboard)
+- [Troubleshooting](#troubleshooting)
 
 This Home Assistant integration talks to the myenergi API using the [pymyenergi python library](https://github.com/cjne/pymyenergi).
 
@@ -125,10 +34,11 @@ This Home Assistant integration talks to the myenergi API using the [pymyenergi 
 | Platform        | Description                                         |
 | --------------- | --------------------------------------------------- |
 | `sensor`        | Provides various readings for your myenergi devices |
-| `binary_sensor` | Lock, relay and update-available states             |
+| `binary_sensor` | Plug, charging, boost, lock, relay, and fault states |
 | `select`        | Configure devices                                   |
 | `number`        | Configure devices                                   |
 | `switch`        | Charge the Libbi from the grid                      |
+| `button`        | Clear the last error of a Zappi                     |
 
 ![example][logo]
 
@@ -205,45 +115,317 @@ To change the API key, or to add, change or remove the app login later, see [Cha
 
 If the app login stops working later, your devices keep working. Only the tariff and the Libbi app settings are unavailable until it works again. If myenergi refuses the app password, Home Assistant asks for the new one.
 
+### Options
+
+All options have a default, so you can skip this step. To change them:
+
+1. Go to **Settings** > **Devices & services** and select **myenergi**.
+2. Select **Configure**.
+3. Change the options and save.
+
+- **Update interval (seconds)**: how often the integration reads your devices. The default is 60 seconds and the minimum is 10.
+- **Solar power sensor (optional)**: a solar sensor from another integration, for when myenergi does not measure your solar panels. See [Solar from another integration](#solar-from-another-integration).
+
+Some values have their own pace, whatever interval you set:
+
+- The "today" energy totals are read every 5 minutes. If that fails, they keep their last value while the other data carries on.
+- With the app login, the Libbi charge target and charging from the grid are read every 5 minutes. A change made in the myenergi app can take that long to show.
+- The account tariff is read once an hour.
+
+### Solar from another integration
+
+If myenergi has no CT clamp on your solar panels, it does not know what they make. `Home power` is then too low. If another integration has a solar power sensor (W or kW), open **Configure** on the myenergi integration and choose it under **Solar power sensor**. `House power - corrected` and `House energy - corrected` then use it.
+
+**This is for energy tracking only.** The value stays in Home Assistant and is not sent to myenergi. Your Zappi, Eddi and Libbi cannot see it and will not change how they charge or heat. For that, myenergi needs its own CT clamp on the solar system.
+
+- The sensor replaces myenergi's own solar value, it is not added to it. For two solar systems, add them up with a Home Assistant helper first and choose that.
+- Does a "Generation & Battery" clamp measure your hybrid inverter? It always counts, also next to a solar sensor. Choose a sensor for your other panels only, otherwise the same panels count twice.
+- For a hybrid inverter without that clamp, choose the sensor of its AC output, not of the panels. Otherwise the battery is left out.
+- When the sensor is unavailable, `House power - corrected` is unknown. At night, and in the hour after sunrise and before sunset, it counts as 0 W, because many inverters switch off when there is no sun.
+- `House energy - corrected` is an estimate, just like `Home energy today`.
+- Did you rename the solar sensor's entity ID? Then choose it again.
+
+## What each entity means
+
+- **Power (W)** is what flows at this moment. **Energy (kWh)** is what has been used or made so far.
+- Energy sensors with "today" in the name start again at local midnight.
+- An entity is unknown when myenergi does not send the value.
+- You only get the entities that fit your devices and CT clamps.
+
+### Hub
+
+The hub's device has the name of your myenergi site. It shows the figures of the whole home.
+
+Energy (kWh):
+
+- `Grid import energy today`: taken from the grid.
+- `Grid export energy today`: sent to the grid.
+- `Solar generation energy today`: made by your solar panels. Needs a "Generation" CT clamp.
+- `Green energy today`: green energy used by one of your devices. With more than one Zappi or Eddi it is not a total, so use the sensor of each device instead.
+- `Home energy today`: `Home power` added up over time.
+- `House energy - corrected`: `House power - corrected` added up over time.
+
+Power (W):
+
+- `Grid power`: positive when you import, negative when you export.
+- `Grid import power` and `Grid export power`: the same value, split into two sensors that are never negative.
+- `Solar generation power`: measured by your "Generation" clamps.
+- `Battery power`: measured by "AC Battery" clamps, positive when the battery discharges. A Libbi is not included. You only get this sensor if you have such a clamp.
+- `Total charging power`: everything your Zappi, Eddi and Libbi use together. A Libbi that discharges lowers it.
+- `Home power`: what the rest of the home uses, without Zappi, Eddi and Libbi. myenergi does not send this. It is calculated as grid + solar + battery - total charging.
+- `House power - corrected`: `Home power`, plus what your "Generation & Battery" clamps (hybrid inverter) and "Storage" clamps measure. It can also use a [solar sensor from another integration](#solar-from-another-integration).
+
+Which one to use? Take the two **House** sensors. The two **Home** sensors stay for existing dashboards and show the same value if you have no such clamps and no solar sensor chosen.
+
+`Home energy today` and `House energy - corrected` are estimates made by Home Assistant. Short peaks between two updates are missed, and so is the time Home Assistant is off.
+
+The hub also has `Grid voltage`, `Grid frequency`, `Firmware` and `Serial number`.
+
+### Zappi
+
+Energy and power:
+
+- `Consumed energy today` (kWh): what the Zappi used, from grid and solar together.
+- `Green energy today` (kWh): the part of `Consumed energy today` that myenergi counts as green. It can include grid energy, for example when the Zappi charges in Fast mode.
+- `Charge added session` (kWh): added to the car in the current charging session.
+- `Internal load power` (W): what the Zappi uses now.
+- `CT1 internal load power` and similar (W): the same, for each built-in clamp.
+- `Internal load energy today` (kWh): the same use as `Consumed energy today`, measured by the clamp.
+
+Status:
+
+- `Status`: Disconnected, Paused, Charging, Completed or Fault, from the plug and the charger together.
+- `EV status`: what the plug reports, such as EV Connected, Waiting for EV or EV Disconnected.
+- `Charger status`: Paused, Charging, Boosting or Completed.
+- `Status detailed`: the myenergi app's name for the detailed status code (`zsh`), such as Waiting for surplus or EV is full.
+- `Plugged in` and `Charging`: on or off. They replace the template helpers this page used to describe. Helpers you already made keep working.
+- `Manual boost`, `Smart boost` and `Timed boost`: on while that boost runs.
+- `Boost amount` and `Smart boost amount` (kWh): the amount set for the boost. These are settings, not meters.
+- `Smart boost ready by`: the time a smart boost must be finished.
+- `Number of phases`: the phase setting of the Zappi.
+- `PWM` (%): the charge signal from the Zappi to the car.
+- `Problem`: on while the Zappi reports a fault, such as a tripped RCD, a wrong cable or a lost grid CT.
+- `Last error`: the last fault and when it appeared, kept until you press `Clear last error`. A fault that starts and ends between two updates is missed.
+- `Locked`: whether the Zappi is locked now.
+- `Charge when locked`: whether the Zappi charges while locked. This is the one that belongs to the unlock action.
+- `Lock when plugged in` and `Lock when unplugged`: the lock settings.
+- `Update available`: on when myenergi has new firmware.
+
+Controls:
+
+- `Charging mode`: Stopped, Fast, Eco or Eco+.
+- `Phase switching`: Automatic, 1 or 3 phases. Used in Eco+ mode.
+- `Minimum green level` (%): how much of the power must be green before the Zappi charges.
+- `Device priority`: which device gets surplus power first.
+
+### Eddi
+
+- `Consumed energy today` (kWh): what the Eddi used, from grid and solar together.
+- `Green energy today` (kWh): the part that myenergi counts as green.
+- `Consumed energy session` (kWh): used in the current session.
+- `Internal load power` (W): what the Eddi uses now.
+- `Status`: what the Eddi is doing.
+- `Active heater`: the heater in use, 1 or 2.
+- `Tank 1 temperature` and `Tank 2 temperature`: only if temperature sensors are fitted.
+- `Relay 1` and `Relay 2`: on or off.
+- `Operating mode` (control): Stopped (no heating) or Normal.
+- `Heater priority` (control): which heater goes first.
+- `Device priority` (control): which device gets surplus power first.
+
+### Libbi
+
+- `Battery charge energy today` (kWh): went into the battery.
+- `Battery discharge energy today` (kWh): came out of the battery.
+- `Internal load power` (W): positive when the battery charges, negative when it discharges. That is the opposite of the hub's `Battery power`.
+- `DCPV power` (W): solar panels connected directly to the Libbi.
+- `State of charge` (%): how full the battery is.
+- `Battery size` (kWh) and `Inverter size` (kW): the size the Libbi reports. The usable capacity is a bit smaller than `Battery size`.
+- `Status`: Charging, Discharging, Idle, Stopped, Full, Empty, Maintenance or Fault.
+- `Status detailed`: the Libbi's own status, such as Duration Charging or Grid CT Lost.
+- `Voltage` (V) and `Frequency` (Hz).
+- `Charge target energy` (kWh): the charge target. A setting, not a meter. Needs the app login.
+- `Operating mode` (control): the mode of the Libbi.
+- `Charge target` (control, %): the charge target as a percentage of the usable capacity. Needs the app login.
+- `Charging from the grid` (control): lets the battery charge from the grid. Needs the app login.
+
+### Harvi and external CT clamps
+
+- A Harvi has a power sensor (W) for each clamp and a total for each kind of clamp.
+- External clamps wired to a Zappi, Eddi or Libbi are on their own device, for example "Zappi clamps", with sensors such as `CT4 grid power` (W). An Eddi+ can have clamps up to CT6.
+
+### On every device
+
+- `Serial number` and `Firmware`.
+- `Last seen` (was "Last update"; existing installs keep the `..._last_update` entity ID): when the myenergi cloud last received data from the device. If it stops moving, the device has stopped reporting.
+
+A device that the cloud leaves out altogether shows as unavailable after 5 minutes. `Last seen` then still shows when it was last heard from. If you removed the device for good, you can delete it from its device page. If it comes back later, reload the integration.
+
+To start or stop a boost, unlock a Zappi or set the Libbi charge target from an automation, see [Actions](#actions).
+
+### CT clamp numbers
+
+A sensor such as `CT4 grid power` uses the number from the myenergi data, where a built-in clamp counts first. It can differ from the number in the device's **CT Config** menu:
+
+| Device | Built-in clamps in Home Assistant | CT1, CT2, CT3 in the device menu |
+| --- | --- | --- |
+| Zappi, single-phase | CT1 | CT2, CT3, CT4 |
+| Zappi, three-phase | CT1, CT2, CT3 | CT4, CT5, CT6 |
+| Eddi | CT1 | CT2, CT3 |
+| Harvi | none | CT1, CT2, CT3 |
+
 ## Energy dashboard
 
-Add these sensors under **Settings** > **Dashboards** > **Energy**. The hub's sensors are on the device named after your myenergi site.
+To set up the [Energy dashboard](https://www.home-assistant.io/docs/energy/), go to **Settings** > **Dashboards** > **Energy**. New sensors can take up to 2 hours to show data there.
 
-| Energy dashboard field | Sensor (kWh) |
-| --- | --- |
-| Electricity grid: energy imported from grid | Hub: `Grid import energy today` |
-| Electricity grid: energy exported to grid | Hub: `Grid export energy today` |
-| Solar panels | Hub: `Solar generation energy today` |
-| Home battery storage: energy charged into the battery | Libbi: `Battery charge energy today` |
-| Home battery storage: energy discharged from the battery | Libbi: `Battery discharge energy today` |
-| Individual devices | Zappi or Eddi: `Consumed energy today` |
+Field names below are from Home Assistant 2026.12. Older versions have fewer fields: power sensors need 2025.12, state of charge 2026.6, battery capacity 2026.8 and **Home consumption** 2026.11.
 
-Use each kind of energy once. Installs from before 0.4.0 can have grid and solar counters on the Zappi, Eddi or Libbi too; they measure the same as the hub's. `Internal load energy today` measures the same use as `Consumed energy today`; adding both counts it twice.
-
-Solar needs a generation CT clamp. The battery sensors have not been tested with a real Libbi.
-
-### Power sensors (live view)
-
-Power sensors are optional. They show what is happening now and need Home Assistant 2025.12 or newer. The names below are from the latest release; older ones lay out these dialogs differently. On the same **Energy** settings page, edit the entry you added above and pick the sensor:
-
-| Entry to edit | Field | Sensor (W) |
+| Section | What Home Assistant expects | Match with myenergi |
 | --- | --- | --- |
-| Grid connection | **Type of power measurement**: **Standard**, then **Power sensor** | Hub: `Grid power` |
-| Solar panels | **Solar production power** | Hub: `Solar generation power` |
-| Home battery | **Type of power measurement**: **Standard**, then **Battery power** | Hub: `Battery power` |
-| Individual device | **Device power consumption** | Zappi or Eddi: `Internal load power` |
+| **Electricity grid** | Energy in and out through your electricity meter | Yes |
+| **Solar panels** | Everything your panels make | Yes, with a "Generation" CT clamp |
+| **Home battery storage** | Energy into and out of the battery | Yes for a Libbi, not tested on a real one |
+| **Home consumption** | Everything your home uses, including car and heating | No, leave empty |
+| **Individual electrical devices** | What one device uses, as part of the home | Yes: Zappi, Eddi and House |
 
-Then select **Save**. `Grid power` is positive when importing, which is what **Standard** expects. If you prefer **Two sensors**, use `Grid import power` and `Grid export power` instead.
+### Electricity grid
 
-The hub's `Home power` leaves out what your Zappi and Eddi use; the dashboard's own Home figure includes it.
+Select **Add grid connection**:
 
-`Battery power` only exists if your system reports a battery CT, and has not been tested with a real Libbi. If charging shows as discharging, change the type to **Inverted**.
+| Field | Sensor (hub) |
+| --- | --- |
+| **Energy imported from grid** | `Grid import energy today` |
+| **Energy exported to grid** | `Grid export energy today` |
+| **Type of power measurement** | **Standard** |
+| **Power sensor** | `Grid power` |
 
-### Costs
+**Standard** expects a positive value when you import, and that is how `Grid power` works. For **Two sensors**, use `Grid import power` and `Grid export power`.
 
-The hub's `Import price` needs the myenergi app login, see [Account electricity tariff](#account-electricity-tariff). Edit the grid connection, and under **Cost tracking** select **Use an entity with current price** and pick `Import price`.
+For **Cost tracking**, select **Use an entity with current price** and pick `Import price`. It needs the myenergi app login, see [Account electricity tariff](#account-electricity-tariff). There is no export price sensor. To track what you earn, choose a static rate or your own sensor under **Export compensation**.
 
-The integration has no export price sensor. To track what you earn by exporting, choose a static rate or your own sensor under **Export compensation**.
+### Solar panels
+
+Select **Add solar production**:
+
+| Field | Sensor (hub) |
+| --- | --- |
+| **Solar production energy** | `Solar generation energy today` |
+| **Solar production power** | `Solar generation power` |
+
+These only match if a "Generation" clamp measures all your panels. In other cases:
+
+- **Panels measured by another integration**: pick the energy and power sensors of that integration here. The **Solar power sensor** option of myenergi does not change the two sensors above.
+- **Hybrid inverter with a "Generation & Battery" clamp**: this clamp measures solar and battery as one value, so it fits neither **Solar panels** nor **Home battery storage**. Use the sensors of your inverter's own integration for both.
+
+### Home battery storage
+
+Select **Add battery system**, then **Only total in and out**:
+
+| Field | Sensor (Libbi) |
+| --- | --- |
+| **Energy charged into the battery** | `Battery charge energy today` |
+| **Energy discharged from the battery** | `Battery discharge energy today` |
+| **Type of power measurement** | **Inverted** |
+| **Battery power** | `Internal load power` |
+| **Battery state of charge sensor** | `State of charge` |
+| **Battery capacity** | Select **Enter manually** and enter the usable capacity |
+
+- **Inverted** is needed because `Internal load power` is positive when the battery charges. Home Assistant expects the opposite. This comes from one recording of a Libbi. If charging shows as discharging, change it to **Standard**.
+- Do not use `Battery size` as capacity. Home Assistant asks for the usable capacity, which is smaller: about 18.4 kWh for a 20 kWh Libbi. It only matters if you have more than one battery.
+- With solar panels connected directly to the Libbi (DCPV), `Internal load power` includes that solar power, so it is not the power of the battery alone.
+- For a battery of another brand, use the energy sensors of its own integration. If an "AC Battery" clamp measures it, the hub's `Battery power` fits with type **Standard**.
+
+### Home consumption
+
+Leave this section empty. It is for a meter that measures the whole home. Home Assistant then uses that meter instead of its own calculation:
+
+```text
+home = grid import + solar + battery discharge - grid export - battery charge
+```
+
+That calculation already gives the right total, with your Zappi and Eddi included. `House energy - corrected` and `Home energy today` leave them out, so your home's total would be too low.
+
+### Individual electrical devices
+
+Select **Add device** for each one:
+
+| Device | **Device energy consumption** | **Device power consumption** |
+| --- | --- | --- |
+| Zappi | `Consumed energy today` | `Internal load power` |
+| Eddi | `Consumed energy today` | `Internal load power` |
+| House, the rest of the home (optional) | Hub: `House energy - corrected` | Hub: `House power - corrected` |
+
+- Do not add a Libbi here. It belongs under **Home battery storage**.
+- Without House, the dashboard shows the rest of the home as untracked consumption.
+- If you add House and also devices such as a washing machine, set House as **Upstream device** of those devices. Otherwise they count twice.
+- House energy is an estimate, so the devices may not add up exactly to the total.
+
+### Use each kind of energy once
+
+- Installs from before 0.4.0 can have grid and solar counters on the Zappi, Eddi or Libbi too. They measure the same as the hub's.
+- `Internal load energy today` measures the same use as `Consumed energy today`.
+
+### How the energy sensors fit together
+
+All sensors below are in kWh. "Today" counters start again at local midnight.
+
+**The whole home**
+
+```text
+                                        ┌───────────────┐
+                                        │     Solar     │
+                                        └───────┬───────┘
+                                                │ Solar generation energy today
+                                                ▼
+                                        ┌───────────────┐
+                                        │               │                              ┌───────┐
+                                        │               │── Consumed energy today ────►│ Zappi │
+┌────────┐                              │               │                              └───────┘
+│        │                              │               │
+│        │── Grid import energy today ─►│               │                              ┌───────┐
+│  Grid  │                              │               │── Consumed energy today ────►│  Eddi │
+│        │◄─ Grid export energy today ──│               │                              └───────┘
+│        │                              │               │
+└────────┘                              │               │                              ┌───────┐
+                                        │               │── House energy - corrected ─►│ House │
+                                        │               │                              └───────┘
+                                        └───┬───────────┘
+                                            │       ▲
+                Battery charge energy today │       │ Battery discharge energy today
+                                            ▼       │
+                                        ┌───────────┴───┐
+                                        │ Libbi battery │
+                                        └───────────────┘
+```
+
+The empty box is the point where all energy comes together. "House" is everything except Zappi, Eddi and Libbi.
+
+**Inside a Zappi or Eddi**
+
+```mermaid
+flowchart TB
+    green["Green energy today<br/>(Zappi or Eddi)"] -- "part of" --> consumed["Consumed energy today"]
+    boost["Boosted energy<br/>(no sensor)"] -- "part of" --> consumed
+    green -. "one device only, not a sum" .-> hubgreen["Green energy today<br/>(Hub)"]
+    consumed -. "same use, measured by the clamp" .- load["Internal load energy today"]
+```
+
+**Totals from CT clamps** (only for clamps that are set up)
+
+```mermaid
+flowchart LR
+    imp["Grid import energy today"] -- "plus" --> net["Grid net energy today"]
+    exp["Grid export energy today"] -- "minus" --> net
+    sol["Solar generation energy today"] -. "same flow" .- gen["Generation energy today"]
+```
+
+The clamp totals can show 0.0, because the hourly history from myenergi may not include clamp energy.
+
+**Per session, not part of the daily totals**
+
+| Sensor | Device | Counts |
+| --- | --- | --- |
+| `Charge added session` | Zappi | The current charging session |
+| `Consumed energy session` | Eddi | The current session |
 
 ## Account electricity tariff
 
@@ -256,7 +438,7 @@ Three extra sensors appear on a separate device, named after your site with "acc
 
 | Sensor            | Value                                                              |
 | ----------------- | ------------------------------------------------------------------ |
-| `Energy supplier` | The supplier set on the account, e.g. `Octopus Energy`             |
+| `Energy supplier` | The supplier set on the account, such as `Octopus Energy`          |
 | `Energy tariff`   | The tariff set on the account, with the schedule in its attributes |
 | `Import price`    | The import price in effect now, per kWh (see below)                |
 
@@ -354,23 +536,6 @@ If the hub or gateway is changed or replaced, create a new API key on the new on
 If an additional device is added, it can take a few hours before it shows up.
 
 This integration is incompatible with Octopus. If Octopus controls your devices, this integration will no longer function correctly.
-
-### Solar from another integration
-
-If myenergi has no CT clamp on your solar panels, it does not know what they make. `Home power` is then too low. If another integration has a solar power sensor (W or kW), open **Configure** on the myenergi integration and choose it under **Solar power sensor**. `House power - corrected` and `House energy - corrected` then use it.
-
-**This is for energy tracking only.** The value stays in Home Assistant and is not sent to myenergi. Your Zappi, Eddi and Libbi cannot see it and will not change how they charge or heat. For that, myenergi needs its own CT clamp on the solar system.
-
-- The sensor replaces myenergi's own solar value, it is not added to it. For two solar systems, add them up with a Home Assistant helper first and choose that.
-- Does a "Generation & Battery" clamp measure your hybrid inverter? It always counts, also next to a solar sensor. Choose a sensor for your other panels only, otherwise the same panels count twice.
-- For a hybrid inverter without that clamp, choose the sensor of its AC output, not of the panels. Otherwise the battery is left out.
-- When the sensor is unavailable, `House power - corrected` is unknown. At night, and in the hour after sunrise and before sunset, it counts as 0 W, because many inverters switch off when there is no sun.
-- `House energy - corrected` is an estimate, just like `Home energy today`.
-- Did you rename the solar sensor's entity ID? Then choose it again.
-
-### Update interval
-
-The integration reads your devices every 60 seconds, and the "today" energy totals every 5 minutes. To change it, open the integration under Settings > Devices & services and choose **Configure**. The account tariff is read once an hour. With the app login, the Libbi charge target and charge from grid are read every 5 minutes, so a change made in the myenergi app can take that long to show. If reading the totals fails, they keep their last value while the other data carries on.
 
 ### Actions
 
