@@ -526,11 +526,11 @@ This helps us fix problems and learn what the myenergi values mean.
 
 1. Note when the problem happened and what the myenergi app showed.
 2. Go to **Settings** > **Devices & services** > **myenergi**.
-3. Open the three-dot menu of the entry and choose **Download diagnostics**. Do this before restarting Home Assistant, as a restart clears the history of changed values.
+3. Open the three-dot menu of the entry and choose **Download diagnostics**. Do this before restarting Home Assistant, as a restart clears the history of changed values. If the menu does not have it, for example because the integration could not start, open one of your myenergi devices and download it there.
 
 **If we ask for a debug log**
 
-1. On the same page, open the menu and choose **Enable debug logging**.
+1. On the same page, open the three-dot menu at the top right (not the one of the entry) and choose **Enable debug logging**.
 2. Make the problem happen, then wait at least two minutes.
 3. Choose **Disable debug logging**. Your browser downloads a `.log` file.
 
@@ -569,7 +569,7 @@ This integration is incompatible with Octopus. If Octopus controls your devices,
 
 ### Actions
 
-After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds.
+After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds. The myenergi cloud can still report the old value for up to about 20 seconds, so a changed setting may jump back for a moment. In an automation that reacts to such a setting, wait 30 seconds before you use its value.
 
 Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charging mode**.
 
