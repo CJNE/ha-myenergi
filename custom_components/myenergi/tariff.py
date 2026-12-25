@@ -65,7 +65,8 @@ REDACT_KEYS = frozenset(
         "userName",
         "firstName",
         "lastName",
-        # These identify the install; the hub serial is also the login name
+        # These identify the install; the hub serial is also the login name.
+        # hubId stays: an internal id that helps to tell hubs apart in a log.
         "serialNo",
         "hubName",
         "locationId",
