@@ -118,6 +118,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         now = dt_util.utcnow()
         try:
             await self.client.refresh()
+            # False: the devices as just read, without reading them again
             self.changes.record(await self.client.get_devices("all", False))
             if self._history_is_due(now, utc_today):
                 await self._async_refresh_history(now, utc_today)
