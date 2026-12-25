@@ -131,8 +131,7 @@ class MyenergiEntity(CoordinatorEntity):
                 translation_domain=DOMAIN, translation_key="command_timeout"
             ) from err
         except UnsupportedCommand as err:
-            # Only a Zappi 3 has commands pymyenergi does not send
-            raise cannot_run("not_supported_on_zappi_3") from err
+            raise cannot_run("not_supported") from err
         except MyenergiException as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,

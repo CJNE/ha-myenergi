@@ -301,7 +301,5 @@ async def test_zappi_3_select_says_it_cannot_be_controlled(
             blocking=True,
         )
 
-    assert str(raised.value) == (
-        "Home Assistant cannot control this on a Zappi 3 yet. Use the myenergi app"
-    )
+    assert str(raised.value) == "This device does not support this action"
     sent.assert_not_called()

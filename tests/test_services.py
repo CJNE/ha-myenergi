@@ -149,7 +149,7 @@ async def test_boost_actions_on_a_zappi_3_say_they_cannot_run(
 
     with (
         patch("pymyenergi.connection.Connection.get") as sent,
-        pytest.raises(ServiceValidationError, match="Zappi 3"),
+        pytest.raises(ServiceValidationError, match="does not support this action"),
     ):
         await hass.services.async_call(
             DOMAIN, action, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
