@@ -12,19 +12,9 @@ which appends the guest ``invitationId`` to OAuth URLs by itself.
 """
 
 import logging
-from datetime import datetime
-from datetime import timedelta
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
-
-SLOT_MINUTES = 30
-
-# Named rather than written inline as `except (KeyError, TypeError):` because
-# Ruff's formatter targets py314 and strips the now-optional parentheses
-# (PEP 758). That is a SyntaxError on the Python 3.13 that the minimum supported
-# Home Assistant runs on.
-BAD_INTERVAL_ERRORS = (KeyError, TypeError, ValueError)
 
 TARIFF_DUAL = "dual"
 TARIFF_DYNAMIC = "dynamic"
@@ -89,52 +79,6 @@ def tariff_kind(row: dict) -> str:
     if str(row.get("isFlexible")) == "True":
         return TARIFF_DYNAMIC
     return TARIFF_SINGLE
-
-
-def myenergi_weekday(python_weekday: int) -> int:
-    """Convert date.weekday() (0 = Monday) to a myenergi day (0 = Sunday)."""
-    return (python_weekday + 1) % 7
-
-
-def schedule_for_day(schedules: list, day: int):
-    """The schedule covering a myenergi day number, or None."""
-    for schedule in schedules:
-        if day in (schedule.get("days") or []):
-            return schedule
-    return None
-
-
-def band_at(schedules: list, when):
-    """The price band in effect at local datetime `when`, or None.
-
-    `when` must be local wall-clock time for the location: the schedule carries
-    no timezone.
-    """
-    schedule = schedule_for_day(schedules, myenergi_weekday(when.weekday()))
-    if schedule is None:
-        return None
-    minute = when.hour * 60 + when.minute
-    for band in schedule.get("tariffs") or []:
-        if band.get("fromMinutes") <= minute < band.get("toMinutes"):
-            return band
-    return None
-
-
-def price_at(intervals: list, when):
-    """The half-hour price at local datetime `when`, or None.
-
-    Returns (start, price). Like the schedule, the price list carries no
-    timezone, so it is compared as local wall-clock time.
-    """
-    now = when.replace(tzinfo=None)
-    for interval in intervals:
-        try:
-            start = datetime.fromisoformat(interval["validFrom"]).replace(tzinfo=None)
-        except BAD_INTERVAL_ERRORS:
-            continue
-        if start <= now < start + timedelta(minutes=SLOT_MINUTES):
-            return start, interval.get("valueWithVAT")
-    return None
 
 
 def minutes_to_text(minutes) -> str:

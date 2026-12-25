@@ -23,13 +23,10 @@ from homeassistant.const import UnitOfPower
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
-from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.restore_state import RestoredExtraData
 from homeassistant.helpers.restore_state import RestoreEntity
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from pymyenergi import CT_BATTERY
 from pymyenergi import CT_LOAD
 from pymyenergi import EDDI
@@ -38,20 +35,19 @@ from pymyenergi import LIBBI
 from pymyenergi import ZAPPI
 from pymyenergi.eddi import STATES as EDDI_STATES
 from pymyenergi.libbi import STATES as LIBBI_STATES
+from pymyenergi.tariff import Price
 from pymyenergi.zappi import PLUG_STATES
 from pymyenergi.zappi import STATES as ZAPPI_STATES
 from pymyenergi.zappi import ZSH_STATUS
 
 from .const import DOMAIN
+from .entity import MyenergiAccountEntity
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
 from .entity import clear_last_error_signal
 from .entity import connected_via
-from .tariff import band_at
 from .tariff import describe_schedules
 from .tariff import main_unit
-from .tariff import minutes_to_text
-from .tariff import price_at
 from .tariff import tariff_kind
 
 # The coordinator does the reading; nothing to limit.
@@ -727,45 +723,22 @@ async def async_setup_entry(hass, entry, async_add_devices):
     if tariff_coordinator is not None:
         site_name = coordinator.client.site_name
         hub_serial = coordinator.client.serial_number
-        sensors.append(
-            EnergySupplierSensor(tariff_coordinator, entry, hub_serial, site_name)
-        )
-        sensors.append(
-            EnergyTariffSensor(tariff_coordinator, entry, hub_serial, site_name)
-        )
-        sensors.append(
-            ImportPriceSensor(tariff_coordinator, entry, hub_serial, site_name)
-        )
+        account = (tariff_coordinator, entry, hub_serial, site_name)
+        sensors += [
+            EnergySupplierSensor(*account, "energy_supplier"),
+            EnergyTariffSensor(*account, "energy_tariff"),
+            ImportPriceSensor(*account),
+            HalfHourPriceSensor(*account, "next_price", _next_price),
+            HalfHourPriceSensor(*account, "lowest_price_today", _lowest_price),
+            HalfHourPriceSensor(*account, "highest_price_today", _highest_price),
+            AveragePriceSensor(*account, "average_price_today"),
+        ]
 
     async_add_devices(sensors)
 
 
-class MyenergiTariffSensor(CoordinatorEntity, SensorEntity):
-    """Base class for sensors fed by the account tariff coordinator."""
-
-    _attr_has_entity_name = True
-
-    def __init__(self, coordinator, config_entry, hub_serial, site_name):
-        super().__init__(coordinator)
-        self.config_entry = config_entry
-        self._hub_serial = hub_serial
-        self._site_name = site_name
-
-    @property
-    def device_info(self):
-        """The myenergi account: its data needs the app login, not the hub."""
-        return DeviceInfo(
-            identifiers={(DOMAIN, f"{self.config_entry.entry_id}-account")},
-            translation_key="account",
-            translation_placeholders={"site": self._site_name},
-            model="Account",
-            manufacturer="myenergi",
-            entry_type=DeviceEntryType.SERVICE,
-        )
-
-    @property
-    def available(self):
-        return self.coordinator.last_update_success and bool(self.coordinator.data)
+class MyenergiTariffSensor(MyenergiAccountEntity, SensorEntity):
+    """A sensor of the account tariff."""
 
     @property
     def _provider(self):
@@ -775,21 +748,11 @@ class MyenergiTariffSensor(CoordinatorEntity, SensorEntity):
     def _schedules(self):
         return (self.coordinator.data or {}).get("schedules") or []
 
-    @property
-    def extra_state_attributes(self):
-        return {"integration": DOMAIN}
-
 
 class EnergySupplierSensor(MyenergiTariffSensor):
     """The electricity supplier set on the myenergi account."""
 
-    _attr_translation_key = "energy_supplier"
     _attr_icon = "mdi:transmission-tower"
-
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return f"{self.config_entry.entry_id}-{self._hub_serial}-energy_supplier"
 
     @property
     def native_value(self):
@@ -800,13 +763,7 @@ class EnergySupplierSensor(MyenergiTariffSensor):
 class EnergyTariffSensor(MyenergiTariffSensor):
     """The tariff set on the myenergi account, with its price schedule."""
 
-    _attr_translation_key = "energy_tariff"
     _attr_icon = "mdi:cash-clock"
-
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return f"{self.config_entry.entry_id}-{self._hub_serial}-energy_tariff"
 
     @property
     def native_value(self):
@@ -829,75 +786,126 @@ class EnergyTariffSensor(MyenergiTariffSensor):
         }
 
 
-class ImportPriceSensor(MyenergiTariffSensor):
-    """The import price in effect now.
+def _current_price(coordinator, now: datetime) -> Price | None:
+    """The price of this half hour."""
+    today = coordinator.prices(now.date())
+    return next((price for price in today if price.start <= now < price.end), None)
 
-    Read from the saved price schedule, or from myenergi's half-hour prices when
-    there is none (a dynamic tariff). Neither carries a timezone, so both are
-    read as local wall-clock time for the location.
-    """
 
-    _attr_translation_key = "import_price"
+def _next_price(coordinator, now: datetime) -> Price | None:
+    """The price of the next half hour with a price, today or tomorrow."""
+    days = (now.date(), now.date() + timedelta(days=1))
+    return next(
+        (
+            price
+            for day in days
+            for price in coordinator.prices(day)
+            if price.start > now
+        ),
+        None,
+    )
+
+
+def _lowest_price(coordinator, now: datetime) -> Price | None:
+    """Today's cheapest half hour; the first one when there are more."""
+    return min(coordinator.prices(now.date()), key=lambda p: p.value, default=None)
+
+
+def _highest_price(coordinator, now: datetime) -> Price | None:
+    """Today's most expensive half hour; the first one when there are more."""
+    return max(coordinator.prices(now.date()), key=lambda p: p.value, default=None)
+
+
+class MyenergiPriceSensor(MyenergiTariffSensor):
+    """A price per kWh."""
+
     _attr_icon = "mdi:cash"
-    _attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
     def native_unit_of_measurement(self):
         """The tariff is taken to be in the currency set in Home Assistant."""
         return f"{self.hass.config.currency}/kWh"
 
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return f"{self.config_entry.entry_id}-{self._hub_serial}-import_price"
 
-    def _current_band(self):
-        now = dt_util.now()
-        if self._schedules:
-            return band_at(self._schedules, now)
-        current = price_at((self.coordinator.data or {}).get("prices") or [], now)
-        if current is None:
-            return None
-        start, price = current
-        minute = start.hour * 60 + start.minute
-        return {"fromMinutes": minute, "toMinutes": minute + 30, "price": price}
+class HalfHourPriceSensor(MyenergiPriceSensor):
+    """The price of one half hour, with its start and end as attributes."""
+
+    def __init__(
+        self,
+        coordinator,
+        config_entry,
+        hub_serial,
+        site_name,
+        key: str,
+        price_fn: Callable[[Any, datetime], Price | None],
+    ):
+        super().__init__(coordinator, config_entry, hub_serial, site_name, key)
+        self._price_fn = price_fn
+
+    @property
+    def _price(self) -> Price | None:
+        return self._price_fn(self.coordinator, dt_util.now())
 
     @property
     def native_value(self):
         """Return the state of the sensor."""
-        band = self._current_band()
-        if band is None:
-            return None
-        return main_unit(band.get("price"))
+        price = self._price
+        return None if price is None else main_unit(price.value)
 
     @property
     def extra_state_attributes(self):
         """Return the state attributes."""
-        band = self._current_band()
-        provider = self._provider
+        price = self._price
         return {
             "integration": DOMAIN,
-            "band_start": minutes_to_text(band["fromMinutes"]) if band else None,
-            "band_end": minutes_to_text(band["toMinutes"]) if band else None,
+            "start": price.start.isoformat() if price else None,
+            "end": price.end.isoformat() if price else None,
+        }
+
+
+class AveragePriceSensor(MyenergiPriceSensor):
+    """The average price of today's half hours."""
+
+    @property
+    def native_value(self):
+        """Return the state of the sensor."""
+        prices = self.coordinator.prices(dt_util.now().date())
+        if not prices:
+            return None
+        return main_unit(sum(price.value for price in prices) / len(prices))
+
+
+class ImportPriceSensor(HalfHourPriceSensor):
+    """The import price in effect now."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator, config_entry, hub_serial, site_name):
+        super().__init__(
+            coordinator,
+            config_entry,
+            hub_serial,
+            site_name,
+            "import_price",
+            _current_price,
+        )
+
+    @property
+    def extra_state_attributes(self):
+        """Return the state attributes."""
+        provider = self._provider
+        return {
+            **super().extra_state_attributes,
             "tariff_type": tariff_kind(provider) if provider else None,
             "schedules": describe_schedules(self._schedules),
         }
 
-    async def async_added_to_hass(self):
-        """Recompute on each half hour, not only when the coordinator refreshes."""
-        await super().async_added_to_hass()
-        self.async_on_remove(
-            async_track_time_change(
-                self.hass, self._handle_slot_boundary, minute=[0, 30], second=5
-            )
-        )
-
     @callback
     def _handle_slot_boundary(self, _now):
-        self.async_write_ha_state()
+        super()._handle_slot_boundary(_now)
         # No price for this half hour and no schedule: ask again now, for
         # example after midnight when tomorrow's prices were not out yet
-        if not self._schedules and self._current_band() is None:
+        if not self._schedules and self._price is None:
             self.hass.async_create_task(self.coordinator.async_request_refresh())
 
 

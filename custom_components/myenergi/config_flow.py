@@ -244,10 +244,17 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         old_serial = entry.data[CONF_USERNAME]
         # Only these unique ids contain the hub serial
         hub_prefix = f"{entry.entry_id}-hub-{old_serial}-"
-        tariff_ids = {
-            f"{entry.entry_id}-{old_serial}-{key}"
-            for key in ("energy_supplier", "energy_tariff", "import_price")
-        }
+        tariff_keys = (
+            "energy_supplier",
+            "energy_tariff",
+            "import_price",
+            "next_price",
+            "lowest_price_today",
+            "highest_price_today",
+            "average_price_today",
+            "tomorrow_prices",
+        )
+        tariff_ids = {f"{entry.entry_id}-{old_serial}-{key}" for key in tariff_keys}
         entities = er.async_get(self.hass)
         for entity in er.async_entries_for_config_entry(entities, entry.entry_id):
             unique_id = entity.unique_id

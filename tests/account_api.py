@@ -12,6 +12,10 @@ The data is what a customer would see: one hub and one location. Change `hub`,
 """
 
 import json
+from datetime import date
+from datetime import datetime
+from datetime import time
+from datetime import timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 from urllib.parse import parse_qs
@@ -41,6 +45,20 @@ STANDARD = {
     "isFlexible": "True",
     "country": "GB",
 }
+
+
+def half_hour_prices(day: date, first: float) -> list[dict]:
+    """48 prices for a day: the first half hour costs `first`, each next one 0.001 more."""
+    midnight = datetime.combine(day, time())
+    return [
+        {
+            "validFrom": (midnight + timedelta(minutes=30 * slot)).isoformat(),
+            "validTo": (midnight + timedelta(minutes=30 * slot + 30)).isoformat(),
+            "valueWithVAT": round(first + slot / 1000, 3),
+            "valueWithoutVAT": round(first + slot / 1000, 3),
+        }
+        for slot in range(48)
+    ]
 
 
 class AccountApi:

@@ -2,6 +2,7 @@
 
 import logging
 import math
+from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
@@ -22,6 +23,9 @@ from pymyenergi.client import MyenergiClient
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 from pymyenergi.hub import Hub
+from pymyenergi.tariff import Price
+from pymyenergi.tariff import prices_from_intervals
+from pymyenergi.tariff import prices_from_schedules
 
 from .const import CONF_SCAN_INTERVAL
 from .const import CONF_SOLAR_POWER_SENSOR
@@ -246,7 +250,7 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         self._connection = connection
         self._hub_serial = hub_serial
         self._location_known = False
-        # Half-hour prices last read, per day, and the tariff they belong to
+        # Half-hour price replies last read, per day, and the tariff they belong to
         self._prices: dict = {}
         self._prices_tariff: tuple | None = None
 
@@ -279,7 +283,7 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
                 raise UpdateFailed("The myenergi account returned no hubs")
             provider = await self.api.current_provider(hub["hubId"]) or {}
             schedules = await self.api.price_schedules(hub["hubId"])
-            prices = []
+            prices = {}
             if not schedules:
                 tariff = (
                     hub["hubId"],
@@ -292,6 +296,7 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
                     self._prices_tariff = tariff
                 prices = await self._async_half_hour_prices(hub["hubId"])
             data = {
+                "hub_id": hub["hubId"],
                 "provider": provider,
                 "schedules": schedules,
                 "prices": prices,
@@ -312,7 +317,7 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
                 f"Could not read the myenergi account tariff: {exception}"
             ) from exception
 
-    async def _async_half_hour_prices(self, hub_id) -> list:
+    async def _async_half_hour_prices(self, hub_id) -> dict:
         """Today's and tomorrow's prices, for a tariff without a saved schedule.
 
         Tomorrow is included so the price is there right after midnight. It is
@@ -324,10 +329,36 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         for day in (today, today + timedelta(days=1)):
             try:
                 reply = await self.api.price_intervals(hub_id, day)
-                found = reply.get("energyPrices") or []
+                found = self._half_hours(reply, day)
             except Exception as exception:
                 _LOGGER.debug("myenergi prices for %s failed: %s", day, exception)
                 found = []
-            prices[day] = found or self._prices.get(day, [])
+            if found:
+                prices[day] = reply
+            elif day in self._prices:
+                prices[day] = self._prices[day]
         self._prices = prices
-        return [interval for day in prices.values() for interval in day]
+        return prices
+
+    @staticmethod
+    def _half_hours(reply, day: date) -> list[Price]:
+        """The half hours of a price reply, in the time of this Home Assistant."""
+        return prices_from_intervals(reply, day, dt_util.get_default_time_zone())
+
+    def prices(self, day: date) -> list[Price]:
+        """The half-hour prices of a day, from what was read last."""
+        data = self.data or {}
+        if schedules := data.get("schedules"):
+            zone = dt_util.get_default_time_zone()
+            return prices_from_schedules(schedules, day, zone)
+        return self._half_hours(data.get("prices", {}).get(day), day)
+
+    async def async_prices(self, day: date) -> list[Price]:
+        """The half-hour prices of any day, asking myenergi when needed."""
+        if prices := self.prices(day):
+            return prices
+        if self.data.get("schedules"):
+            return []
+        await self.async_sign_in()
+        reply = await self.api.price_intervals(self.data["hub_id"], day)
+        return self._half_hours(reply, day)

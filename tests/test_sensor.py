@@ -66,6 +66,7 @@ from . import tariff_state
 from . import unique_ids
 from .account_api import OCTOPUS_GO
 from .account_api import AccountApi
+from .account_api import half_hour_prices
 from .const import MOCK_APP_CONFIG
 
 ZAPPI = 10000021
@@ -537,9 +538,12 @@ async def test_libbi_entities(
     )
 
 
+TODAY = date(2026, 12, 23)
+TOMORROW = TODAY + timedelta(days=1)
+
 ALL_DAYS_AT_36_PENCE = [
     {
-        "days": [1, 2, 3, 4, 5, 6, 7],
+        "days": [0, 1, 2, 3, 4, 5, 6],
         "energySetupId": "es-1",
         "tariffs": [{"fromMinutes": 0, "toMinutes": 1440, "price": 36}],
     }
@@ -581,20 +585,6 @@ async def test_import_price_unit(
     assert price.attributes["schedules"][0]["bands"][0]["price"] == 0.36
 
 
-def _half_hour_prices(day: date, first: float) -> list[dict]:
-    """48 prices for a day: the first half hour costs `first`, each next one 0.001 more."""
-    midnight = datetime.combine(day, time())
-    return [
-        {
-            "validFrom": (midnight + timedelta(minutes=30 * slot)).isoformat(),
-            "validTo": (midnight + timedelta(minutes=30 * slot + 30)).isoformat(),
-            "valueWithVAT": round(first + slot / 1000, 3),
-            "valueWithoutVAT": round(first + slot / 1000, 3),
-        }
-        for slot in range(48)
-    ]
-
-
 async def test_import_price_of_a_dynamic_tariff(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -608,8 +598,8 @@ async def test_import_price_of_a_dynamic_tariff(
     today = date(2026, 12, 23)
     tomorrow = today + timedelta(days=1)
     account_api.prices = {
-        today.isoformat(): _half_hour_prices(today, 14.001),
-        tomorrow.isoformat(): _half_hour_prices(tomorrow, 2.793),
+        today.isoformat(): half_hour_prices(today, 14.001),
+        tomorrow.isoformat(): half_hour_prices(tomorrow, 2.793),
     }
     freezer.move_to(datetime.combine(today, time(23, 10), dt_util.DEFAULT_TIME_ZONE))
 
@@ -617,8 +607,8 @@ async def test_import_price_of_a_dynamic_tariff(
 
     price = tariff_state(hass, "import_price")
     assert price.state == "0.14047"
-    assert price.attributes["band_start"] == "23:00"
-    assert price.attributes["band_end"] == "23:30"
+    assert price.attributes["start"] == "2026-12-23T23:00:00-08:00"
+    assert price.attributes["end"] == "2026-12-23T23:30:00-08:00"
 
     for moment, expected in (
         (datetime.combine(today, time(23, 30, 5)), "0.14048"),
@@ -663,7 +653,7 @@ async def test_import_price_when_only_tomorrows_read_fails(
 ) -> None:
     """A failing read of tomorrow's prices keeps today's."""
     today = date(2026, 12, 23)
-    account_api.prices = {today.isoformat(): _half_hour_prices(today, 14.001)}
+    account_api.prices = {today.isoformat(): half_hour_prices(today, 14.001)}
     account_api.price_error = MyenergiException(500)
     account_api.price_error_day = "2026-12-24"
     freezer.move_to(datetime.combine(today, time(12, 10), dt_util.DEFAULT_TIME_ZONE))
@@ -686,12 +676,12 @@ async def test_import_price_when_tomorrow_is_not_published_at_midnight(
     """
     today = date(2026, 12, 23)
     tomorrow = today + timedelta(days=1)
-    account_api.prices = {today.isoformat(): _half_hour_prices(today, 14.001)}
+    account_api.prices = {today.isoformat(): half_hour_prices(today, 14.001)}
     freezer.move_to(datetime.combine(today, time(23, 40), dt_util.DEFAULT_TIME_ZONE))
     await set_up_with_app_login(hass)
     assert tariff_state(hass, "import_price").state == "0.14048"
 
-    account_api.prices[tomorrow.isoformat()] = _half_hour_prices(tomorrow, 2.793)
+    account_api.prices[tomorrow.isoformat()] = half_hour_prices(tomorrow, 2.793)
     freezer.move_to(
         datetime.combine(tomorrow, time(0, 0, 5), dt_util.DEFAULT_TIME_ZONE)
     )
@@ -709,7 +699,7 @@ async def test_import_price_keeps_known_prices_when_a_later_read_fails(
 ) -> None:
     """Prices read before are used when the hourly price read fails."""
     today = date(2026, 12, 23)
-    account_api.prices = {today.isoformat(): _half_hour_prices(today, 14.001)}
+    account_api.prices = {today.isoformat(): half_hour_prices(today, 14.001)}
     freezer.move_to(datetime.combine(today, time(12, 10), dt_util.DEFAULT_TIME_ZONE))
     await set_up_with_app_login(hass)
 
@@ -727,7 +717,7 @@ async def test_import_price_keeps_known_prices_when_a_later_reply_is_empty(
 ) -> None:
     """An empty reply for a day does not remove prices already read."""
     today = date(2026, 12, 23)
-    account_api.prices = {today.isoformat(): _half_hour_prices(today, 14.001)}
+    account_api.prices = {today.isoformat(): half_hour_prices(today, 14.001)}
     freezer.move_to(datetime.combine(today, time(12, 10), dt_util.DEFAULT_TIME_ZONE))
     await set_up_with_app_login(hass)
 
@@ -747,7 +737,7 @@ async def test_import_price_drops_known_prices_when_the_tariff_changes(
 ) -> None:
     """Prices of the previous tariff are not shown for the new one."""
     today = date(2026, 12, 23)
-    account_api.prices = {today.isoformat(): _half_hour_prices(today, 14.001)}
+    account_api.prices = {today.isoformat(): half_hour_prices(today, 14.001)}
     freezer.move_to(datetime.combine(today, time(12, 10), dt_util.DEFAULT_TIME_ZONE))
     await set_up_with_app_login(hass)
 
@@ -758,6 +748,82 @@ async def test_import_price_drops_known_prices_when_the_tariff_changes(
 
     assert tariff_state(hass, "energy_tariff").state == "Intelligent Octopus Go"
     assert tariff_state(hass, "import_price").state == "unknown"
+
+
+async def _set_up_at(hass, freezer, account_api, moment: time) -> None:
+    """Set up at a time of 23 Dec 2026, with prices for that day and the next."""
+    account_api.prices = {
+        TODAY.isoformat(): half_hour_prices(TODAY, 14.001),
+        TOMORROW.isoformat(): half_hour_prices(TOMORROW, 2.793),
+    }
+    freezer.move_to(datetime.combine(TODAY, moment, dt_util.DEFAULT_TIME_ZONE))
+    await set_up_with_app_login(hass)
+
+
+@pytest.mark.parametrize(
+    ("key", "state", "start"),
+    [
+        ("next_price", "0.14026", "2026-12-23T12:30:00-08:00"),
+        ("lowest_price_today", "0.14001", "2026-12-23T00:00:00-08:00"),
+        ("highest_price_today", "0.14048", "2026-12-23T23:30:00-08:00"),
+        ("average_price_today", "0.140245", None),
+    ],
+)
+async def test_price_forecast_sensors(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+    key: str,
+    state: str,
+    start: str | None,
+) -> None:
+    """Next, lowest, highest and average price come from myenergi's half hours."""
+    await _set_up_at(hass, freezer, account_api, time(12, 10))
+
+    sensor = tariff_state(hass, key)
+
+    assert sensor.state == state
+    assert sensor.attributes["unit_of_measurement"] == "EUR/kWh"
+    assert sensor.attributes.get("start") == start
+
+
+async def test_price_sensors_follow_the_clock_past_midnight(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """The next price can be tomorrow's, and at midnight tomorrow becomes today."""
+    await _set_up_at(hass, freezer, account_api, time(23, 40))
+    assert tariff_state(hass, "next_price").state == "0.02793"
+
+    freezer.move_to(
+        datetime.combine(TOMORROW, time(0, 0, 5), dt_util.DEFAULT_TIME_ZONE)
+    )
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert tariff_state(hass, "next_price").state == "0.02794"
+    assert tariff_state(hass, "highest_price_today").state == "0.0284"
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "next_price",
+        "lowest_price_today",
+        "highest_price_today",
+        "average_price_today",
+    ],
+)
+async def test_price_forecast_unknown_without_prices(
+    hass: HomeAssistant, mock_myenergi: None, account_api: AccountApi, key: str
+) -> None:
+    """Without prices the forecast sensors are unknown."""
+    await set_up_with_app_login(hass)
+
+    assert tariff_state(hass, key).state == STATE_UNKNOWN
 
 
 @pytest.mark.parametrize(

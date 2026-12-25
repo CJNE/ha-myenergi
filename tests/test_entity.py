@@ -53,13 +53,25 @@ async def test_tariff_sensor_names(
 
     names = {
         key: tariff_state(hass, key).attributes[ATTR_FRIENDLY_NAME]
-        for key in ("energy_supplier", "energy_tariff", "import_price")
+        for key in (
+            "energy_supplier",
+            "energy_tariff",
+            "import_price",
+            "next_price",
+            "lowest_price_today",
+            "highest_price_today",
+            "average_price_today",
+        )
     }
 
     assert names == {
         "energy_supplier": "Test Site account Energy supplier",
         "energy_tariff": "Test Site account Energy tariff",
         "import_price": "Test Site account Import price",
+        "next_price": "Test Site account Next import price",
+        "lowest_price_today": "Test Site account Lowest import price today",
+        "highest_price_today": "Test Site account Highest import price today",
+        "average_price_today": "Test Site account Average import price today",
     }
 
 

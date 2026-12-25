@@ -1,6 +1,12 @@
 """Test myenergi binary sensors: the registry entry and state of each one."""
 
+from datetime import date
+from datetime import datetime
+from datetime import time
+from datetime import timedelta
+
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_OFF
 from homeassistant.const import STATE_ON
@@ -8,11 +14,18 @@ from homeassistant.const import STATE_UNKNOWN
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 from syrupy.assertion import SnapshotAssertion
+
+from custom_components.myenergi.const import CONF_USERNAME
 
 from . import REMOVED
 from . import get_entity_id
+from . import set_up_with_app_login
 from . import snapshot_entities
+from .account_api import AccountApi
+from .account_api import half_hour_prices
+from .const import MOCK_CONFIG
 
 ZAPPI = 10000021
 
@@ -106,3 +119,27 @@ async def test_zappi_problem(
     await set_device_field(ZAPPI, "zsh", zsh)
     entity_id = get_entity_id(hass, "binary_sensor", f"77889900ab-{ZAPPI}-problem")
     assert hass.states.get(entity_id).state == expected
+
+
+@pytest.mark.parametrize(("published", "state"), [(False, STATE_OFF), (True, STATE_ON)])
+async def test_prices_for_tomorrow(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+    published: bool,
+    state: str,
+) -> None:
+    """On once myenergi has published the prices of tomorrow."""
+    today = date(2026, 12, 23)
+    days = [today, today + timedelta(days=1)] if published else [today]
+    account_api.prices = {
+        day.isoformat(): half_hour_prices(day, 14.001) for day in days
+    }
+    freezer.move_to(datetime.combine(today, time(15), dt_util.DEFAULT_TIME_ZONE))
+
+    await set_up_with_app_login(hass)
+
+    unique_id = f"77889900ab-{MOCK_CONFIG[CONF_USERNAME]}-tomorrow_prices"
+    entity_id = get_entity_id(hass, "binary_sensor", unique_id)
+    assert hass.states.get(entity_id).state == state

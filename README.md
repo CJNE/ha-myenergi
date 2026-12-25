@@ -434,19 +434,49 @@ set up the integration, or later under **Reconfigure**) adds the account
 electricity tariff. These need the app login specifically; the serial number and
 API key alone are not enough.
 
-Three extra sensors appear on a separate device, named after your site with "account" added:
+These appear on a separate device, named after your site with "account" added:
 
-| Sensor            | Value                                                              |
-| ----------------- | ------------------------------------------------------------------ |
-| `Energy supplier` | The supplier set on the account, such as `Octopus Energy`          |
-| `Energy tariff`   | The tariff set on the account, with the schedule in its attributes |
-| `Import price`    | The import price in effect now, per kWh (see below)                |
+| Entity                             | Value                                                              |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `Energy supplier`                  | The supplier set on the account, such as `Octopus Energy`           |
+| `Energy tariff`                    | The tariff set on the account, with the schedule in its attributes |
+| `Import price`                     | The import price in effect now, per kWh (see below)                |
+| `Next import price`                | The price of the next half hour                                    |
+| `Lowest import price today`        | Today's cheapest half hour                                         |
+| `Highest import price today`       | Today's most expensive half hour                                   |
+| `Average import price today`       | The average of today's half hours                                  |
+| `Import prices for tomorrow`       | On when tomorrow's prices are known                                |
 
-`Import price` reads the account's half-hourly schedule. Without a saved
-schedule, as with a dynamic tariff, it shows the half-hour price myenergi
-publishes for your tariff. Tomorrow's prices are published in the early
-afternoon; until then only today's are used. Both are read as local wall-clock time, because they
-carry no timezone.
+The price sensors have the `start` and `end` of their half hour as attributes;
+the average has none. With a saved half-hourly schedule the prices come from
+that. Without one, as with a dynamic tariff, they are the half-hour prices
+myenergi publishes for your tariff. Tomorrow's prices are published in the early
+afternoon. Both are read as local time of Home Assistant, because they carry no
+timezone.
+
+### Price forecast
+
+The action `myenergi.get_prices` returns the half-hour prices of a day. Choose
+`date`, or leave it out for today. With more than one myenergi account, also
+give `config_entry_id`.
+
+```yaml
+action: myenergi.get_prices
+data:
+  date: "2026-12-24"
+response_variable: tariff
+```
+
+The reply has one row per half hour:
+
+```yaml
+prices:
+  - start: "2026-12-24T00:00:00+01:00"
+    end: "2026-12-24T00:30:00+01:00"
+    price: 0.2451
+```
+
+A day without published prices gives an empty list.
 
 The price is shown as myenergi gives it. Taxes and supplier costs may not be
 included, so compare it with your supplier before using it for costs.
@@ -551,6 +581,7 @@ Zappi, Eddi and Libbi actions target one of the device's select entities, for ex
 | `myenergi.myenergi_unlock` | Zappi | none |
 | `myenergi.myenergi_eddi_boost` | Eddi | `target`: `Heater 1`, `Heater 2`, `Relay 1` or `Relay 2`, `time`: minutes |
 | `myenergi.myenergi_libbi_charge_target` | Libbi, needs the myenergi app login | `chargetarget`: Wh |
+| `myenergi.get_prices` | None, needs the myenergi app login | `date`, `config_entry_id`: see [Price forecast](#price-forecast) |
 
 A **Zappi 3** can be read but not yet controlled. **Charging mode** offers only `Fast` and `Eco+`, its two modes. Changing the mode or **Phase switching**, and the boost actions, show an error; use the myenergi app for these. See [issue 944](https://github.com/CJNE/ha-myenergi/issues/944).
 
