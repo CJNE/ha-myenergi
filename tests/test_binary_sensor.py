@@ -26,6 +26,7 @@ from . import snapshot_entities
 from .account_api import AccountApi
 from .account_api import half_hour_prices
 from .const import MOCK_CONFIG
+from .hub_api import HubApi
 
 ZAPPI = 10000021
 
@@ -35,7 +36,7 @@ async def test_entities(
     entity_registry: er.EntityRegistry,
     snapshot: SnapshotAssertion,
     mock_config_entry: ConfigEntry,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """Every binary sensor entity of the recorded site has the expected details and state."""
     await snapshot_entities(
@@ -125,7 +126,7 @@ async def test_zappi_problem(
 async def test_prices_for_tomorrow(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
     published: bool,
     state: str,
