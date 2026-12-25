@@ -45,9 +45,12 @@ all goes in `unit/`.
 | `unit/test_claude_hooks.py` | `.claude/hooks/` | Repository tooling |
 | `unit/test_pymyenergi_pin.py` | `manifest.json`, `requirements_test.txt`, `tests.yaml` | All three pin the same pymyenergi version |
 
-The `test_*.py` files in `tests/` mock pymyenergi (see `conftest.py`).
-`http/` runs the real pymyenergi and fakes HTTP one level lower. The pymyenergi
-library has its own tests in its repository.
+The `test_*.py` files in `tests/` run the real pymyenergi against a fake hub
+(`hub_api.py`), which answers the requests the library makes. So a strange reply
+goes through the library's own checks, as it does for a user. To let the cloud
+fail, patch `pymyenergi.connection.Connection.get` with an error. `http/` fakes
+HTTP, one level lower: logins, servers and status codes. The pymyenergi library
+has its own tests in its repository.
 
 ## Shared test facilities
 
@@ -56,11 +59,12 @@ test tools find them:
 
 | File | What it holds |
 | --- | --- |
-| `conftest.py` | Fixtures every test can use: `mock_myenergi` (pymyenergi returns a recorded site), `site` (a diagnostics file; default `eddi2_harvi2_zappi2`), `mock_config_entry`, `init_integration`, `account_api` (a fake myenergi account API, for entries with an app login) and `error_on_get_data` |
+| `conftest.py` | Fixtures every test can use: `mock_myenergi` (a fake hub with a recorded site, a `HubApi`), `site` (a diagnostics file; default `eddi2_harvi2_zappi2`), `mock_config_entry`, `init_integration` and `account_api` (a fake myenergi account API, for entries with an app login) |
 | `__init__.py` | Helpers to import: `get_entity_id`, `load_diagnostics`, `create_mock_myenergi_config_entry`, `set_up`, `next_poll`, `poll_changed_site`, `states`, `logged_problems`, and the command checks |
+| `hub_api.py` | The fake hub behind `mock_myenergi`: devices, names, energy of today, and the requests it got. `fake_hub(site)` does the same for another site inside a `with` |
 | `account_api.py` | The fake account API behind the `account_api` fixture: tariff data and failures to trigger |
 | `const.py` | `MOCK_CONFIG`, the login a test entry uses, and `MOCK_APP_CONFIG`, the same with the app login |
-| `fixtures/` | The recorded history replies (`history_zappi.json`, `history_eddi.json`) and a made-up empty day (`history_libbi.json`) that every polled site gets |
+| `fixtures/` | The rows of a day of energy, in joules, that every polled site gets: made-up round numbers for the Zappi and Eddi, and an empty day for the Libbi. They have the fields of a real Zappi reply, so no energy per clamp |
 
 ## CI jobs
 

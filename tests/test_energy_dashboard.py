@@ -10,7 +10,6 @@ currency, so the price must be in the main unit, not in pence.
 
 from datetime import timedelta
 from inspect import signature
-from unittest.mock import patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -39,6 +38,8 @@ from . import get_entity_id
 from . import next_poll
 from .account_api import AccountApi
 from .const import MOCK_APP_CONFIG
+from .hub_api import JOULES
+from .hub_api import HubApi
 from .test_sensor import ALL_DAYS_AT_36_PENCE
 
 ENERGY = "sensor.grid_import_total"
@@ -79,7 +80,7 @@ def _grid_source(price_id: str) -> dict:
 
 async def test_energy_dashboard_cost(
     hass: HomeAssistant,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """10 kWh at 36p costs 3.60 pounds."""
@@ -120,7 +121,7 @@ async def _compile_statistics(hass: HomeAssistant, freezer) -> None:
 async def test_old_pence_statistics_get_a_units_changed_repair(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
     """Statistics stored in p/kWh by an earlier version are flagged, not converted."""
@@ -237,7 +238,7 @@ def _grid_meters(grid_import: str, grid_export: str, power: str) -> dict:
 async def test_grid_and_device_sensors_are_accepted(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """The grid sensors and each Zappi and Eddi energy sensor pass validation.
 
@@ -266,7 +267,7 @@ async def test_grid_and_device_sensors_are_accepted(
 async def test_solar_and_two_power_sensors_are_accepted(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """The solar, "Two sensors" grid and device power setup the README lists.
 
@@ -315,7 +316,7 @@ async def test_solar_and_two_power_sensors_are_accepted(
 async def test_validation_reports_a_sensor_that_is_not_energy(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """The check above can fail: a status sensor is not accepted as a device."""
     entry = create_mock_myenergi_config_entry(hass)
@@ -331,7 +332,7 @@ async def test_validation_reports_a_sensor_that_is_not_energy(
 async def test_libbi_battery_sensors_are_accepted(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """The Libbi charge and discharge sensors pass as a home battery.
 
@@ -339,13 +340,10 @@ async def test_libbi_battery_sensors_are_accepted(
     only shows that Home Assistant accepts the sensors.
     """
     freezer.move_to("2026-12-23 10:00:30+00:00")
-    with patch(
-        "pymyenergi.libbi.Libbi.fetch_history_data",
-        return_value={"battery_charge": 3.0, "battery_discharge": 2.0},
-    ):
-        entry = create_mock_myenergi_config_entry(hass)
-        await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
+    mock_myenergi.history["L"] = [{"bcp1": 3 * JOULES, "bdp1": 2 * JOULES}]
+    entry = create_mock_myenergi_config_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
     await _compile_statistics(hass, freezer)
 
     charge = _sensor(hass, "77889900ab-10000041-battery_charge")
@@ -367,7 +365,7 @@ async def test_libbi_battery_sensors_are_accepted(
 async def test_house_is_accepted_as_a_device(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """The corrected House sensors pass as an individual device, as the README says."""
     freezer.move_to("2026-12-23 20:00:30+00:00")
@@ -387,7 +385,7 @@ async def test_house_is_accepted_as_a_device(
 async def test_today_counter_survives_the_midnight_reset(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """A "today" sensor that starts again at zero only adds what was used.
 
@@ -402,13 +400,10 @@ async def test_today_counter_survives_the_midnight_reset(
     used = _sensor(hass, "77889900ab-10000021-energy_total")
 
     for kwh in (10, 12, 1, 3):
-        with patch(
-            "pymyenergi.zappi.Zappi.fetch_history_data",
-            return_value={"device_total": kwh},
-        ):
-            # A new history value is read five minutes after the last one
-            await next_poll(hass, freezer, timedelta(minutes=5))
-        assert hass.states.get(used).state == str(kwh)
+        mock_myenergi.history["Z"] = [{"h1d": kwh * JOULES}]
+        # A new history value is read five minutes after the last one
+        await next_poll(hass, freezer, timedelta(minutes=5))
+        assert float(hass.states.get(used).state) == kwh
         await _compile_statistics(hass, freezer)
 
     last = await get_instance(hass).async_add_executor_job(
@@ -420,7 +415,7 @@ async def test_today_counter_survives_the_midnight_reset(
 async def test_net_counter_can_go_down(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """Exporting lowers the grid net energy; that is not a meter that was reset.
 
@@ -434,17 +429,15 @@ async def test_net_counter_can_go_down(
     er.async_get(hass).async_get_or_create(
         "sensor", DOMAIN, "77889900ab-10000021-ct_grid", config_entry=entry
     )
+    mock_myenergi.history["Z"] = [{"imp": 2 * JOULES}]
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     net = _sensor(hass, "77889900ab-10000021-ct_grid")
 
     for kwh in (2, 5, 3, -1, 1):
-        with patch(
-            "pymyenergi.zappi.Zappi.fetch_history_data",
-            return_value={"ct_grid": kwh},
-        ):
-            await next_poll(hass, freezer, timedelta(minutes=5))
-        assert hass.states.get(net).state == str(kwh)
+        mock_myenergi.history["Z"] = [{"imp": kwh * JOULES}]
+        await next_poll(hass, freezer, timedelta(minutes=5))
+        assert float(hass.states.get(net).state) == kwh
         await _compile_statistics(hass, freezer)
 
     last = await get_instance(hass).async_add_executor_job(
@@ -456,7 +449,7 @@ async def test_net_counter_can_go_down(
 async def test_net_counter_keeps_its_day_when_history_cannot_be_read(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """Yesterday's total is not presented as today's after a failed read."""
     # Tests run in the US/Pacific time zone: a new day starts at 08:00 UTC
@@ -470,11 +463,8 @@ async def test_net_counter_keeps_its_day_when_history_cannot_be_read(
     net = _sensor(hass, "77889900ab-10000021-ct_grid")
     before = hass.states.get(net)
 
-    with patch(
-        "pymyenergi.zappi.Zappi.fetch_history_data",
-        side_effect=TimeoutException(),
-    ):
-        await next_poll(hass, freezer, timedelta(minutes=40))
+    mock_myenergi.history["Z"] = TimeoutException()
+    await next_poll(hass, freezer, timedelta(minutes=40))
 
     after = hass.states.get(net)
     assert after.state == before.state
@@ -484,7 +474,7 @@ async def test_net_counter_keeps_its_day_when_history_cannot_be_read(
 async def test_a_failing_device_does_not_keep_yesterday_for_the_others(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    mock_myenergi: None,
+    mock_myenergi: HubApi,
 ) -> None:
     """A net counter that was read starts its new day, though another failed."""
     # Tests run in the US/Pacific time zone: a new day starts at 08:00 UTC
@@ -497,11 +487,8 @@ async def test_a_failing_device_does_not_keep_yesterday_for_the_others(
     await hass.async_block_till_done()
     net = _sensor(hass, "77889900ab-10000021-ct_grid")
 
-    with patch(
-        "pymyenergi.eddi.Eddi.fetch_history_data",
-        side_effect=MyenergiException("no history"),
-    ):
-        await next_poll(hass, freezer, timedelta(minutes=40))
+    mock_myenergi.history["E"] = MyenergiException("no history")
+    await next_poll(hass, freezer, timedelta(minutes=40))
 
     last_reset = hass.states.get(net).attributes["last_reset"]
     assert last_reset == "2026-12-24T08:00:00+00:00"

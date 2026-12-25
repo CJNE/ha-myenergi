@@ -1,8 +1,13 @@
-{
-  "generated": 10.0,
-  "grid_import": 4.0,
-  "grid_export": 3.0,
-  "device_total": 2.0,
-  "device_green": 1.0,
-  "ct_internal_load": 1.0
-}
+[
+  {
+    "gep": 36000000,
+    "imp": 14400000,
+    "exp": 10800000,
+    "h1b": 3600000,
+    "h1d": 3600000,
+    "yr": 2026,
+    "mon": 12,
+    "dom": 18,
+    "dow": "Fri"
+  }
+]

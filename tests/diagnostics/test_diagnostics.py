@@ -86,7 +86,7 @@ async def test_diagnostics_show_the_last_error_without_serials(
 ) -> None:
     """A failed poll is named, with serial numbers in the message hidden."""
     with patch(
-        "pymyenergi.client.MyenergiClient.refresh",
+        "pymyenergi.connection.Connection.get",
         side_effect=MyenergiException(
             "Unexpected response from /cgi-jstatus-Z10000021"
         ),
@@ -108,7 +108,7 @@ async def test_diagnostics_after_a_failed_setup(
 ) -> None:
     """The download works when setup failed, which is when it is needed most."""
     with patch(
-        "pymyenergi.client.MyenergiClient.refresh",
+        "pymyenergi.connection.Connection.get",
         side_effect=MyenergiException("CONNECTION_ERROR"),
     ):
         await hass.config_entries.async_setup(mock_config_entry.entry_id)
