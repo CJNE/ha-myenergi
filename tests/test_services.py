@@ -132,6 +132,32 @@ async def test_action_on_a_whole_zappi_sends_one_command(
             assert sent.call_count == times
 
 
+@pytest.mark.usefixtures("zappi_3", "init_integration")
+@pytest.mark.parametrize(
+    ("action", "data"),
+    [
+        ("myenergi_boost", {"amount": 5}),
+        ("myenergi_smart_boost", {"amount": 5, "when": "07:00"}),
+        ("myenergi_stop_boost", {}),
+    ],
+)
+async def test_boost_actions_on_a_zappi_3_say_they_cannot_run(
+    hass: HomeAssistant, action: str, data: dict
+) -> None:
+    """A boost action the Zappi 3 would ignore is an error, and sends nothing."""
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-{ZAPPIS[0]}-charge_mode")
+
+    with (
+        patch("pymyenergi.connection.Connection.get") as sent,
+        pytest.raises(ServiceValidationError, match="does not support this action"),
+    ):
+        await hass.services.async_call(
+            DOMAIN, action, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
+        )
+
+    sent.assert_not_called()
+
+
 @pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize(
     ("select", "action", "data", "message"),
