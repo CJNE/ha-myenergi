@@ -323,14 +323,14 @@ async def test_missing_grid_power_is_added_up_from_the_clamps(
 
 @pytest.mark.parametrize("value", [None, 127], ids=["left-out", "no-probe-code"])
 @pytest.mark.parametrize("kind", ["eddi"])
-async def test_unplugged_temperature_probe_shows_minus_one(
+async def test_unplugged_temperature_probe_shows_unknown(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     init_integration: ConfigEntry,
     site_data: dict,
     value: int | None,
 ) -> None:
-    """GAP: a probe that stops sending during a run shows -1 °C, not unknown."""
+    """A probe that stops sending during a run shows unknown."""
     eddi = _device(site_data, "eddi")
     if value is None:
         del eddi["tp1"]
@@ -339,7 +339,7 @@ async def test_unplugged_temperature_probe_shows_minus_one(
     await next_poll(hass, freezer)
 
     states = entity_states(hass, init_integration)
-    assert states[_key("eddi", "temp_1")] == "-1"
+    assert states[_key("eddi", "temp_1")] == STATE_UNKNOWN
 
 
 @pytest.mark.parametrize(
