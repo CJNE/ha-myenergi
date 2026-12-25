@@ -15,9 +15,10 @@ from homeassistant.core import HomeAssistant
 from . import REMOVED
 from . import create_mock_myenergi_config_entry
 from . import load_diagnostics
-from . import load_fixture_json
 from . import next_poll
 from .account_api import AccountApi
+from .hub_api import HubApi
+from .hub_api import fake_hub
 
 
 @pytest.fixture(name="auto_enable_custom_integrations", autouse=True)
@@ -69,31 +70,16 @@ def zappi_3(site_data: dict) -> None:
 
 
 @pytest.fixture
-def mock_myenergi(site_data: dict):
-    """Make pymyenergi return a recorded site instead of calling the cloud."""
+def mock_myenergi(site_data: dict) -> Iterator[HubApi]:
+    """Let a fake hub with a recorded site answer pymyenergi, not the cloud."""
     with (
-        patch(
-            "pymyenergi.client.MyenergiClient.fetch_data",
-            return_value=site_data,
-        ),
-        patch(
-            "pymyenergi.zappi.Zappi.fetch_history_data",
-            return_value=load_fixture_json("history_zappi"),
-        ),
-        patch(
-            "pymyenergi.eddi.Eddi.fetch_history_data",
-            return_value=load_fixture_json("history_eddi"),
-        ),
-        patch(
-            "pymyenergi.libbi.Libbi.fetch_history_data",
-            return_value=load_fixture_json("history_libbi"),
-        ),
+        fake_hub(site_data) as hub,
         # Libbi reads its charge target from the app API, which needs a login.
         patch("pymyenergi.libbi.Libbi.refresh_extra"),
         # A Zappi reads its export margin from the app API, which needs a login.
         patch("pymyenergi.connection.Connection.trpc_get", return_value={}),
     ):
-        yield
+        yield hub
 
 
 @pytest.fixture
@@ -171,7 +157,7 @@ def set_device_field(
 def error_get_data_fixture():
     """Make every poll of the myenergi cloud raise an unexpected error."""
     with patch(
-        "pymyenergi.client.MyenergiClient.refresh",
+        "pymyenergi.connection.Connection.get",
         side_effect=Exception,
     ):
         yield

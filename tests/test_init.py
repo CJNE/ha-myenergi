@@ -63,6 +63,9 @@ from . import without_devices
 from .account_api import AccountApi
 from .const import MOCK_APP_CONFIG
 from .const import MOCK_CONFIG
+from .hub_api import STATUS
+from .hub_api import HubApi
+from .hub_api import fake_hub
 
 ALL_DEVICES = {
     "eddi": {"10000001", "10000002"},
@@ -352,15 +355,7 @@ def _entities(hass: HomeAssistant, entry: ConfigEntry) -> list[er.RegistryEntry]
         pytest.param({"side_effect": TimeoutException()}, id="timeout"),
         pytest.param({"side_effect": MyenergiException(503)}, id="server-error"),
         pytest.param({"side_effect": WrongAppCredentials()}, id="refused-app-login"),
-        pytest.param(
-            {
-                "return_value": {
-                    "devices": {"status": -14},
-                    "keys": load_diagnostics("eddi2_harvi2_zappi2")["keys"],
-                }
-            },
-            id="unexpected-reply",
-        ),
+        pytest.param({"return_value": {"status": -14}}, id="unexpected-reply"),
     ],
 )
 async def test_first_update_fails_then_works(
@@ -370,7 +365,7 @@ async def test_first_update_fails_then_works(
     first_refresh: dict,
 ) -> None:
     """A failed first update leaves the entry retrying, and a later try loads it."""
-    with patch("pymyenergi.client.MyenergiClient.fetch_data", **first_refresh):
+    with patch("pymyenergi.connection.Connection.get", **first_refresh):
         assert not await hass.config_entries.async_setup(mock_config_entry.entry_id)
         await hass.async_block_till_done()
 
@@ -391,9 +386,7 @@ async def test_refused_api_key_at_setup_asks_for_a_new_one(
     hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
 ) -> None:
     """A refused API key at startup opens the re-login form instead of retrying."""
-    with patch(
-        "pymyenergi.client.MyenergiClient.fetch_data", side_effect=WrongCredentials
-    ):
+    with patch("pymyenergi.connection.Connection.get", side_effect=WrongCredentials):
         assert not await hass.config_entries.async_setup(mock_config_entry.entry_id)
         await hass.async_block_till_done()
 
@@ -454,55 +447,50 @@ async def _save_options(hass: HomeAssistant, entry: ConfigEntry, **user_input) -
 
 
 async def _polls_after(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, fetch, seconds: int
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, hub: HubApi, seconds: int
 ) -> int:
     """Let time pass and return how many times the cloud was asked since."""
-    calls = fetch.call_count
+    polls = hub.requests.count(STATUS)
     freezer.tick(timedelta(seconds=seconds))
     async_fire_time_changed(hass)
     # A scheduled poll runs as a background task.
     await hass.async_block_till_done(wait_background_tasks=True)
-    return fetch.call_count - calls
+    return hub.requests.count(STATUS) - polls
 
 
 async def test_new_update_interval_after_saving_options(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    init_integration: ConfigEntry,
 ) -> None:
     """Saving a new interval reloads the entry, keeps its entities and polls at that pace."""
     before = states(hass, init_integration)
-    with patch(
-        "pymyenergi.client.MyenergiClient.fetch_data",
-        return_value=load_diagnostics("eddi2_harvi2_zappi2"),
-    ) as fetch:
-        await _save_options(hass, init_integration, **{CONF_SCAN_INTERVAL: 300})
+    await _save_options(hass, init_integration, **{CONF_SCAN_INTERVAL: 300})
 
-        assert init_integration.state is ConfigEntryState.LOADED
-        # The same entities, all with a value again.
-        assert states(hass, init_integration).keys() == before.keys()
-        assert STATE_UNAVAILABLE not in states(hass, init_integration).values()
+    assert init_integration.state is ConfigEntryState.LOADED
+    # The same entities, all with a value again.
+    assert states(hass, init_integration).keys() == before.keys()
+    assert STATE_UNAVAILABLE not in states(hass, init_integration).values()
 
-        # The default interval is 60 seconds; the new one is 300.
-        assert await _polls_after(hass, freezer, fetch, 200) == 0
-        assert await _polls_after(hass, freezer, fetch, 110) == 1
+    # The default interval is 60 seconds; the new one is 300.
+    assert await _polls_after(hass, freezer, mock_myenergi, 200) == 0
+    assert await _polls_after(hass, freezer, mock_myenergi, 110) == 1
 
 
 async def test_update_interval_from_older_installs(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: HubApi
 ) -> None:
     """An interval stored with the login data, as older releases did, is still used."""
     entry = create_mock_myenergi_config_entry(
         hass, data={**MOCK_CONFIG, CONF_SCAN_INTERVAL: 120}
     )
-    with patch(
-        "pymyenergi.client.MyenergiClient.fetch_data",
-        return_value=load_diagnostics("eddi2_harvi2_zappi2"),
-    ) as fetch:
-        assert await hass.config_entries.async_setup(entry.entry_id)
-        await hass.async_block_till_done()
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
 
-        # The default interval is 60 seconds; this one is 120.
-        assert await _polls_after(hass, freezer, fetch, 100) == 0
-        assert await _polls_after(hass, freezer, fetch, 30) == 1
+    # The default interval is 60 seconds; this one is 120.
+    assert await _polls_after(hass, freezer, mock_myenergi, 100) == 0
+    assert await _polls_after(hass, freezer, mock_myenergi, 30) == 1
 
 
 async def test_new_app_login_used_after_reconfigure(
@@ -532,9 +520,7 @@ async def test_saving_options_while_cloud_is_down(
     hass: HomeAssistant, init_integration: ConfigEntry
 ) -> None:
     """Saving options during an outage leaves the entry retrying, and it loads later."""
-    with patch(
-        "pymyenergi.client.MyenergiClient.fetch_data", side_effect=TimeoutException
-    ):
+    with patch("pymyenergi.connection.Connection.get", side_effect=TimeoutException):
         await _save_options(hass, init_integration, **{CONF_SCAN_INTERVAL: 120})
 
     assert init_integration.state is ConfigEntryState.SETUP_RETRY
@@ -687,7 +673,7 @@ async def test_device_added_after_setup(
     assert _unique_ids(hass, mock_config_entry) == before
     assert logged_problems(caplog) == []
 
-    with patch("pymyenergi.client.MyenergiClient.fetch_data", return_value=full_site):
+    with fake_hub(full_site):
         await hass.config_entries.async_reload(mock_config_entry.entry_id)
         await hass.async_block_till_done()
 
@@ -770,7 +756,7 @@ async def test_replaced_hub_must_share_a_device(
         load_diagnostics("eddi2_harvi2_zappi2"), "eddi", "harvi", "zappi"
     )
 
-    with patch("pymyenergi.client.MyenergiClient.fetch_data", return_value=other_site):
+    with fake_hub(other_site):
         result = await _replace_hub(hass, init_integration)
 
     assert result["errors"] == {"base": "no_known_devices"}
