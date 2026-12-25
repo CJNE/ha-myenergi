@@ -39,7 +39,8 @@ class MyenergiSettingSelect(MyenergiSettingEntity, SelectEntity):
     @property
     def current_option(self) -> str | None:
         """Return the state of the select."""
-        return self.shown_value
+        option: str | None = self.shown_value
+        return option
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""

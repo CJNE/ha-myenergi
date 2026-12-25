@@ -44,7 +44,8 @@ class MyenergiSettingNumber(MyenergiSettingEntity, NumberEntity):
     @property
     def native_value(self) -> int | None:
         """Return the state of the number."""
-        return self.shown_value
+        value: int | None = self.shown_value
+        return value
 
     async def async_set_native_value(self, value: float) -> None:
         """Change the value."""

@@ -14,6 +14,7 @@ from dataclasses import field
 from datetime import datetime
 from datetime import timedelta
 from typing import Any
+from typing import override
 
 import homeassistant.util.dt as dt_util
 from homeassistant.core import callback
@@ -74,9 +75,10 @@ class MyenergiSettingEntity(MyenergiEntity):
         return self.reported_value
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Show what the device reports while a chosen value is on its way."""
-        attributes = super().extra_state_attributes
+        attributes: dict[str, Any] = super().extra_state_attributes
         if self._chosen is not None:
             attributes["reported_value"] = self._chosen.reported
         return attributes
@@ -125,6 +127,7 @@ class MyenergiSettingEntity(MyenergiEntity):
         return await self.set_command(value)
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         """Compare the chosen value with what the device reports now."""
         chosen = self._chosen
