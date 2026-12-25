@@ -209,6 +209,7 @@ async def test_failed_command(
         {ATTR_OPTION: option},
         error,
         message,
+        is_setting=True,
     )
 
 

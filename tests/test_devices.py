@@ -7,8 +7,6 @@ several downloads, which has temperature probes). The changed and odd replies
 were never captured.
 """
 
-from typing import Any
-
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.number import DOMAIN as NUMBER_DOMAIN
@@ -25,6 +23,7 @@ from . import get_entity_id
 from . import load_diagnostics
 from . import logged_problems
 from . import next_poll
+from .hub_api import COMMANDS
 from .hub_api import HubApi
 
 HUB = "hub-test_username"
@@ -481,16 +480,6 @@ async def test_libbi_command(
     request_sent: str,
 ) -> None:
     """Changing a Libbi setting sends this request to the hub, once."""
-    sent = []
-    answer = mock_myenergi.answer
-
-    def accept(url: str) -> Any:
-        if url.startswith(("/cgi-libbi-", "/cgi-set-")):
-            sent.append(url)
-            return {"status": 0}
-        return answer(url)
-
-    mock_myenergi.answer = accept
     entity_id = get_entity_id(
         hass, platform, f"{init_integration.entry_id}-{DEVICES['libbi'][1]}-{name}"
     )
@@ -499,4 +488,5 @@ async def test_libbi_command(
         platform, service, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
     )
 
+    sent = [url for url in mock_myenergi.requests if url.startswith(COMMANDS)]
     assert sent == [request_sent]

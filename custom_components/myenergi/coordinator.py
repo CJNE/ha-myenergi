@@ -77,6 +77,8 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
         self._history_read_at: datetime | None = None
         self._history_failed = False
+        # When the latest poll began, so entities can tell if it saw a command
+        self.poll_started_at = dt_util.utcnow()
         self.changes = ChangeHistory()
 
         scan_interval = timedelta(
@@ -184,7 +186,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
     async def _async_update_data(self):
         """Update data via library."""
         utc_today = dt_util.as_utc(dt_util.start_of_local_day())
-        now = dt_util.utcnow()
+        now = self.poll_started_at = dt_util.utcnow()
         try:
             await self.client.refresh()
             # False: the devices as just read, without reading them again

@@ -4,7 +4,7 @@ from homeassistant.components.select import SelectEntity
 from pymyenergi.eddi import EDDI_MODES
 from pymyenergi.libbi import LIBBI_MODES
 
-from .entity import MyenergiEntity
+from .setting import MyenergiSettingEntity
 
 LIBBI_MODE_NAMES = {"STOP": "Stopped", "BALANCE": "Normal", "DRAIN": "Export"}
 
@@ -32,7 +32,21 @@ async def async_setup_entry(hass, entry, async_add_devices):
     async_add_devices(devices)
 
 
-class EddiOperatingModeSelect(MyenergiEntity, SelectEntity):
+class MyenergiSettingSelect(MyenergiSettingEntity, SelectEntity):
+    """A select that shows the chosen option until the device reports it."""
+
+    @property
+    def current_option(self) -> str | None:
+        """Return the state of the select."""
+        option: str | None = self.shown_value
+        return option
+
+    async def async_select_option(self, option: str) -> None:
+        """Change the selected option."""
+        await self.async_choose(option)
+
+
+class EddiOperatingModeSelect(MyenergiSettingSelect):
     """myenergi Sensor class."""
 
     _attr_name = "Operating mode"
@@ -45,8 +59,8 @@ class EddiOperatingModeSelect(MyenergiEntity, SelectEntity):
         )
 
     @property
-    def current_option(self):
-        """Return the state of the sensor."""
+    def reported_value(self):
+        """Return the option the device reports."""
         status = self.device.status
         if status == "Stopped":
             return "Stopped"
@@ -56,12 +70,12 @@ class EddiOperatingModeSelect(MyenergiEntity, SelectEntity):
             return None
         return "Normal"
 
-    async def async_select_option(self, option: str) -> None:
-        """Change the selected option."""
-        await self.send_command(self.device.set_operating_mode(option))
+    def set_command(self, value):
+        """Return the command that selects an option."""
+        return self.device.set_operating_mode(value)
 
 
-class ZappiPhaseSettingSelect(MyenergiEntity, SelectEntity):
+class ZappiPhaseSettingSelect(MyenergiSettingSelect):
     """myenergi Sensor class."""
 
     def __init__(self, coordinator, device, config_entry):
@@ -73,16 +87,16 @@ class ZappiPhaseSettingSelect(MyenergiEntity, SelectEntity):
         self._attr_options = ZAPPI_PHASE_SETTING
 
     @property
-    def current_option(self):
-        """Return the state of the sensor."""
-        return self.device.num_phases
+    def reported_value(self):
+        """Return the option the device reports."""
+        return self.device.num_phases or None
 
-    async def async_select_option(self, option: str) -> None:
-        """Change the selected option."""
-        await self.send_command(self.device.set_phase_setting(option))
+    def set_command(self, value):
+        """Return the command that selects an option."""
+        return self.device.set_phase_setting(value)
 
 
-class ZappiChargeModeSelect(MyenergiEntity, SelectEntity):
+class ZappiChargeModeSelect(MyenergiSettingSelect):
     """myenergi Sensor class."""
 
     def __init__(self, coordinator, device, config_entry):
@@ -95,16 +109,16 @@ class ZappiChargeModeSelect(MyenergiEntity, SelectEntity):
         self._attr_options = device.charge_modes
 
     @property
-    def current_option(self):
-        """Return the state of the sensor."""
+    def reported_value(self):
+        """Return the option the device reports."""
         return self.device.charge_mode
 
-    async def async_select_option(self, option: str) -> None:
-        """Change the selected option."""
-        await self.send_command(self.device.set_charge_mode(option))
+    def set_command(self, value):
+        """Return the command that selects an option."""
+        return self.device.set_charge_mode(value)
 
 
-class LibbiOperatingModeSelect(MyenergiEntity, SelectEntity):
+class LibbiOperatingModeSelect(MyenergiSettingSelect):
     """myenergi Sensor class."""
 
     _attr_name = "Operating mode"
@@ -117,10 +131,12 @@ class LibbiOperatingModeSelect(MyenergiEntity, SelectEntity):
         )
 
     @property
-    def current_option(self):
-        """Return the state of the sensor."""
-        return self.device.get_mode_description(self.device.local_mode)
+    def reported_value(self):
+        """Return the option the device reports."""
+        mode = self.device.get_mode_description(self.device.local_mode)
+        # pymyenergi gives "???" for a mode without a name
+        return None if mode == "???" else mode
 
-    async def async_select_option(self, option: str) -> None:
-        """Change the selected option."""
-        await self.send_command(self.device.set_operating_mode(option))
+    def set_command(self, value):
+        """Return the command that selects an option."""
+        return self.device.set_operating_mode(value)

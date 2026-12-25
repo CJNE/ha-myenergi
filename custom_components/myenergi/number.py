@@ -6,6 +6,7 @@ from homeassistant.helpers.entity import EntityCategory
 
 from .entity import MyenergiEntity
 from .entity import cannot_run
+from .setting import MyenergiSettingEntity
 
 # The myenergi app shows the charge target as a percentage of the usable
 # capacity, which is less than the battery size (mbc) the Libbi reports.
@@ -37,7 +38,21 @@ async def async_setup_entry(hass, entry, async_add_devices):
     async_add_devices(devices)
 
 
-class HeaterPriorityNumber(MyenergiEntity, NumberEntity):
+class MyenergiSettingNumber(MyenergiSettingEntity, NumberEntity):
+    """A number that shows the chosen value until the device reports it."""
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the state of the number."""
+        value: int | None = self.shown_value
+        return value
+
+    async def async_set_native_value(self, value: float) -> None:
+        """Change the value."""
+        await self.async_choose(int(value))
+
+
+class HeaterPriorityNumber(MyenergiSettingNumber):
     """myenergi Sensor class."""
 
     _attr_entity_category = EntityCategory.CONFIG
@@ -53,16 +68,16 @@ class HeaterPriorityNumber(MyenergiEntity, NumberEntity):
         )
 
     @property
-    def native_value(self):
-        """Return the state of the sensor."""
+    def reported_value(self):
+        """Return the value the device reports."""
         return self.device.heater_priority
 
-    async def async_set_native_value(self, value: float) -> None:
-        """Change the selected option."""
-        await self.send_command(self.device.set_heater_priority(f"heater{int(value)}"))
+    def set_command(self, value):
+        """Return the command that sets the value."""
+        return self.device.set_heater_priority(f"heater{value}")
 
 
-class DevicePriorityNumber(MyenergiEntity, NumberEntity):
+class DevicePriorityNumber(MyenergiSettingNumber):
     """myenergi number class."""
 
     _attr_entity_category = EntityCategory.CONFIG
@@ -79,16 +94,16 @@ class DevicePriorityNumber(MyenergiEntity, NumberEntity):
         )
 
     @property
-    def native_value(self):
-        """Return the state of the sensor."""
+    def reported_value(self):
+        """Return the value the device reports."""
         return self.device.priority
 
-    async def async_set_native_value(self, value: float) -> None:
-        """Change the selected option."""
-        await self.send_command(self.device.set_priority(int(value)))
+    def set_command(self, value):
+        """Return the command that sets the value."""
+        return self.device.set_priority(value)
 
 
-class MinimumGreenLevelNumber(MyenergiEntity, NumberEntity):
+class MinimumGreenLevelNumber(MyenergiSettingNumber):
     """myenergi Sensor class."""
 
     _attr_entity_category = EntityCategory.CONFIG
@@ -105,15 +120,15 @@ class MinimumGreenLevelNumber(MyenergiEntity, NumberEntity):
         )
 
     @property
-    def native_value(self):
-        """Return the state of the sensor."""
+    def reported_value(self):
+        """Return the value the device reports."""
         level = self.device.minimum_green_level
         # pymyenergi gives -1 when the Zappi sends no level
         return None if level == -1 else level
 
-    async def async_set_native_value(self, value: float) -> None:
-        """Change the selected option."""
-        await self.send_command(self.device.set_minimum_green_level(int(value)))
+    def set_command(self, value):
+        """Return the command that sets the value."""
+        return self.device.set_minimum_green_level(value)
 
 
 class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
