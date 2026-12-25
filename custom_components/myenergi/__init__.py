@@ -93,7 +93,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: MyenergiConfigEntry) -> 
         get_async_client(hass),
         lazy_app_login=True,
     )
-    client = MyenergiClient(conn)
+    # No entity shows the export margin, and reading it can hold up every device
+    client = MyenergiClient(conn, read_export_margin=False)
     coordinator = MyenergiDataUpdateCoordinator(hass, client=client, entry=entry)
 
     # The account tariff lives behind the app (Cognito) login, not the hub

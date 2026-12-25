@@ -205,6 +205,24 @@ async def test_app_token_refresh_fails_while_polling(
     assert tariff_state(hass, "energy_supplier").state == "British Gas"
 
 
+async def test_a_poll_does_not_wait_for_the_app_server(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    account_api: AccountApi,
+) -> None:
+    """The devices come from the hub, so a slow app server cannot freeze them.
+
+    pymyenergi can read an export margin from the app server in each poll.
+    Home Assistant does not show it, so it must not be asked for.
+    """
+    with patch("pymyenergi.connection.Connection.trpc_get", return_value={}) as read:
+        await set_up_with_app_login(hass)
+        await next_poll(hass, freezer, timedelta(minutes=5))
+
+    read.assert_not_awaited()
+
+
 def _refuse_app_login(account_api: AccountApi) -> None:
     """Make AWS Cognito refuse the app password, at sign in and at renewal."""
     refused = ClientError({"Error": {"Code": "NotAuthorizedException"}}, "Auth")
