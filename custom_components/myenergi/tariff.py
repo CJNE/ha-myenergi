@@ -136,6 +136,11 @@ def minutes_to_text(minutes) -> str:
     return f"{int(minutes) // 60:02d}:{int(minutes) % 60:02d}"
 
 
+def main_unit(price):
+    """myenergi gives prices in pence or cents; return pounds, euros, ..."""
+    return None if price is None else round(price / 100, 6)
+
+
 def describe_schedules(schedules: list) -> list:
     """A readable copy of the schedules, for entity attributes."""
     described = []
@@ -147,7 +152,7 @@ def describe_schedules(schedules: list) -> list:
                     {
                         "from": minutes_to_text(band.get("fromMinutes")),
                         "to": minutes_to_text(band.get("toMinutes")),
-                        "price": band.get("price"),
+                        "price": main_unit(band.get("price")),
                     }
                     for band in sorted(
                         schedule.get("tariffs") or [],

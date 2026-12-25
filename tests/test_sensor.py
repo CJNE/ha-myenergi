@@ -537,14 +537,11 @@ ALL_DAYS_AT_36_PENCE = [
 
 
 @pytest.mark.parametrize(
-    ("currency", "options", "state", "unit"),
+    ("currency", "options", "unit"),
     [
-        pytest.param("GBP", {}, "36", "p/kWh", id="pounds-default"),
-        pytest.param(
-            "GBP", {"price_unit": "main"}, "0.36", "GBP/kWh", id="pounds-main"
-        ),
-        pytest.param("EUR", {}, "36", "ct/kWh", id="euro-default"),
-        pytest.param("EUR", {"price_unit": "main"}, "0.36", "EUR/kWh", id="euro-main"),
+        pytest.param("GBP", {}, "GBP/kWh", id="pounds"),
+        pytest.param("EUR", {}, "EUR/kWh", id="euro"),
+        pytest.param("EUR", {"price_unit": "cents"}, "EUR/kWh", id="old-cents-option"),
     ],
 )
 async def test_import_price_unit(
@@ -553,13 +550,12 @@ async def test_import_price_unit(
     account_api: AccountApi,
     currency: str,
     options: dict,
-    state: str,
     unit: str,
 ) -> None:
-    """Import Price is in the currency set in Home Assistant.
+    """Import Price is per kWh in the currency set in Home Assistant.
 
-    The default is the small unit the myenergi app shows (pence or cents). The
-    "main" option gives the currency per kWh the Energy dashboard needs.
+    myenergi sends pence or cents. An option stored by an older version that
+    asked for those is ignored.
     """
     hass.config.currency = currency
     account_api.schedules = ALL_DAYS_AT_36_PENCE
@@ -570,8 +566,9 @@ async def test_import_price_unit(
     await hass.async_block_till_done()
 
     price = tariff_state(hass, "import_price")
-    assert price.state == state
+    assert price.state == "0.36"
     assert price.attributes["unit_of_measurement"] == unit
+    assert price.attributes["schedules"][0]["bands"][0]["price"] == 0.36
 
 
 def _half_hour_prices(day: date, first: float) -> list[dict]:
@@ -609,13 +606,13 @@ async def test_import_price_of_a_dynamic_tariff(
     await set_up_with_app_login(hass)
 
     price = tariff_state(hass, "import_price")
-    assert price.state == "14.047"
+    assert price.state == "0.14047"
     assert price.attributes["band_start"] == "23:00"
     assert price.attributes["band_end"] == "23:30"
 
     for moment, expected in (
-        (datetime.combine(today, time(23, 30, 5)), "14.048"),
-        (datetime.combine(tomorrow, time(0, 0, 5)), "2.793"),
+        (datetime.combine(today, time(23, 30, 5)), "0.14048"),
+        (datetime.combine(tomorrow, time(0, 0, 5)), "0.02793"),
     ):
         freezer.move_to(moment.replace(tzinfo=dt_util.DEFAULT_TIME_ZONE))
         async_fire_time_changed(hass)
@@ -643,7 +640,7 @@ async def test_saved_schedule_needs_no_price_read(
 
     await set_up_with_app_login(hass)
 
-    assert tariff_state(hass, "import_price").state == "36"
+    assert tariff_state(hass, "import_price").state == "0.36"
     paths = [path for _, path in account_api.requests]
     assert not [path for path in paths if path.endswith("GetBestPriceIntervalsGraph")]
 
@@ -663,7 +660,7 @@ async def test_import_price_when_only_tomorrows_read_fails(
 
     await set_up_with_app_login(hass)
 
-    assert tariff_state(hass, "import_price").state == "14.025"
+    assert tariff_state(hass, "import_price").state == "0.14025"
 
 
 async def test_import_price_when_tomorrow_is_not_published_at_midnight(
@@ -682,7 +679,7 @@ async def test_import_price_when_tomorrow_is_not_published_at_midnight(
     account_api.prices = {today.isoformat(): _half_hour_prices(today, 14.001)}
     freezer.move_to(datetime.combine(today, time(23, 40), dt_util.DEFAULT_TIME_ZONE))
     await set_up_with_app_login(hass)
-    assert tariff_state(hass, "import_price").state == "14.048"
+    assert tariff_state(hass, "import_price").state == "0.14048"
 
     account_api.prices[tomorrow.isoformat()] = _half_hour_prices(tomorrow, 2.793)
     freezer.move_to(
@@ -691,7 +688,7 @@ async def test_import_price_when_tomorrow_is_not_published_at_midnight(
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
 
-    assert tariff_state(hass, "import_price").state == "2.793"
+    assert tariff_state(hass, "import_price").state == "0.02793"
 
 
 async def test_import_price_keeps_known_prices_when_a_later_read_fails(
@@ -709,7 +706,7 @@ async def test_import_price_keeps_known_prices_when_a_later_read_fails(
     account_api.price_error = MyenergiException(500)
     await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
-    assert tariff_state(hass, "import_price").state == "14.027"
+    assert tariff_state(hass, "import_price").state == "0.14027"
 
 
 async def test_import_price_keeps_known_prices_when_a_later_reply_is_empty(
@@ -727,7 +724,7 @@ async def test_import_price_keeps_known_prices_when_a_later_reply_is_empty(
     account_api.prices = {}
     await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
-    assert tariff_state(hass, "import_price").state == "14.027"
+    assert tariff_state(hass, "import_price").state == "0.14027"
 
 
 @pytest.mark.parametrize("error", [None, MyenergiException(500)])
