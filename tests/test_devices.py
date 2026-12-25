@@ -171,23 +171,6 @@ def site_data(kind: str) -> dict:
     return _on_its_own(kind)
 
 
-@pytest.fixture
-def commands(mock_myenergi: HubApi) -> dict[str, Any]:
-    """Let the fake hub accept commands. Change "status" to make it refuse."""
-    hub = {"status": 0, "sent": []}
-    answer = mock_myenergi.answer
-
-    def accept(url: str) -> Any:
-        prefixes = ("/cgi-zappi-", "/cgi-eddi-", "/cgi-libbi-", "/cgi-set-")
-        if url.startswith((*prefixes, "/cgi-jlock-")):
-            hub["sent"].append(url)
-            return {"status": hub["status"], "cpm": 1}
-        return answer(url)
-
-    mock_myenergi.answer = accept
-    return hub
-
-
 @pytest.mark.parametrize("kind", list(DEVICES))
 async def test_values(
     hass: HomeAssistant,
