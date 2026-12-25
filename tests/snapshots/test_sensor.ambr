@@ -396,7 +396,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '1.0',
+    'state': 'unknown',
   })
 # ---
 # name: test_entities[sensor.test_eddi_1_internal_load_power-entry]
@@ -1027,7 +1027,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '1.0',
+    'state': 'unknown',
   })
 # ---
 # name: test_entities[sensor.test_eddi_2_internal_load_power-entry]
@@ -4008,7 +4008,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '1.0',
+    'state': 'unknown',
   })
 # ---
 # name: test_entities[sensor.test_zappi_1_internal_load_power-entry]
@@ -5302,7 +5302,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '1.0',
+    'state': 'unknown',
   })
 # ---
 # name: test_entities[sensor.test_zappi_2_internal_load_power-entry]
@@ -5994,7 +5994,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '0',
+    'state': '0.0',
   })
 # ---
 # name: test_libbi_entities[libbi1][sensor.test_libbi_1_battery_discharge_energy_today-entry]
@@ -6053,7 +6053,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '0',
+    'state': '0.0',
   })
 # ---
 # name: test_libbi_entities[libbi1][sensor.test_libbi_1_battery_size-entry]
@@ -6930,7 +6930,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '0',
+    'state': '0.0',
   })
 # ---
 # name: test_libbi_entities[libbi1][sensor.test_site_grid_export_energy_today-entry]
@@ -6989,7 +6989,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '0',
+    'state': '0.0',
   })
 # ---
 # name: test_libbi_entities[libbi1][sensor.test_site_grid_export_power-entry]
@@ -7168,7 +7168,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '0',
+    'state': '0.0',
   })
 # ---
 # name: test_libbi_entities[libbi1][sensor.test_site_grid_import_power-entry]
@@ -7699,7 +7699,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '0',
+    'state': '0.0',
   })
 # ---
 # name: test_libbi_entities[libbi1][sensor.test_site_solar_generation_power-entry]
