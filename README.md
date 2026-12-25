@@ -30,7 +30,7 @@ It will create HA devices depending on what you have installed:
   - Total charging power sensor (W); car charging and Eddi heating together
   - Home power sensor (W); consumed power that is not charging, heating, generation and export
   - Home energy today (kWh); an estimate, `Home power` added up over time. Short peaks between two updates and the time Home Assistant is off are missed
-  - House power - corrected (W) and House energy - corrected (kWh); the same as `Home power` and `Home energy today`, but they can use a [solar sensor from another integration](#solar-from-another-integration)
+  - House power - corrected (W) and House energy - corrected (kWh); like `Home power` and `Home energy today`, but they also count hybrid inverters ("Generation & Battery" clamps) and "Storage" clamps, and can use a [solar sensor from another integration](#solar-from-another-integration)
   - Solar generation energy today sensor (kWh)
   - Grid export energy today sensor (kWh)
   - Grid import energy today sensor (kWh)

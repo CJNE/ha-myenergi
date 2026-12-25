@@ -406,11 +406,11 @@ HUB_SENSORS = (
     _grid_power("consumption_home", "Home power"),
 )
 
-# Like Home power, but it uses the solar sensor of the options
+# Home power with corrections, see the coordinator
 HOUSE_POWER = _power("house_power", "House power - corrected")
 
 # Energy that myenergi does not count; the value is the power it is made from.
-# These functions get the coordinator, which knows the solar sensor.
+# These functions get the coordinator, which makes the corrections.
 HOME_ENERGY = _energy(
     "energy_home",
     "Home energy today",

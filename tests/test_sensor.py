@@ -1158,13 +1158,14 @@ def _set_solar(hass: HomeAssistant, state: str, unit: str = "W") -> None:
     )
 
 
-async def test_house_sensors_equal_home_without_a_solar_sensor(
+@pytest.mark.parametrize("site", ["zappi1"])
+async def test_house_sensors_equal_home_when_nothing_needs_correcting(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     mock_myenergi: None,
     home_power: PropertyMock,
 ) -> None:
-    """With only myenergi's own solar, house and home show the same."""
+    """Without a solar sensor or hybrid inverter, house and home show the same."""
     await _start_home_energy(hass, freezer, "2026-12-24 20:00:30+00:00")
     await next_poll(hass, freezer, timedelta(minutes=5))
 
@@ -1175,9 +1176,40 @@ async def test_house_sensors_equal_home_without_a_solar_sensor(
 
 
 @pytest.mark.parametrize(
+    ("clamp", "power", "expected"),
+    [
+        pytest.param("Generation & Battery", 1687, "2287", id="hybrid-inverter"),
+        pytest.param("Generation & Battery", -500, "100", id="hybrid-charging"),
+        pytest.param("Storage", 1000, "1600", id="storage"),
+        pytest.param("Monitor", 1000, "600", id="monitor-is-not-a-source"),
+    ],
+)
+async def test_house_power_counts_clamps_that_home_power_misses(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    home_power: PropertyMock,
+    clamp: str,
+    power: int,
+    expected: str,
+) -> None:
+    """Hybrid inverter and storage clamps count for the house, not for home power."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.get_power_totals",
+        return_value={clamp: power},
+    ):
+        entry = create_mock_myenergi_config_entry(hass)
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert _house_power(hass) == expected
+    home = hass.states.get(get_entity_id(hass, "sensor", f"{HUB}-consumption_home"))
+    assert home.state == "600"
+
+
+@pytest.mark.parametrize(
     ("now", "solar", "unit", "expected"),
     [
-        # The recorded site: 16757 W grid, 2698 W Eddi, and 313 W and 1687 W
+        # The recorded site: 16757 W grid, 2698 W Eddi, and 313 W and 2040 W
         # solar measured by myenergi, which the solar sensor replaces
         pytest.param("20:00", "2500", "W", "16559", id="watt"),
         pytest.param("20:00", "2.5", "kW", "16559", id="kilowatt"),

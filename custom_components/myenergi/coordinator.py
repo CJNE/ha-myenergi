@@ -30,6 +30,11 @@ from .history import ChangeHistory
 from .tariff import pick_hub
 from .tariff import redact
 
+# Clamp types that the library does not count in home power. The myenergi app does.
+CT_STORAGE = "Storage"
+# The AC cable of a hybrid inverter: solar and battery together
+CT_GENERATION_BATTERY = "Generation & Battery"
+
 # The cloud takes a moment to report the result of a command
 REFRESH_AFTER_COMMAND = (
     timedelta(seconds=5),
@@ -82,18 +87,25 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
 
     @property
     def house_power(self) -> int | None:
-        """Home power, using the solar sensor from the options if there is one.
+        """Home power, corrected for what the library's value leaves out.
 
-        The solar value stays in Home Assistant: it is never sent to myenergi.
+        It adds batteries on a "Storage" clamp and solar from a hybrid inverter.
+        A solar sensor from the options replaces all solar that myenergi measures.
+        Its value stays in Home Assistant: it is never sent to myenergi.
         """
-        entity_id = self.config_entry.options.get(CONF_SOLAR_POWER_SENSOR)
-        if entity_id is None:
-            return self.client.consumption_home
-        solar_power = self._read_solar_power(entity_id)
+        home_power = self.client.consumption_home
+        if home_power is None:
+            return None
+        clamps = self.client.get_power_totals()
+        house_power = home_power + (clamps.get(CT_STORAGE) or 0)
+        solar_sensor = self.config_entry.options.get(CONF_SOLAR_POWER_SENSOR)
+        if solar_sensor is None:
+            return house_power + (clamps.get(CT_GENERATION_BATTERY) or 0)
+        solar_power = self._read_solar_power(solar_sensor)
         if solar_power is None:
             return None
-        house_power = self.client.house_power(solar_power)
-        return None if house_power is None else round(house_power)
+        # Home power already holds myenergi's own solar: take that out first
+        return round(house_power - (self.client.power_generation or 0) + solar_power)
 
     def _read_solar_power(self, entity_id: str) -> float | None:
         """Read the solar sensor in W, None when it has no usable value."""
