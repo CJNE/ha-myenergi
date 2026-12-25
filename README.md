@@ -224,32 +224,36 @@ Solar needs a generation CT clamp. The battery sensors have not been tested with
 
 All sensors below are in kWh. "Today" counters start again at local midnight.
 
-**The house**
+**The whole home**
 
 ```text
-                                ┌───────────┐
-                                │   Solar   │
-                                └─────┬─────┘
-                                      │ Solar generation energy today
-                                      ▼
-                                ┌───────────┐                                ┌───────────┐
-                                │           │ ◄─ Grid import energy today ── │           │
-                                │ Your home │                                │   Grid    │
-                                │           │ ── Grid export energy today ─► │           │
-                                └─┬───────┬─┘                                └───────────┘
-                                  │   ▲   │
-                                  │   │   │                                  ┌───────────┐
-                                  │   │   └───── Consumed energy today ────► │ Zappi and │
-                                  │   │                                      │   Eddi    │
-                                  │   │                                      └───────────┘
-           Battery charge energy  │   │  Battery discharge energy
-                            today │   │  today
-                                  ▼   │
-                                ┌─────┴─────┐
-                                │   Libbi   │
-                                │  battery  │
-                                └───────────┘
+                                        ┌───────────────┐
+                                        │     Solar     │
+                                        └───────┬───────┘
+                                                │ Solar generation energy today
+                                                ▼
+                                        ┌───────────────┐
+                                        │               │                           ┌───────┐
+                                        │               │── Consumed energy today ─►│ Zappi │
+┌────────┐                              │               │                           └───────┘
+│        │                              │               │
+│        │── Grid import energy today ─►│               │                           ┌───────┐
+│  Grid  │                              │ Utility meter │── Consumed energy today ─►│  Eddi │
+│        │◄─ Grid export energy today ──│               │                           └───────┘
+│        │                              │               │
+└────────┘                              │               │                           ┌───────┐
+                                        │               │── no energy sensor ──────►│ House │
+                                        │               │                           └───────┘
+                                        └───┬───────────┘
+                                            │       ▲
+                Battery charge energy today │       │ Battery discharge energy today
+                                            ▼       │
+                                        ┌───────────┴───┐
+                                        │ Libbi battery │
+                                        └───────────────┘
 ```
+
+"Utility meter" is the point where all energy comes together, not a sensor. "House" is everything except Zappi, Eddi and Libbi. The hub's `Home power` shows it in W; there is no kWh sensor for it.
 
 **Inside a Zappi or Eddi**
 
