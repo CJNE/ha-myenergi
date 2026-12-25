@@ -5,11 +5,15 @@ import logging
 import httpx
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.httpx_client import get_async_client
+from homeassistant.helpers.selector import EntitySelector
+from homeassistant.helpers.selector import EntitySelectorConfig
 from homeassistant.helpers.selector import NumberSelector
 from homeassistant.helpers.selector import NumberSelectorConfig
 from homeassistant.helpers.selector import TextSelector
@@ -25,6 +29,7 @@ from .const import CONF_APP_EMAIL
 from .const import CONF_APP_PASSWORD
 from .const import CONF_PASSWORD
 from .const import CONF_SCAN_INTERVAL
+from .const import CONF_SOLAR_POWER_SENSOR
 from .const import CONF_USERNAME
 from .const import DOCS_URL
 from .const import DOMAIN
@@ -363,12 +368,21 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         return await self.async_step_user()
 
     async def async_step_user(self, user_input=None):
-        """Ask for the update interval. Logins are changed under Reconfigure."""
+        """Ask for the options. Logins are changed under Reconfigure."""
         if user_input is not None:
-            return self.async_create_entry(
-                data={**self.config_entry.options, **user_input}
-            )
+            options = {**self.config_entry.options, **user_input}
+            # The form leaves out a field that was emptied
+            if CONF_SOLAR_POWER_SENSOR not in user_input:
+                options.pop(CONF_SOLAR_POWER_SENSOR, None)
+            return self.async_create_entry(data=options)
 
+        # House power as its own solar sensor would grow at every update
+        own_entities = [
+            entity.entity_id
+            for entity in er.async_entries_for_config_entry(
+                er.async_get(self.hass), self.config_entry.entry_id
+            )
+        ]
         min_interval = MIN_SCAN_INTERVAL.total_seconds()
         # Very old entries have the interval in data, as the coordinator reads it
         scan_interval = self.config_entry.options.get(
@@ -385,6 +399,20 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                         CONF_SCAN_INTERVAL, default=scan_interval
                     ): NumberSelector(
                         NumberSelectorConfig(min=min_interval, max=300, step=1),
+                    ),
+                    vol.Optional(
+                        CONF_SOLAR_POWER_SENSOR,
+                        description={
+                            "suggested_value": self.config_entry.options.get(
+                                CONF_SOLAR_POWER_SENSOR
+                            )
+                        },
+                    ): EntitySelector(
+                        EntitySelectorConfig(
+                            domain=Platform.SENSOR,
+                            device_class=SensorDeviceClass.POWER,
+                            exclude_entities=own_entities,
+                        )
                     ),
                 }
             ),

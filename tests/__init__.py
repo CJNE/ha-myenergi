@@ -181,6 +181,18 @@ def states(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
     }
 
 
+def states_from_cloud(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
+    """Return `states`, without the energy that the integration adds up itself.
+
+    That energy keeps growing while the cloud sends the same values.
+    """
+    hub = f"{entry.entry_id}-hub-{MOCK_CONFIG[CONF_USERNAME]}"
+    found = states(hass, entry)
+    for key in ("energy_home", "energy_house"):
+        del found[get_entity_id(hass, "sensor", f"{hub}-{key}")]
+    return found
+
+
 def logged_problems(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
     """Return errors from anywhere, and warnings from the integration or pymyenergi.
 

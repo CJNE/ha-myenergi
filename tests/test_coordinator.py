@@ -51,6 +51,7 @@ from . import poll_changed_site
 from . import serials_with_entities
 from . import set_up_with_app_login
 from . import states
+from . import states_from_cloud
 from . import tariff_state
 from . import without_devices
 from .account_api import AccountApi
@@ -117,7 +118,7 @@ async def test_entities_recover_after_outage(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
 ) -> None:
     """Once the cloud answers again, entities show their values again."""
-    before = states(hass, init_integration)
+    before = states_from_cloud(hass, init_integration)
     with patch(
         "pymyenergi.client.MyenergiClient.refresh", side_effect=TimeoutException
     ):
@@ -125,7 +126,7 @@ async def test_entities_recover_after_outage(
 
     await next_poll(hass, freezer)
 
-    assert states(hass, init_integration) == before
+    assert states_from_cloud(hass, init_integration) == before
     assert STATE_UNAVAILABLE not in before.values()
 
 
@@ -434,7 +435,7 @@ async def test_unexpected_device_list(
     devices,
 ) -> None:
     """A reply that is not a list of devices is one failed update, logged once."""
-    before = states(hass, init_integration)
+    before = states_from_cloud(hass, init_integration)
 
     with patch(
         "pymyenergi.client.MyenergiClient.fetch_data",
@@ -450,7 +451,7 @@ async def test_unexpected_device_list(
     assert problems[0].getMessage().startswith("Error fetching myenergi data")
 
     await next_poll(hass, freezer)
-    assert states(hass, init_integration) == before
+    assert states_from_cloud(hass, init_integration) == before
 
 
 async def test_unexpected_history_reply(
@@ -464,7 +465,7 @@ async def test_unexpected_history_reply(
     The "today" totals keep their last value, with one warning however often
     the read fails.
     """
-    before = states(hass, init_integration)
+    before = states_from_cloud(hass, init_integration)
 
     with patch(
         "pymyenergi.zappi.Zappi.fetch_history_data", side_effect=KeyError("U10000021")
@@ -473,7 +474,7 @@ async def test_unexpected_history_reply(
         await next_poll(hass, freezer, timedelta(minutes=5))
         await next_poll(hass, freezer, timedelta(minutes=5))
 
-    assert states(hass, init_integration) == before
+    assert states_from_cloud(hass, init_integration) == before
     problems = logged_problems(caplog)
     assert len(problems) == 1
     assert problems[0].levelno == logging.WARNING

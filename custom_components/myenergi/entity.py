@@ -44,28 +44,31 @@ def cannot_run(key: str, **placeholders: str) -> ServiceValidationError:
     )
 
 
-def hub_device_info(client) -> DeviceInfo:
-    """Describe the hub in the device registry."""
-    return DeviceInfo(
-        identifiers={(DOMAIN, client.serial_number)},
-        name=client.site_name,
-        model="Hub",
-        manufacturer="myenergi",
-    )
+def hub_device_info(client) -> dict[str, Any]:
+    """Describe the hub in the device registry, as arguments for DeviceInfo."""
+    return {
+        "identifiers": {(DOMAIN, client.serial_number)},
+        "name": client.site_name,
+        "model": "Hub",
+        "manufacturer": "myenergi",
+    }
 
 
 def connected_via(
     hass: HomeAssistant, entry_id: str, identifier: tuple[str, Any]
-) -> DeviceInfo:
-    """Link a device to the registered device it is connected through."""
+) -> dict[str, Any]:
+    """Link a device to the registered device it is connected through.
+
+    Returns arguments for DeviceInfo.
+    """
     # Home Assistant before 2026.8 only knows "via_device"; 2027.8 removes it
     if not hasattr(dr, "async_get_device_id_by_identifier"):
-        return DeviceInfo(via_device=identifier)
-    return DeviceInfo(
-        via_device_id=dr.async_get_device_id_by_identifier(
+        return {"via_device": identifier}
+    return {
+        "via_device_id": dr.async_get_device_id_by_identifier(
             hass, identifier, config_entry_id=entry_id
         )
-    )
+    }
 
 
 class MyenergiEntity(CoordinatorEntity):
@@ -201,7 +204,7 @@ class MyenergiHub(CoordinatorEntity):
 
     @property
     def device_info(self):
-        return hub_device_info(self.coordinator.client)
+        return DeviceInfo(**hub_device_info(self.coordinator.client))
 
     @property
     def extra_state_attributes(self):

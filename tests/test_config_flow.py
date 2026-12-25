@@ -10,6 +10,7 @@ from botocore.exceptions import EndpointConnectionError
 from homeassistant import config_entries
 from homeassistant import data_entry_flow
 from homeassistant.data_entry_flow import InvalidData
+from homeassistant.helpers import entity_registry as er
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import WrongCredentials
@@ -18,6 +19,7 @@ from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
 from custom_components.myenergi.const import CONF_PASSWORD
 from custom_components.myenergi.const import CONF_SCAN_INTERVAL
+from custom_components.myenergi.const import CONF_SOLAR_POWER_SENSOR
 from custom_components.myenergi.const import CONF_USERNAME
 from custom_components.myenergi.const import DOCS_URL
 from custom_components.myenergi.const import DOMAIN
@@ -282,7 +284,10 @@ async def test_options_flow(hass):
     assert result["type"] == data_entry_flow.FlowResultType.FORM
     assert result["step_id"] == "user"
     # Logins are changed under Reconfigure, not here
-    assert list(result["data_schema"].schema) == [CONF_SCAN_INTERVAL]
+    assert list(result["data_schema"].schema) == [
+        CONF_SCAN_INTERVAL,
+        CONF_SOLAR_POWER_SENSOR,
+    ]
 
     # Enter some fake data into the form
     result = await hass.config_entries.options.async_configure(
@@ -295,6 +300,45 @@ async def test_options_flow(hass):
 
     # Verify that the options were updated
     assert entry.options == {CONF_SCAN_INTERVAL: 22}
+
+
+async def test_options_flow_sets_and_clears_the_solar_sensor(hass):
+    """The solar sensor is optional, and emptying the field removes it."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=MOCK_CONFIG,
+        options={CONF_SCAN_INTERVAL: 22},
+        entry_id="test",
+    )
+    entry.add_to_hass(hass)
+    for user_input in (
+        {CONF_SCAN_INTERVAL: 22, CONF_SOLAR_POWER_SENSOR: "sensor.solar"},
+        {CONF_SCAN_INTERVAL: 22},
+    ):
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], user_input=user_input
+        )
+        assert entry.options == user_input
+
+
+async def test_options_flow_refuses_our_own_sensor_as_solar_sensor(hass):
+    """House power as its own solar sensor would grow at every update."""
+    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry.add_to_hass(hass)
+    house_power = er.async_get(hass).async_get_or_create(
+        "sensor", DOMAIN, "house_power", config_entry=entry
+    )
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"],
+            user_input={
+                CONF_SCAN_INTERVAL: 60,
+                CONF_SOLAR_POWER_SENSOR: house_power.entity_id,
+            },
+        )
 
 
 async def test_options_flow_refuses_interval_under_the_minimum(hass):
