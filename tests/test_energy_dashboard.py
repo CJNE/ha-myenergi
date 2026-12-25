@@ -4,13 +4,11 @@ Grid, device and battery sensors are checked with the validation Home
 Assistant runs on the Energy settings.
 
 The dashboard's cost sensor multiplies the energy used by the price sensor's
-state. It reads only the energy part of the price unit (the `kWh` in
-`p/kWh`) and ignores the currency, so a price in pence gives a cost 100 times
-too high.
+state. It reads only the energy part of the price unit and ignores the
+currency, so the price must be in the main unit, not in pence.
 """
 
 from datetime import timedelta
-from functools import partial
 from inspect import signature
 from unittest.mock import patch
 
@@ -22,7 +20,6 @@ from homeassistant.components.energy.data import GridSourceType
 from homeassistant.components.energy.validate import async_validate
 from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.statistics import get_last_short_term_statistics
-from homeassistant.components.recorder.statistics import get_metadata
 from homeassistant.components.recorder.tasks import StatisticsTask
 from homeassistant.components.recorder.util import session_scope
 from homeassistant.components.sensor.recorder import update_statistics_issues
@@ -78,26 +75,15 @@ def _grid_source(price_id: str) -> dict:
     }
 
 
-@pytest.mark.parametrize(
-    ("options", "cost"),
-    [
-        pytest.param({}, 36.0 * 10, id="pence-is-100-times-too-high"),
-        pytest.param({"price_unit": "main"}, 0.36 * 10, id="pounds-per-kwh"),
-    ],
-)
 async def test_energy_dashboard_cost(
     hass: HomeAssistant,
     mock_myenergi: None,
     account_api: AccountApi,
-    options: dict,
-    cost: float,
 ) -> None:
-    """10 kWh at 36p costs 3.60 pounds, and only the pounds unit shows that."""
+    """10 kWh at 36p costs 3.60 pounds."""
     hass.config.currency = "GBP"
     account_api.schedules = ALL_DAYS_AT_36_PENCE
-    entry = create_mock_myenergi_config_entry(
-        hass, data=MOCK_APP_CONFIG, options=options
-    )
+    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     price_id = get_entity_id(
@@ -115,7 +101,7 @@ async def test_energy_dashboard_cost(
     await hass.async_block_till_done()
 
     cost_state = hass.states.get(hass.data["energy"]["cost_sensors"][ENERGY])
-    assert float(cost_state.state) == pytest.approx(cost)
+    assert float(cost_state.state) == pytest.approx(3.6)
 
 
 async def _compile_statistics(hass: HomeAssistant, freezer) -> None:
@@ -129,62 +115,53 @@ async def _compile_statistics(hass: HomeAssistant, freezer) -> None:
     await hass.async_block_till_done()
 
 
-async def test_switching_price_unit_leaves_a_units_changed_repair(
+async def test_old_pence_statistics_get_a_units_changed_repair(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
-    recorder_mock,
     mock_myenergi: None,
     account_api: AccountApi,
 ) -> None:
-    """Old p/kWh statistics are kept, and the Repairs page flags the unit change.
-
-    Home Assistant cannot convert pence to pounds, so it stops compiling new
-    statistics for the sensor until the user deletes or keeps the old ones.
-    """
+    """Statistics stored in p/kWh by an earlier version are flagged, not converted."""
     hass.config.currency = "GBP"
     freezer.move_to("2026-12-23 10:00:30+00:00")
     account_api.schedules = ALL_DAYS_AT_36_PENCE
     entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
+    # What an install of an earlier version has: the entity and its statistics.
+    price_id = (
+        er.async_get(hass)
+        .async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"{entry.entry_id}-{MOCK_APP_CONFIG['username']}-import_price",
+            config_entry=entry,
+        )
+        .entity_id
+    )
+    assert await async_setup_component(hass, "sensor", {})
+    hass.states.async_set(
+        price_id, "36", {"unit_of_measurement": "p/kWh", "state_class": "measurement"}
+    )
+    await _compile_statistics(hass, freezer)
+    hass.states.async_remove(price_id)
+    await _compile_statistics(hass, freezer)
+
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    price_id = get_entity_id(
-        hass, "sensor", f"{entry.entry_id}-{MOCK_APP_CONFIG['username']}-import_price"
-    )
     await _compile_statistics(hass, freezer)
+    # What the Repairs page asks the recorder to do.
+    parameters = signature(update_statistics_issues).parameters
 
-    async def stored_unit() -> str:
-        metadata = await get_instance(hass).async_add_executor_job(
-            partial(get_metadata, hass, statistic_ids={price_id})
-        )
-        return metadata[price_id][1]["unit_of_measurement"]
+    def check() -> None:
+        with session_scope(hass=hass, read_only=True) as session:
+            # Newer releases also take the units set on each entity.
+            extra = [{}] if "custom_units_for_entities" in parameters else []
+            update_statistics_issues(hass, session, *extra)
 
-    async def repair_issue():
-        # What the Repairs page asks the recorder to do.
-        parameters = signature(update_statistics_issues).parameters
-
-        def check() -> None:
-            with session_scope(hass=hass, read_only=True) as session:
-                # Newer releases also take the units set on each entity.
-                extra = [{}] if "custom_units_for_entities" in parameters else []
-                update_statistics_issues(hass, session, *extra)
-
-        await get_instance(hass).async_add_executor_job(check)
-        await hass.async_block_till_done()
-        return ir.async_get(hass).async_get_issue("sensor", f"units_changed_{price_id}")
-
-    assert await stored_unit() == "p/kWh"
-    assert await repair_issue() is None
-
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(
-        result["flow_id"], user_input={"price_unit": "main", "scan_interval": 60}
-    )
+    await get_instance(hass).async_add_executor_job(check)
     await hass.async_block_till_done()
-    await _compile_statistics(hass, freezer)
 
     assert hass.states.get(price_id).attributes["unit_of_measurement"] == "GBP/kWh"
-    assert await stored_unit() == "p/kWh"
-    issue = await repair_issue()
+    issue = ir.async_get(hass).async_get_issue("sensor", f"units_changed_{price_id}")
     assert issue is not None
     assert issue.translation_placeholders["metadata_unit"] == "p/kWh"
     assert issue.translation_placeholders["state_unit"] == "GBP/kWh"
