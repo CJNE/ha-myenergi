@@ -119,7 +119,11 @@
       "user": {
         "description": "To change your API key or myenergi app login, open the three-dot menu of this integration and choose Reconfigure.",
         "data": {
-          "scan_interval": "Update interval (seconds)"
+          "scan_interval": "Update interval (seconds)",
+          "solar_power_sensor": "Solar power sensor (optional)"
+        },
+        "data_description": {
+          "solar_power_sensor": "For energy tracking only. Use this when myenergi does not measure your solar panels. The value replaces myenergi's own solar value in House power and House energy today. It is not sent to myenergi: your Zappi, Eddi and Libbi cannot see it and will not change how they charge or heat. With a hybrid inverter, choose the sensor of its AC output."
         }
       }
     }

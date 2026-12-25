@@ -406,14 +406,24 @@ HUB_SENSORS = (
     _grid_power("consumption_home", "Home power"),
 )
 
-# Energy that myenergi does not count; the value is the power it is made from
+# Like Home power, but it uses the solar sensor of the options
+HOUSE_POWER = _power("house_power", "House power")
+
+# Energy that myenergi does not count; the value is the power it is made from.
+# These functions get the coordinator, which knows the solar sensor.
 HOME_ENERGY = _energy(
     "energy_home",
     "Home energy today",
     # Home power can be negative for a moment, so the energy can go down
     state_class=SensorStateClass.TOTAL,
     entity_category=EntityCategory.DIAGNOSTIC,
-    value_fn=lambda client: client.consumption_home,
+    value_fn=lambda coordinator: coordinator.client.consumption_home,
+)
+HOUSE_ENERGY = _energy(
+    "energy_house",
+    "House energy today",
+    state_class=SensorStateClass.TOTAL,
+    value_fn=lambda coordinator: coordinator.house_power,
 )
 
 
@@ -683,7 +693,11 @@ async def async_setup_entry(hass, entry, async_add_devices):
         for description in HUB_SENSORS
         if description.exists_fn(coordinator.client)
     ]
-    sensors.append(MyenergiEnergyFromPowerSensor(coordinator, entry, HOME_ENERGY))
+    sensors.append(MyenergiHousePowerSensor(coordinator, entry, HOUSE_POWER))
+    sensors += [
+        MyenergiEnergyFromPowerSensor(coordinator, entry, description)
+        for description in (HOME_ENERGY, HOUSE_ENERGY)
+    ]
     registry = er.async_get(hass)
     registered = {
         registry_entry.unique_id
@@ -907,6 +921,15 @@ class MyenergiHubSensor(MyenergiHub, SensorEntity):
         return value_fn(self.coordinator.client)
 
 
+class MyenergiHousePowerSensor(MyenergiHubSensor):
+    """Power used by everything except the Zappi, Eddi and Libbi."""
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the house power in W."""
+        return self.coordinator.house_power
+
+
 class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
     """Today's energy, estimated by adding up power over time (a Riemann sum).
 
@@ -939,7 +962,7 @@ class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
     def _add_reading(self) -> None:
         now = dt_util.utcnow()
         start_of_day = dt_util.as_utc(dt_util.start_of_local_day())
-        power = self.entity_description.value_fn(self.coordinator.client)
+        power = self.entity_description.value_fn(self.coordinator)
         if start_of_day != self._attr_last_reset:
             self._attr_last_reset = start_of_day
             self._energy = None

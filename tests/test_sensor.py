@@ -44,6 +44,7 @@ from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.myenergi.const import CONF_SOLAR_POWER_SENSOR
 from custom_components.myenergi.const import DOMAIN
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
@@ -1144,3 +1145,81 @@ async def test_home_energy_is_unknown_without_home_power(
     await hass.async_block_till_done()
 
     assert _home_energy(hass).state == STATE_UNKNOWN
+
+
+def _house_power(hass: HomeAssistant) -> str:
+    return hass.states.get(get_entity_id(hass, "sensor", f"{HUB}-house_power")).state
+
+
+def _set_solar(hass: HomeAssistant, state: str, unit: str = "W") -> None:
+    """Set the solar sensor of another integration."""
+    hass.states.async_set(
+        "sensor.solar", state, {"device_class": "power", "unit_of_measurement": unit}
+    )
+
+
+async def test_house_sensors_equal_home_without_a_solar_sensor(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    home_power: PropertyMock,
+) -> None:
+    """With only myenergi's own solar, house and home show the same."""
+    await _start_home_energy(hass, freezer, "2026-12-24 20:00:30+00:00")
+    await next_poll(hass, freezer, timedelta(minutes=5))
+
+    assert _house_power(hass) == "600"
+    house = hass.states.get(get_entity_id(hass, "sensor", f"{HUB}-energy_house"))
+    assert house.state == _home_energy(hass).state
+    assert float(house.state) == pytest.approx(0.05, abs=0.001)
+
+
+@pytest.mark.parametrize(
+    ("now", "solar", "unit", "expected"),
+    [
+        # The recorded site: 16757 W grid, 2698 W Eddi, and 313 W and 1687 W
+        # solar measured by myenergi, which the solar sensor replaces
+        pytest.param("20:00", "2500", "W", "16559", id="watt"),
+        pytest.param("20:00", "2.5", "kW", "16559", id="kilowatt"),
+        pytest.param("20:00", "unavailable", "W", STATE_UNKNOWN, id="gone-by-day"),
+        # Inverters often switch off at night, when there is no solar power
+        pytest.param("09:00", "unavailable", "W", "14059", id="gone-at-night"),
+        pytest.param("20:00", "2500", "VA", STATE_UNKNOWN, id="not-a-power-unit"),
+    ],
+)
+async def test_house_power_uses_the_solar_sensor(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    now: str,
+    solar: str,
+    unit: str,
+    expected: str,
+) -> None:
+    """House power uses the chosen solar sensor instead of myenergi's solar.
+
+    Tests run in the US/Pacific time zone and location: 20:00 UTC is noon.
+    """
+    freezer.move_to(f"2026-12-24 {now}:30+00:00")
+    _set_solar(hass, solar, unit)
+    entry = create_mock_myenergi_config_entry(
+        hass, options={CONF_SOLAR_POWER_SENSOR: "sensor.solar"}
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert _house_power(hass) == expected
+
+
+async def test_house_power_is_unknown_when_the_solar_sensor_does_not_exist(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: None
+) -> None:
+    """A solar sensor that was removed gives unknown, not a wrong number."""
+    freezer.move_to("2026-12-24 20:00:30+00:00")
+    entry = create_mock_myenergi_config_entry(
+        hass, options={CONF_SOLAR_POWER_SENSOR: "sensor.solar"}
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert _house_power(hass) == STATE_UNKNOWN

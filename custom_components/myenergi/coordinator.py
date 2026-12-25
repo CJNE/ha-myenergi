@@ -7,18 +7,23 @@ from datetime import timedelta
 import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
+from homeassistant.const import UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import sun
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.util.unit_conversion import PowerConverter
 from pymyenergi.client import MyenergiClient
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 from pymyenergi.hub import Hub
 
 from .const import CONF_SCAN_INTERVAL
+from .const import CONF_SOLAR_POWER_SENSOR
 from .const import DOMAIN
 from .const import REAUTH_APP_LOGIN
 from .history import ChangeHistory
@@ -74,6 +79,36 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             name=DOMAIN,
             update_interval=scan_interval,
         )
+
+    @property
+    def house_power(self) -> int | None:
+        """Home power, using the solar sensor from the options if there is one.
+
+        The solar value stays in Home Assistant: it is never sent to myenergi.
+        """
+        entity_id = self.config_entry.options.get(CONF_SOLAR_POWER_SENSOR)
+        if entity_id is None:
+            return self.client.consumption_home
+        solar_power = self._read_solar_power(entity_id)
+        if solar_power is None:
+            return None
+        house_power = self.client.house_power(solar_power)
+        return None if house_power is None else round(house_power)
+
+    def _read_solar_power(self, entity_id: str) -> float | None:
+        """Read the solar sensor in W, None when it has no usable value."""
+        state = self.hass.states.get(entity_id)
+        if state is None:
+            return None
+        try:
+            power = float(state.state)
+        except ValueError:
+            # Many inverters switch off at night, when there is no solar power
+            return None if sun.is_up(self.hass) else 0
+        unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+        if unit not in PowerConverter.VALID_UNITS:
+            return None
+        return PowerConverter.convert(power, unit, UnitOfPower.WATT)
 
     def _history_is_due(self, now: datetime, start_of_day: datetime) -> bool:
         """Whether today's energy history needs to be read on this poll."""

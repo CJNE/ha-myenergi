@@ -186,11 +186,10 @@ def states_from_cloud(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]
 
     That energy keeps growing while the cloud sends the same values.
     """
-    home_energy = get_entity_id(
-        hass, "sensor", f"{entry.entry_id}-hub-{MOCK_CONFIG[CONF_USERNAME]}-energy_home"
-    )
+    hub = f"{entry.entry_id}-hub-{MOCK_CONFIG[CONF_USERNAME]}"
     found = states(hass, entry)
-    del found[home_energy]
+    for key in ("energy_home", "energy_house"):
+        del found[get_entity_id(hass, "sensor", f"{hub}-{key}")]
     return found
 
 

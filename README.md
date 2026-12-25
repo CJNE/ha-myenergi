@@ -30,6 +30,7 @@ It will create HA devices depending on what you have installed:
   - Total charging power sensor (W); car charging and Eddi heating together
   - Home power sensor (W); consumed power that is not charging, heating, generation and export
   - Home energy today (kWh); an estimate, `Home power` added up over time. Short peaks between two updates and the time Home Assistant is off are missed
+  - House power (W) and House energy today (kWh); the same as `Home power` and `Home energy today`, but they can use a [solar sensor from another integration](#solar-from-another-integration)
   - Solar generation energy today sensor (kWh)
   - Grid export energy today sensor (kWh)
   - Grid import energy today sensor (kWh)
@@ -353,6 +354,18 @@ If the hub or gateway is changed or replaced, create a new API key on the new on
 If an additional device is added, it can take a few hours before it shows up.
 
 This integration is incompatible with Octopus. If Octopus controls your devices, this integration will no longer function correctly.
+
+### Solar from another integration
+
+If myenergi has no CT clamp on your solar panels, it does not know what they make. `Home power` is then too low. If another integration has a solar power sensor (W or kW), open **Configure** on the myenergi integration and choose it under **Solar power sensor**. `House power` and `House energy today` then use it.
+
+**This is for energy tracking only.** The value stays in Home Assistant and is not sent to myenergi. Your Zappi, Eddi and Libbi cannot see it and will not change how they charge or heat. For that, myenergi needs its own CT clamp on the solar system.
+
+- The sensor replaces myenergi's own solar value, it is not added to it. For two solar systems, add them up with a Home Assistant helper first and choose that.
+- With a hybrid inverter, choose the sensor of its AC output, not of the panels. Otherwise the battery is left out.
+- When the sensor is unavailable, `House power` is unknown. After sunset it counts as 0 W, because many inverters switch off at night.
+- `House energy today` is an estimate, just like `Home energy today`.
+- Did you rename the solar sensor's entity ID? Then choose it again.
 
 ### Update interval
 
