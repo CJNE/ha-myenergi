@@ -107,7 +107,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '0',
+    'state': '0.0',
   })
 # ---
 # name: test_entities[sensor.test_eddi_1_consumed_energy_today-entry]
@@ -738,7 +738,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '0',
+    'state': '0.0',
   })
 # ---
 # name: test_entities[sensor.test_eddi_2_consumed_energy_today-entry]
@@ -3283,7 +3283,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '0',
+    'state': '0.0',
   })
 # ---
 # name: test_entities[sensor.test_zappi_1_charger_status-entry]
