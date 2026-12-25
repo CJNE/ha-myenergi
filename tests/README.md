@@ -41,6 +41,9 @@ all goes in `unit/`.
 | `diagnostics/test_diagnostics_files.py` | test data | Each diagnostics file follows its README |
 | `diagnostics/test_diagnostics.py` | `diagnostics.py` | The download hides real serials, shows the state and last error, and works after a failed setup |
 | `http/test_http.py` | with real pymyenergi | Real replies and status codes, from setup to commands |
+| `http/test_zappi.py` | with real pymyenergi | A lone Zappi: entity and device snapshots, reload, polls |
+| `http/test_payloads.py` | with real pymyenergi | Partial, drifting and old replies |
+| `http/test_errors.py` | with real pymyenergi | Rate limits, a refused API key, private data in diagnostics |
 | `unit/test_tariff.py` | `tariff.py` | Tariff helpers, without Home Assistant |
 | `unit/test_claude_hooks.py` | `.claude/hooks/` | Repository tooling |
 | `unit/test_pymyenergi_pin.py` | `manifest.json`, `requirements_test.txt`, `tests.yaml` | All three pin the same pymyenergi version |
