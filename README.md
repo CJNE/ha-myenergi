@@ -266,13 +266,13 @@ To start or stop a boost, unlock a Zappi or set the Libbi charge target from an 
 
 ### Changing a setting
 
-This is about `Charging mode`, `Phase switching`, `Minimum green level` and `Device priority` of the Zappi, and `Operating mode`, `Heater priority` and `Device priority` of the Eddi.
+This is about `Charging mode`, `Phase switching`, `Minimum green level` and `Device priority` of the Zappi, `Operating mode`, `Heater priority` and `Device priority` of the Eddi, and `Device priority` of the Libbi.
 
 myenergi passes a new value on to the device, which takes seconds and sometimes minutes. Until the device reports it, Home Assistant shows the value you chose. The attribute `reported_value` is there during that time and holds what the device still reports.
 
 If myenergi does not answer a command, the integration sends it once more right away. If that gets no answer either, you see an error.
 
-If myenergi says within 6 minutes that the command failed, the integration sends it once more. If that fails too, or myenergi does not start on the command within 2 minutes, the entity shows the real value again and there is one warning in the Home Assistant log. Boosts are never sent again.
+If myenergi says within 6 minutes that the command failed, the integration sends it once more. If that fails too, if myenergi does not start on the command within 2 minutes, or if it is still sending after 6 minutes, the entity shows the real value again and there is one warning in the Home Assistant log. Boosts are never sent again.
 
 A boost needs the Zappi itself to be in Eco or Eco+. An automation that changes the mode and then starts a boost should wait until `reported_value` is gone.
 

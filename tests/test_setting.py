@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import timedelta
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -393,14 +394,13 @@ async def test_boost_is_never_tried_again(zappi: Zappi) -> None:
     assert answer.call_count == 1
 
 
-async def test_refused_command_keeps_the_earlier_choice(zappi: Zappi) -> None:
+async def test_failed_choice_keeps_the_earlier_one(zappi: Zappi) -> None:
     """A choice that myenergi did not accept is never shown."""
     await zappi.choose("Fast")
     with (
-        pytest.MonkeyPatch.context() as patch,
+        patch.object(zappi.hub, "answer", side_effect=TimeoutException()),
         pytest.raises(HomeAssistantError),
     ):
-        patch.setattr(zappi.hub, "answer", _raise_timeout)
         await zappi.choose("Stopped")
 
     assert zappi.shown == "Fast"
@@ -413,14 +413,13 @@ async def test_second_try_that_cannot_be_sent(
     await zappi.choose("Fast")
     await zappi.reports(ECO_PLUS, SENDING)
     answer = zappi.hub.answer
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(
-            zappi.hub,
-            "answer",
-            lambda url: (
-                _raise_timeout(url) if url.startswith(COMMANDS) else answer(url)
-            ),
-        )
+
+    def refuse_commands(url: str) -> Any:
+        if url.startswith(COMMANDS):
+            raise TimeoutException
+        return answer(url)
+
+    with patch.object(zappi.hub, "answer", side_effect=refuse_commands):
         assert await zappi.reports(ECO_PLUS, FAILED) == "Eco+"
     assert len(logged_problems(caplog)) == 1
 
@@ -554,5 +553,28 @@ async def test_reply_without_the_phase_setting(
     assert hass.states.get(entity_id).state == "auto"
 
 
-def _raise_timeout(url: str) -> None:
-    raise TimeoutException
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_priority_without_a_command_status(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    init_integration: ConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A Libbi sends no `cmt`: the chosen priority shows for two minutes at most."""
+    libbi = next(
+        group["libbi"] for group in mock_myenergi.site["devices"] if "libbi" in group
+    )
+    serial, old = libbi[0]["sno"], libbi[0]["pri"]
+    libbi[0].pop("cmt", None)
+    entity_id = get_entity_id(hass, "number", f"77889900ab-{serial}-device_priority")
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": entity_id, "value": old + 1}, blocking=True
+    )
+    await next_poll(hass, freezer, timedelta(seconds=60))
+    assert hass.states.get(entity_id).state == str(old + 1)
+
+    await next_poll(hass, freezer, timedelta(seconds=60))
+    assert hass.states.get(entity_id).state == str(old)
+    assert sum(url.startswith(COMMANDS) for url in mock_myenergi.requests) == 1
+    assert len(logged_problems(caplog)) == 1
