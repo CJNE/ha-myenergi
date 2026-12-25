@@ -103,7 +103,7 @@ Common sensor entities may also include:
 - Serial number
 - Firmware version
 - Device priority; used for deciding which gets power first
-- Last seen (diagnostic, was "Last update"; existing installs keep the `..._last_update` entity ID): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting. A device that the cloud leaves out altogether shows as unavailable after 5 minutes; Last seen then still shows when it was last heard from.
+- Last seen (diagnostic, was "Last update"; existing installs keep the `..._last_update` entity ID): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting. A device that the cloud leaves out altogether shows as unavailable after 5 minutes; Last seen then still shows when it was last heard from. If you removed the device for good, you can then delete it from its device page. If it comes back later, reload the integration to get it again.
 
 ### CT clamp numbers
 
