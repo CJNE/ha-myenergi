@@ -243,7 +243,12 @@ def _libbi_overall_status(libbi) -> str | None:
 
 
 def _temperature(number: int) -> MyenergiSensorDescription:
-    """An Eddi temperature probe; the cloud sends -1 when there is none."""
+    """An Eddi temperature probe; pymyenergi gives -1 when there is none."""
+
+    def value(device) -> int | None:
+        temperature = getattr(device, f"temp_{number}")
+        return None if temperature == -1 else temperature
+
     return MyenergiSensorDescription(
         key=f"temp_{number}",
         name_fn=lambda device: f"{getattr(device, f'temp_name_{number}')} temperature",
@@ -253,7 +258,8 @@ def _temperature(number: int) -> MyenergiSensorDescription:
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:thermometer",
-        exists_fn=lambda device: getattr(device, f"temp_{number}") != -1,
+        value_fn=value,
+        exists_fn=lambda device: value(device) is not None,
     )
 
 
@@ -936,6 +942,7 @@ class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
     between them.
     """
 
+    _attr_last_reset: datetime
     # Unknown until the first power reading of the day
     _energy: float | None = None
     _power: float | None = None
@@ -961,7 +968,8 @@ class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
     def _add_reading(self) -> None:
         now = dt_util.utcnow()
         start_of_day = dt_util.as_utc(dt_util.start_of_local_day())
-        power = self.entity_description.value_fn(self.coordinator)
+        # The hub sensor's value is the power; this class shows the energy
+        power = super().native_value
         if start_of_day != self._attr_last_reset:
             self._attr_last_reset = start_of_day
             self._energy = None

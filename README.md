@@ -123,7 +123,7 @@ All options have a default, so you can skip this step. To change them:
 2. Select **Configure**.
 3. Change the options and save.
 
-- **Update interval (seconds)**: how often the integration reads your devices. The default is 60 seconds and the minimum is 10.
+- **Update interval (seconds)**: how often the integration reads your devices. The default is 60 seconds, the minimum 10 and the maximum 300.
 - **Solar power sensor (optional)**: a solar sensor from another integration, for when myenergi does not measure your solar panels. See [Solar from another integration](#solar-from-another-integration).
 
 Some values have their own pace, whatever interval you set:
@@ -526,11 +526,11 @@ This helps us fix problems and learn what the myenergi values mean.
 
 1. Note when the problem happened and what the myenergi app showed.
 2. Go to **Settings** > **Devices & services** > **myenergi**.
-3. Open the three-dot menu of the entry and choose **Download diagnostics**. Do this before restarting Home Assistant, as a restart clears the history of changed values.
+3. Open the three-dot menu of the entry and choose **Download diagnostics**. Do this before restarting Home Assistant, as a restart clears the history of changed values. If the menu does not have it, for example because the integration could not start, open one of your myenergi devices and download it there.
 
 **If we ask for a debug log**
 
-1. On the same page, open the menu and choose **Enable debug logging**.
+1. On the same page, open the three-dot menu at the top right (not the one of the entry) and choose **Enable debug logging**.
 2. Make the problem happen, then wait at least two minutes.
 3. Choose **Disable debug logging**. Your browser downloads a `.log` file.
 
