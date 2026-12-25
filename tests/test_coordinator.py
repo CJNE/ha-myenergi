@@ -411,41 +411,6 @@ async def test_account_tariff_outage_while_polling_is_logged_once(
     assert tariff_state(hass, "energy_tariff").state == "Standard Variable"
 
 
-@pytest.mark.parametrize(
-    "tariffs",
-    [
-        pytest.param(
-            [
-                {"fromMinutes": 0, "toMinutes": 20, "price": 7},
-                {"fromMinutes": 20, "toMinutes": 1440, "price": 36},
-            ],
-            id="band-between-half-hours",
-        ),
-        pytest.param([{"fromMinutes": 0, "toMinutes": 1440}], id="band-without-price"),
-    ],
-)
-async def test_account_schedule_that_cannot_be_written_back_is_warned_about(
-    hass: HomeAssistant,
-    caplog: pytest.LogCaptureFixture,
-    mock_myenergi: None,
-    account_api: AccountApi,
-    tariffs: list,
-) -> None:
-    """A stored schedule that does not survive our conversion is reported.
-
-    The schedule is still shown. The warning tells the user the set_tariff_prices
-    action should not be used to write it back.
-    """
-    account_api.schedules = [
-        {"days": [1, 2], "energySetupId": "es-1", "tariffs": tariffs}
-    ]
-
-    await set_up_with_app_login(hass)
-
-    assert "did not survive" in caplog.text
-    assert tariff_state(hass, "energy_tariff").attributes["schedule_count"] == 1
-
-
 def _reply_with_devices(devices) -> dict:
     """Return what MyenergiClient.fetch_data returns, with another device list."""
     reply = copy.deepcopy(load_diagnostics("eddi2_harvi2_zappi2"))

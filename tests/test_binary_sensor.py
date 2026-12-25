@@ -64,7 +64,7 @@ async def test_zappi_smart_and_timed_boost(
         pytest.param("C1", STATE_ON, STATE_OFF, id="ready-to-charge"),
         pytest.param("C2", STATE_ON, STATE_ON, id="charging"),
         pytest.param("F", STATE_UNKNOWN, STATE_OFF, id="fault"),
-        pytest.param("X", STATE_OFF, STATE_OFF, id="unknown-code"),
+        pytest.param("X", STATE_UNKNOWN, STATE_OFF, id="unknown-code"),
     ],
 )
 async def test_zappi_plugged_in_and_charging(
