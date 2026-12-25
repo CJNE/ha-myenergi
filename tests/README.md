@@ -28,14 +28,14 @@ all goes in `unit/`.
 | `test_init.py` | `__init__.py` | Device snapshot, setup, unload and reload; entities only for devices that exist; setup failures are retried, a refused API key asks for a new one; saving options reloads with the new interval; a new app login is used after reconfigure; old entries get a unique id and at least a 10 second update interval; a replaced hub keeps its entities |
 | `test_coordinator.py` | the coordinators in `coordinator.py` | During an outage or an unexpected reply entities go unavailable, it is logged once, and they recover; a device missing for five minutes is unavailable until it is back and causes no errors; the account tariff waits for the account API and recovers |
 | `test_config_flow.py` | `config_flow.py` | Setup steps (hub login, app login), options, reauth, reconfigure (API key, app login), errors and retry. Re-login for a refused app password is in `test_coordinator.py` |
-| `test_entity.py` | `entity.py` | Friendly names and entity_ids, also from older versions |
+| `test_entity.py` | `entity.py` | An entity_id from an older version is kept, tariff sensor names, the polls after a command |
 | `test_sensor.py` | `sensor.py` | Entity snapshot, values, status codes (value tables), boost amounts, missing values, Last seen |
 | `test_energy_dashboard.py` | `sensor.py` | Sensors in Home Assistant's Energy dashboard: grid, solar, power sensors, devices and Libbi battery pass its validation, "today" counters over midnight, net counters that go down, Import price cost and statistics (needs the recorder) |
 | `test_binary_sensor.py` | `binary_sensor.py` | Entity snapshot, Zappi manual, smart and timed boost, plugged in, charging and problem |
 | `test_button.py` | `button.py` | Entity snapshot, clearing the Zappi "Last error" sensor, and how that sensor keeps an error |
 | `test_select.py` | `select.py` | Entity snapshot, values (value tables), commands, failed commands |
 | `test_number.py` | `number.py` | Entity snapshot, commands, failed commands, Libbi charge target as percent of usable capacity |
-| `test_switch.py` | `switch.py` | Entity snapshot, turning charge from grid on and off, a failed command |
+| `test_switch.py` | `switch.py` | Entity snapshot, turning charge from grid on and off, a failed command, a missing app login |
 | `test_services.py` | actions | Device actions (boost, unlock) and tariff actions, including the tariff sensors they change |
 | `diagnostics/test_diagnostics_files.py` | test data | Each diagnostics file follows its README |
 | `diagnostics/test_diagnostics.py` | `diagnostics.py` | The download hides real serials |
@@ -82,3 +82,7 @@ also `unit/`: it runs every test that is not in the two folders above.
 4. Otherwise: add it to `test_<module>.py` for the module the behaviour lives
    in. Inside a platform file, values come first, then commands, then failed
    commands. A new test file gets a row in the table above.
+
+Do not write a test for a name, unit, icon, category or device class. The entity
+snapshots (`test_entities` and `test_libbi_entities`) already compare those for
+every entity, and the changed line shows up in the pull request.

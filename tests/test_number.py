@@ -184,6 +184,20 @@ async def test_entities(
     )
 
 
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_libbi_entities(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    snapshot: SnapshotAssertion,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: None,
+) -> None:
+    """Every number entity of the Libbi site has the expected details and state."""
+    await snapshot_entities(
+        hass, entity_registry, snapshot, mock_config_entry, Platform.NUMBER
+    )
+
+
 LIBBI = 10000041
 LIBBI_CHARGE_TARGET = f"{ENTRY}-{LIBBI}-Charge-Target"
 LIBBI_SET_TARGET = "pymyenergi.libbi.Libbi.set_charge_target"
@@ -293,13 +307,3 @@ async def test_libbi_charge_target_needs_app_login(hass: HomeAssistant) -> None:
             {ATTR_ENTITY_ID: entity_id, "value": 70},
             blocking=True,
         )
-
-
-@pytest.mark.parametrize("site", ["libbi1"])
-async def test_charge_target_is_a_percentage(
-    hass: HomeAssistant, init_integration: ConfigEntry
-) -> None:
-    """The Libbi charge target control shows its unit, which its name leaves out."""
-    entity_id = get_entity_id(hass, "number", "77889900ab-10000041-Charge-Target")
-
-    assert hass.states.get(entity_id).attributes["unit_of_measurement"] == "%"
