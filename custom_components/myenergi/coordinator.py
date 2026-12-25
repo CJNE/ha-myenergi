@@ -21,10 +21,9 @@ from pymyenergi.hub import Hub
 from .const import CONF_SCAN_INTERVAL
 from .const import DOMAIN
 from .const import REAUTH_APP_LOGIN
+from .history import ChangeHistory
 from .tariff import pick_hub
 from .tariff import redact
-from .tariff import round_trip_matches
-from .tariff import safe_hub
 
 # The cloud takes a moment to report the result of a command
 REFRESH_AFTER_COMMAND = (
@@ -59,6 +58,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         self._history_failed = False
         # Start of the day that the energy history counts from
         self.history_start: datetime | None = None
+        self.changes = ChangeHistory()
 
         scan_interval = timedelta(
             seconds=entry.options.get(
@@ -116,6 +116,8 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         now = dt_util.utcnow()
         try:
             await self.client.refresh()
+            # False: the devices as just read, without reading them again
+            self.changes.record(await self.client.get_devices("all", False))
             if self._history_is_due(now, utc_today):
                 await self._async_refresh_history(now, utc_today)
         except Exception as exception:
@@ -214,18 +216,8 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             hub = pick_hub(hubs, self._hub_serial)
             if hub is None:
                 raise UpdateFailed("The myenergi account returned no hubs")
-            # Drops hubPassword before the data goes anywhere else.
-            hub = safe_hub(hub)
             provider = await self.api.current_provider(hub["hubId"]) or {}
             schedules = await self.api.price_schedules(hub["hubId"])
-            for schedule in schedules:
-                if not round_trip_matches(schedule.get("tariffs") or []):
-                    _LOGGER.warning(
-                        "myenergi tariff: bands for days %s did not survive a "
-                        "band/slot round trip, so this schedule should not be "
-                        "written back until that is understood",
-                        schedule.get("days"),
-                    )
             prices = []
             if not schedules:
                 tariff = (
@@ -239,7 +231,6 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
                     self._prices_tariff = tariff
                 prices = await self._async_half_hour_prices(hub["hubId"])
             data = {
-                "hub": hub,
                 "provider": provider,
                 "schedules": schedules,
                 "prices": prices,

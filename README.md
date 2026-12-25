@@ -64,7 +64,7 @@ It will create HA devices depending on what you have installed:
 - Eddi
 
   - Operating mode selector that lets you switch between Stopped (no heating will take place) and Normal modes
-  - Power sensors for internal CT clamps (W)
+  - Power sensors for internal CT clamps (W); an Eddi+ can also have external clamps CT4 to CT6
   - Temperature sensors if fitted
   - Service to start boost (`myenergi.myenergi_eddi_boost`): select the Eddi operating mode entity, specify `target` (`Heater 1`, `Heater 2`, `Relay 1` or `Relay 2`) and `time` in minutes (the action selector offers 1–240 minutes)
   - Heater priority; whether the first or second heater should be used first
@@ -103,7 +103,7 @@ Common sensor entities may also include:
 - Serial number
 - Firmware version
 - Device priority; used for deciding which gets power first
-- Last seen (diagnostic, was "Last update"; existing installs keep the `..._last_update` entity ID): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting. A device that the cloud leaves out altogether shows as unavailable after 5 minutes; Last seen then still shows when it was last heard from.
+- Last seen (diagnostic, was "Last update"; existing installs keep the `..._last_update` entity ID): when the myenergi cloud last received a status from the device. If it stops moving, the device has stopped reporting. A device that the cloud leaves out altogether shows as unavailable after 5 minutes; Last seen then still shows when it was last heard from. If you removed the device for good, you can then delete it from its device page. If it comes back later, reload the integration to get it again.
 
 ### CT clamp numbers
 
@@ -166,7 +166,7 @@ This integration is not made or supported by myenergi. It uses cloud APIs that a
 | Login | What you need | Needed for |
 | --- | --- | --- |
 | Hub login (required) | Hub serial number and API key | All devices and most controls |
-| myenergi app login (optional) | Email and password of the myenergi app (the same as for [myaccount](https://myaccount.myenergi.com)) | Tariff settings, Libbi charge target and charge from grid |
+| myenergi app login (optional) | Email and password of the myenergi app (the same as for [myaccount](https://myaccount.myenergi.com)) | Tariff sensors, Libbi charge target and charge from grid |
 
 The API key is not your app password, and neither is the "ecosystem password" you may have set when registering.
 
@@ -239,14 +239,14 @@ The hub's `Home power` leaves out what your Zappi and Eddi use; the dashboard's 
 
 ### Costs
 
-The hub's `Import price` needs the myenergi app login. First set its unit to your currency, as described under [Account electricity tariff](#account-electricity-tariff), or costs come out 100 times too high. Then edit the grid connection, and under **Cost tracking** select **Use an entity with current price** and pick `Import price`.
+The hub's `Import price` needs the myenergi app login, see [Account electricity tariff](#account-electricity-tariff). Edit the grid connection, and under **Cost tracking** select **Use an entity with current price** and pick `Import price`.
 
 The integration has no export price sensor. To track what you earn by exporting, choose a static rate or your own sensor under **Export compensation**.
 
 ## Account electricity tariff
 
-Entering your myenergi **app email and password** (the optional fields in the
-integration's configuration, and in its options afterwards) adds the account
+Entering your myenergi **app email and password** (the optional fields when you
+set up the integration, or later under **Reconfigure**) adds the account
 electricity tariff. These need the app login specifically; the serial number and
 API key alone are not enough.
 
@@ -267,72 +267,18 @@ carry no timezone.
 The price is shown as myenergi gives it. Taxes and supplier costs may not be
 included, so compare it with your supplier before using it for costs.
 
-By default the price is in pence or cents per kWh, as in the myenergi app
-(`p/kWh` if Home Assistant uses GBP, otherwise `ct/kWh`). The Energy dashboard
-only reads the `kWh` part of the unit, so it prices every kWh at 100 times the
-real cost. To fix that, open the integration's options (**Configure**) and set
-**Import price unit** to pounds, euros or your currency. The sensor then reports
-for example `GBP/kWh` or `EUR/kWh`.
+The price is per kWh in the currency set in Home Assistant, for example
+`GBP/kWh` or `EUR/kWh`, so the Energy dashboard can use it. The integration does
+not convert currencies.
 
-The integration assumes your tariff is in the currency set in Home Assistant. It
-does not convert currencies.
+Earlier versions showed pence or cents by default. After updating, Home
+Assistant shows a repair under **Settings > System > Repairs** saying the unit of
+`Import price` changed. Delete the old statistics there, or keep them. Change
+automations that compare `Import price` with a number: what was 10 pence is now
+0.10.
 
-Switching the unit does not convert the history. Home Assistant keeps the old
-statistics of `Import price` in the old unit and shows a repair under **Settings >
-System > Repairs** saying the unit changed. Delete the old statistics there, or keep
-them.
-
-### Changing the tariff
-
-Two actions write back to the account.
-
-#### `myenergi.set_energy_tariff`
-
-Sets the supplier and tariff. Use the names myenergi itself uses; an unknown
-name reports the valid choices. Your home settings, such as solar panels and
-heat pump, are sent back as they are stored.
-
-Against a real myenergi account this action has only been tried with the tariff
-that was already set. Check the result in the myenergi app when you change it.
-
-```yaml
-action: myenergi.set_energy_tariff
-data:
-  supplier: Octopus Energy
-  tariff: Dual Rate (eg economy 7)
-```
-
-#### `myenergi.set_tariff_prices`
-
-Replaces the half-hourly import price schedule. **This sends the whole
-schedule, so anything left out is cleared.** A weekday may appear in only one
-schedule, every half hour of a day needs exactly one price, and prices are
-whole pence from 1 to 99. Day numbers are 0 for Sunday through 6 for Saturday,
-and times are local wall clock.
-
-```yaml
-action: myenergi.set_tariff_prices
-data:
-  schedules:
-    - days: [1, 2, 3, 4, 5, 6, 0]
-      bands:
-        - from: "00:00"
-          to: "05:30"
-          price: 7
-        - from: "05:30"
-          to: "23:30"
-          price: 27
-        - from: "23:30"
-          to: "24:00"
-          price: 7
-```
-
-Writing a cheap price band is what makes a Libbi charge from the grid during an
-ad-hoc cheap import period, since the app's charging mode cannot be set directly.
-
-Changing to a *genuinely different* supplier or tariff is not well tested and
-may discard the price schedule; re-sending the current supplier and tariff is
-the tested path.
+To change your supplier, tariff or prices, use the myenergi app or website. The
+integration only reads them.
 
 ## Troubleshooting
 
@@ -402,6 +348,8 @@ Zappi, Eddi and Libbi actions target one of the device's select entities, for ex
 | `myenergi.myenergi_unlock` | Zappi | none |
 | `myenergi.myenergi_eddi_boost` | Eddi | `target`: `Heater 1`, `Heater 2`, `Relay 1` or `Relay 2`, `time`: minutes |
 | `myenergi.myenergi_libbi_charge_target` | Libbi, needs the myenergi app login | `chargetarget`: Wh |
+
+A **Zappi 3** can be read but not yet controlled. **Charging mode** offers only `Fast` and `Eco+`, its two modes. Changing the mode or **Phase switching**, and the boost actions, show an error; use the myenergi app for these. See [issue 944](https://github.com/CJNE/ha-myenergi/issues/944).
 
 ### Removing the integration
 

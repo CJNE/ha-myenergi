@@ -527,7 +527,7 @@ async def test_saving_options_while_cloud_is_down(
         await _save_options(hass, init_integration, **{CONF_SCAN_INTERVAL: 120})
 
     assert init_integration.state is ConfigEntryState.SETUP_RETRY
-    assert init_integration.options == {CONF_SCAN_INTERVAL: 120, "price_unit": "cents"}
+    assert init_integration.options == {CONF_SCAN_INTERVAL: 120}
 
     # The cloud works again. Reloading runs the same setup that a retry does.
     assert await hass.config_entries.async_reload(init_integration.entry_id)
@@ -781,3 +781,60 @@ async def test_replaced_hub_already_added(
 
     assert result["reason"] == "already_configured"
     assert init_integration.data == MOCK_CONFIG
+
+
+def device_by_name(
+    hass: HomeAssistant, entry: ConfigEntry, name: str
+) -> dr.DeviceEntry:
+    """Return the device of the entry with this name."""
+    return next(
+        device
+        for device in dr.async_entries_for_config_entry(
+            dr.async_get(hass), entry.entry_id
+        )
+        if device.name == name
+    )
+
+
+async def test_device_the_cloud_left_out_can_be_deleted(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: ConfigEntry,
+    site_data: dict,
+) -> None:
+    """A removed device can be deleted after 5 minutes, one still there cannot."""
+    zappi = device_by_name(hass, init_integration, "Test Zappi 1")
+    clamps = device_by_name(hass, init_integration, "Test Zappi 1 clamps")
+    eddi = device_by_name(hass, init_integration, "Test Eddi 1")
+    without_zappi = {
+        **site_data,
+        "devices": [group for group in site_data["devices"] if "zappi" not in group],
+    }
+
+    await poll_changed_site(hass, freezer, without_zappi)
+    assert not await async_remove_config_entry_device(hass, init_integration, zappi)
+
+    freezer.tick(timedelta(minutes=5))
+    assert await async_remove_config_entry_device(hass, init_integration, zappi)
+    assert await async_remove_config_entry_device(hass, init_integration, clamps)
+    assert not await async_remove_config_entry_device(hass, init_integration, eddi)
+
+
+async def test_device_gone_before_a_restart_can_be_deleted(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    init_integration: ConfigEntry,
+    site_data: dict,
+) -> None:
+    """A device that is no longer there at setup can be deleted at once."""
+    zappi = device_by_name(hass, init_integration, "Test Zappi 1")
+    hub = find_hub_device(hass, init_integration, MOCK_CONFIG[CONF_USERNAME])
+    site_data["devices"] = [
+        group for group in site_data["devices"] if "zappi" not in group
+    ]
+
+    await hass.config_entries.async_reload(init_integration.entry_id)
+    await hass.async_block_till_done()
+
+    assert await async_remove_config_entry_device(hass, init_integration, zappi)
+    assert not await async_remove_config_entry_device(hass, init_integration, hub)

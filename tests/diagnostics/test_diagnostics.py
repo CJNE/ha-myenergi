@@ -1,14 +1,18 @@
 """Test the diagnostics a user downloads to attach to an issue."""
 
 import json
+from unittest.mock import patch
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from pymyenergi.exceptions import MyenergiException
 
 from custom_components.myenergi.diagnostics import async_get_config_entry_diagnostics
 
 from .. import load_diagnostics
+from .. import next_poll
 
 SITE = "eddi2_harvi2_zappi2"
 
@@ -52,3 +56,65 @@ async def test_diagnostics_replace_serial_numbers(
     assert len(set(mock_serials)) == 6
     assert sorted(mock_serials) == list(range(90000001, 90000007))
     assert again == diagnostics
+
+
+@pytest.mark.parametrize("site", [SITE])
+async def test_diagnostics_show_status(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """A working install reports its state, logins and hub firmware."""
+    diagnostics = await async_get_config_entry_diagnostics(hass, init_integration)
+
+    assert diagnostics["status"] == {
+        "entry_state": "loaded",
+        "app_login": False,
+        "setup_error": None,
+        "last_update_success": True,
+        "last_error": None,
+        "tariff_success": None,
+        "tariff_error": None,
+        "hub_firmware": "3401S5.007",
+    }
+
+
+async def test_diagnostics_show_the_last_error_without_serials(
+    hass: HomeAssistant,
+    init_integration: ConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A failed poll is named, with serial numbers in the message hidden."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh",
+        side_effect=MyenergiException(
+            "Unexpected response from /cgi-jstatus-Z10000021"
+        ),
+    ):
+        await next_poll(hass, freezer)
+
+    status = (await async_get_config_entry_diagnostics(hass, init_integration))[
+        "status"
+    ]
+
+    assert status["last_update_success"] is False
+    assert status["last_error"] == (
+        "myenergi update failed: Unexpected response from /cgi-jstatus-Z***"
+    )
+
+
+async def test_diagnostics_after_a_failed_setup(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry
+) -> None:
+    """The download works when setup failed, which is when it is needed most."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh",
+        side_effect=MyenergiException("CONNECTION_ERROR"),
+    ):
+        await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, mock_config_entry)
+
+    assert diagnostics["devices"] == []
+    assert diagnostics["history"] == []
+    assert diagnostics["status"]["entry_state"] == "setup_retry"
+    assert "CONNECTION_ERROR" in diagnostics["status"]["setup_error"]

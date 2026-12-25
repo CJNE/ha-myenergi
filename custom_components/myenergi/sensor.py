@@ -41,15 +41,14 @@ from pymyenergi.zappi import PLUG_STATES
 from pymyenergi.zappi import STATES as ZAPPI_STATES
 from pymyenergi.zappi import ZSH_STATUS
 
-from .const import CONF_PRICE_UNIT
 from .const import DOMAIN
-from .const import PRICE_UNIT_MAIN
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
 from .entity import clear_last_error_signal
 from .entity import connected_via
 from .tariff import band_at
 from .tariff import describe_schedules
+from .tariff import main_unit
 from .tariff import minutes_to_text
 from .tariff import price_at
 from .tariff import tariff_kind
@@ -512,6 +511,10 @@ EDDI_SENSORS = (
     ),
     _temperature(1),
     _temperature(2),
+    # Only an Eddi+ has clamps 4 to 6
+    _clamp(4),
+    _clamp(5),
+    _clamp(6),
 )
 
 LIBBI_SENSORS = (
@@ -808,19 +811,9 @@ class ImportPriceSensor(MyenergiTariffSensor):
     _attr_state_class = SensorStateClass.MEASUREMENT
 
     @property
-    def _in_main_unit(self) -> bool:
-        return self.config_entry.options.get(CONF_PRICE_UNIT) == PRICE_UNIT_MAIN
-
-    @property
     def native_unit_of_measurement(self):
-        """Pence or cents per kWh, or the currency itself.
-
-        The tariff is taken to be in the currency set in Home Assistant.
-        """
-        currency = self.hass.config.currency
-        if self._in_main_unit:
-            return f"{currency}/kWh"
-        return "p/kWh" if currency == "GBP" else "ct/kWh"
+        """The tariff is taken to be in the currency set in Home Assistant."""
+        return f"{self.hass.config.currency}/kWh"
 
     @property
     def unique_id(self):
@@ -844,10 +837,7 @@ class ImportPriceSensor(MyenergiTariffSensor):
         band = self._current_band()
         if band is None:
             return None
-        price = band.get("price")
-        if price is not None and self._in_main_unit:
-            return price / 100
-        return price
+        return main_unit(band.get("price"))
 
     @property
     def extra_state_attributes(self):

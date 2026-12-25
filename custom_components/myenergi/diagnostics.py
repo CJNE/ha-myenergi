@@ -2,34 +2,66 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-# Users post diagnostics in public issues. Device serial numbers identify an
-# install, and the hub serial is the myenergi login name. Each device gets a mock
-# serial instead (90000001, 90000002, ... in order of the real serials): the
-# serial is an entity, so the file stays usable as test input.
-FIRST_MOCK_SERIAL = 90000001
+from .const import CONF_APP_EMAIL
+from .const import CONF_APP_PASSWORD
+
+
+def _last_error(coordinator) -> str | None:
+    """Why the coordinator's last read failed, without serial numbers.
+
+    None when the last read worked, or without a coordinator.
+    """
+    if coordinator is None or coordinator.last_update_success:
+        return None
+    return _hide_serials(coordinator.last_exception)
+
+
+def _hide_serials(message) -> str | None:
+    """An error message as text. Long numbers are hidden: they can be serials."""
+    if message is None:
+        return None
+    return re.sub(r"\d{6,}", "***", str(message))
 
 
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
-    coordinator = entry.runtime_data
+    status = {
+        "entry_state": entry.state.value,
+        "app_login": bool(
+            entry.data.get(CONF_APP_EMAIL) and entry.data.get(CONF_APP_PASSWORD)
+        ),
+        # Why Home Assistant could not set up the entry
+        "setup_error": _hide_serials(entry.reason),
+    }
+    # Only there when setup worked
+    coordinator = getattr(entry, "runtime_data", None)
+    if coordinator is None:
+        return {"status": status, "devices": [], "history": []}
+
+    # None without the app login
+    tariff = coordinator.tariff
+    status["last_update_success"] = coordinator.last_update_success
+    status["last_error"] = _last_error(coordinator)
+    status["tariff_success"] = tariff.last_update_success if tariff else None
+    status["tariff_error"] = _last_error(tariff)
+    status["hub_firmware"] = coordinator.client.firmware_version
+
     # Don't cause a refresh when fetching devices
     all_devices = await coordinator.client.get_devices("all", False)
-    mock_serials = {
-        device.data["sno"]: FIRST_MOCK_SERIAL + index
-        for index, device in enumerate(
-            sorted(all_devices, key=lambda device: device.data["sno"])
-        )
-    }
+    aliases = coordinator.changes.aliases_for(all_devices)
     return {
+        "status": status,
         "devices": [
-            {**device.data, "sno": mock_serials[device.data["sno"]]}
+            {**device.data, "sno": aliases[device.data["sno"]]}
             for device in all_devices
-        ]
+        ],
+        "history": coordinator.changes.as_list(),
     }
