@@ -4,31 +4,39 @@ from datetime import date
 from datetime import datetime
 from datetime import time
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_OFF
 from homeassistant.const import STATE_ON
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.const import STATE_UNKNOWN
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
+from pymyenergi.exceptions import TimeoutException
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.myenergi.const import CONF_USERNAME
 
 from . import REMOVED
+from . import find_device
 from . import get_entity_id
+from . import next_poll
 from . import set_up_with_app_login
 from . import snapshot_entities
+from . import without_devices
 from .account_api import AccountApi
 from .account_api import half_hour_prices
 from .const import MOCK_CONFIG
 from .hub_api import HubApi
 
 ZAPPI = 10000021
+CONNECTION = f"77889900ab-{ZAPPI}-connection"
+CLOUD_CONNECTION = f"77889900ab-hub-{MOCK_CONFIG[CONF_USERNAME]}-cloud_connection"
 
 
 async def test_entities(
@@ -120,6 +128,89 @@ async def test_zappi_problem(
     await set_device_field(ZAPPI, "zsh", zsh)
     entity_id = get_entity_id(hass, "binary_sensor", f"77889900ab-{ZAPPI}-problem")
     assert hass.states.get(entity_id).state == expected
+
+
+def _zappi_reports_now(hub: HubApi) -> None:
+    """Let the Zappi send a report at this moment: `dat` and `tim` in UTC."""
+    now = dt_util.utcnow()
+    find_device(hub.site, "zappi", ZAPPI).update(
+        dat=now.strftime("%d-%m-%Y"), tim=now.strftime("%H:%M:%S")
+    )
+
+
+async def test_device_connection(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: ConfigEntry,
+    mock_myenergi: HubApi,
+) -> None:
+    """The "Connection" binary sensor is off once the last report is 5 minutes old.
+
+    A shorter silence changes nothing, and the next report turns it on again.
+    """
+    entity_id = get_entity_id(hass, "binary_sensor", CONNECTION)
+    _zappi_reports_now(mock_myenergi)
+
+    await next_poll(hass, freezer, timedelta(minutes=4))
+    assert hass.states.get(entity_id).state == STATE_ON
+
+    await next_poll(hass, freezer, timedelta(minutes=1))
+    assert hass.states.get(entity_id).state == STATE_OFF
+
+    _zappi_reports_now(mock_myenergi)
+    await next_poll(hass, freezer)
+    assert hass.states.get(entity_id).state == STATE_ON
+
+
+async def test_device_connection_without_a_time(
+    hass: HomeAssistant, init_integration: ConfigEntry, set_device_field
+) -> None:
+    """Without the time of the last report, "Connection" is unknown."""
+    await set_device_field(ZAPPI, "tim", REMOVED)
+
+    entity_id = get_entity_id(hass, "binary_sensor", CONNECTION)
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+
+async def test_connection_of_a_device_the_cloud_leaves_out(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    init_integration: ConfigEntry,
+    mock_myenergi: HubApi,
+) -> None:
+    """A device that is gone from the replies is disconnected, not unavailable."""
+    _zappi_reports_now(mock_myenergi)
+    await next_poll(hass, freezer)
+    mock_myenergi.site = without_devices(mock_myenergi.site, "zappi")
+
+    await next_poll(hass, freezer)
+    await next_poll(hass, freezer, timedelta(minutes=5))
+
+    plugged_in = get_entity_id(hass, "binary_sensor", f"77889900ab-{ZAPPI}-plugged_in")
+    assert hass.states.get(plugged_in).state == STATE_UNAVAILABLE
+    connection = get_entity_id(hass, "binary_sensor", CONNECTION)
+    assert hass.states.get(connection).state == STATE_OFF
+
+
+async def test_connections_during_an_outage(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
+) -> None:
+    """When a poll fails "Cloud connection" is off, and a device's is unavailable.
+
+    Without the cloud nobody knows whether the device is still connected.
+    """
+    cloud = get_entity_id(hass, "binary_sensor", CLOUD_CONNECTION)
+    device = get_entity_id(hass, "binary_sensor", CONNECTION)
+    assert hass.states.get(cloud).state == STATE_ON
+
+    with patch("pymyenergi.connection.Connection.get", side_effect=TimeoutException):
+        await next_poll(hass, freezer)
+    assert hass.states.get(cloud).state == STATE_OFF
+    assert hass.states.get(device).state == STATE_UNAVAILABLE
+
+    await next_poll(hass, freezer)
+    assert hass.states.get(cloud).state == STATE_ON
+    assert hass.states.get(device).state != STATE_UNAVAILABLE
 
 
 @pytest.mark.parametrize(("published", "state"), [(False, STATE_OFF), (True, STATE_ON)])

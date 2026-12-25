@@ -458,6 +458,69 @@
     'state': '0',
   })
 # ---
+# name: test_entities[sensor.test_eddi_1_last_command-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Sending',
+        'Done',
+        'Failed',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000001)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_eddi_1_last_command',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Last command',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Last command',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000001-command_status',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor.test_eddi_1_last_command-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Last command',
+      'integration': 'myenergi',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Sending',
+        'Done',
+        'Failed',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_eddi_1_last_command',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'Done',
+  })
+# ---
 # name: test_entities[sensor.test_eddi_1_last_seen-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -1087,6 +1150,69 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '2698',
+  })
+# ---
+# name: test_entities[sensor.test_eddi_2_last_command-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Sending',
+        'Done',
+        'Failed',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000002)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_eddi_2_last_command',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Last command',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Last command',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000002-command_status',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor.test_eddi_2_last_command-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Last command',
+      'integration': 'myenergi',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Sending',
+        'Done',
+        'Failed',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_eddi_2_last_command',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'Done',
   })
 # ---
 # name: test_entities[sensor.test_eddi_2_last_seen-entry]
@@ -4070,6 +4196,69 @@
     'state': '0',
   })
 # ---
+# name: test_entities[sensor.test_zappi_1_last_command-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Sending',
+        'Done',
+        'Failed',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000021)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_zappi_1_last_command',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Last command',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Last command',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000021-command_status',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor.test_zappi_1_last_command-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Last command',
+      'integration': 'myenergi',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Sending',
+        'Done',
+        'Failed',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_zappi_1_last_command',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'Done',
+  })
+# ---
 # name: test_entities[sensor.test_zappi_1_last_error-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -5364,6 +5553,69 @@
     'state': '0',
   })
 # ---
+# name: test_entities[sensor.test_zappi_2_last_command-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Sending',
+        'Done',
+        'Failed',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_zappi_2_last_command',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Last command',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Last command',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000321-command_status',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities[sensor.test_zappi_2_last_command-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Last command',
+      'integration': 'myenergi',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Sending',
+        'Done',
+        'Failed',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_zappi_2_last_command',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'Done',
+  })
+# ---
 # name: test_entities[sensor.test_zappi_2_last_error-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
@@ -6328,6 +6580,69 @@
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '5.0',
+  })
+# ---
+# name: test_libbi_entities[libbi1][sensor.test_libbi_1_last_command-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Sending',
+        'Done',
+        'Failed',
+      ]),
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000041)]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.test_libbi_1_last_command',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Last command',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': 'Last command',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000041-command_status',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_libbi_entities[libbi1][sensor.test_libbi_1_last_command-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Last command',
+      'integration': 'myenergi',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'Sending',
+        'Done',
+        'Failed',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.test_libbi_1_last_command',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'unknown',
   })
 # ---
 # name: test_libbi_entities[libbi1][sensor.test_libbi_1_last_seen-entry]

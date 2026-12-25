@@ -4,7 +4,6 @@ import operator
 from collections.abc import Callable
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
 from typing import Any
@@ -46,6 +45,7 @@ from .entity import MyenergiEntity
 from .entity import MyenergiHub
 from .entity import clear_last_error_signal
 from .entity import connected_via
+from .entity import last_seen
 from .tariff import describe_schedules
 from .tariff import main_unit
 from .tariff import tariff_kind
@@ -311,16 +311,6 @@ def _ct_group_energy(key: str) -> MyenergiSensorDescription:
     )
 
 
-def _timestamp(device) -> datetime | None:
-    """Return the device date (dat) and time (tim), which are in UTC."""
-    try:
-        return datetime.strptime(
-            f"{device.date} {device.time}", "%d-%m-%Y %H:%M:%S"
-        ).replace(tzinfo=UTC)
-    except ValueError:
-        return None
-
-
 def _grid_power(key: str, name: str, value_fn=None, exists_fn=lambda _: True):
     """A power sensor of the hub."""
     return _power(
@@ -447,7 +437,7 @@ COMMON_SENSORS = (
         name="Last seen",
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
-        value_fn=_timestamp,
+        value_fn=last_seen,
     ),
     MyenergiSensorDescription(
         key="firmware_version",
@@ -464,6 +454,15 @@ COMMON_SENSORS = (
     # Older versions also created sensors for unused clamps 1 to 3
     _clamp(1, keep_existing=True),
     _clamp(2, keep_existing=True),
+)
+
+# What became of the last command, also one from the myenergi app. A Harvi takes none.
+LAST_COMMAND = _status(
+    "cmt",
+    ["Sending", "Done", "Failed"],
+    key="command_status",
+    name="Last command",
+    entity_category=EntityCategory.DIAGNOSTIC,
 )
 
 ZAPPI_EDDI_SENSORS = (
@@ -674,6 +673,8 @@ def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescr
         descriptions += [_ct_group_energy(key) for key in device.ct_keys]
     if device.kind in (ZAPPI, EDDI, HARVI):
         descriptions.append(_clamp(3, keep_existing=True))
+    if device.kind in (ZAPPI, EDDI, LIBBI):
+        descriptions.append(LAST_COMMAND)
     if device.kind == ZAPPI:
         descriptions += ZAPPI_SENSORS
     elif device.kind == EDDI:

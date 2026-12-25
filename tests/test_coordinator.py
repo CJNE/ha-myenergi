@@ -30,6 +30,7 @@ from botocore.exceptions import EndpointConnectionError
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_OFF
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from pymyenergi.exceptions import MyenergiException
@@ -39,6 +40,7 @@ from pymyenergi.exceptions import WrongCredentials
 
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
+from custom_components.myenergi.const import CONF_USERNAME
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
 from . import create_mock_myenergi_config_entry
@@ -55,10 +57,19 @@ from . import tariff_state
 from . import without_devices
 from .account_api import AccountApi
 from .const import MOCK_APP_CONFIG
+from .const import MOCK_CONFIG
 from .hub_api import HubApi
 from .hub_api import fake_hub
 
 ERROR_REPLY = {"status": -14, "statustext": "Service unavailable"}
+
+
+def _assert_unavailable(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Check that only "Cloud connection" is available, and that it is off."""
+    shown = states(hass, entry)
+    cloud = f"{entry.entry_id}-hub-{MOCK_CONFIG[CONF_USERNAME]}-cloud_connection"
+    assert shown.pop(get_entity_id(hass, "binary_sensor", cloud)) == STATE_OFF
+    assert set(shown.values()) == {STATE_UNAVAILABLE}
 
 
 @pytest.mark.parametrize(
@@ -78,7 +89,7 @@ async def test_cloud_unavailable(
     error: Exception,
     reason: str,
 ) -> None:
-    """During an outage every entity is unavailable and it is logged once.
+    """During an outage entities are unavailable and it is logged once.
 
     The log line names the cause and has no traceback, and repeated failed
     polls add no new lines (quality scale rule log-when-unavailable).
@@ -92,7 +103,7 @@ async def test_cloud_unavailable(
         for _ in range(3):
             await next_poll(hass, freezer)
 
-    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    _assert_unavailable(hass, init_integration)
     problems = logged_problems(caplog)
     assert len(problems) == 1
     assert problems[0].exc_info is None
@@ -108,7 +119,7 @@ async def test_refused_api_key_while_running_asks_for_a_new_one(
     with patch("pymyenergi.connection.Connection.get", side_effect=WrongCredentials):
         await next_poll(hass, freezer)
 
-    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    _assert_unavailable(hass, init_integration)
     flows = hass.config_entries.flow.async_progress()
     assert [flow["step_id"] for flow in flows] == ["reauth_confirm"]
 
@@ -450,7 +461,7 @@ async def test_unexpected_device_list(
         for _ in range(3):
             await next_poll(hass, freezer)
 
-    assert set(states(hass, init_integration).values()) == {STATE_UNAVAILABLE}
+    _assert_unavailable(hass, init_integration)
     problems = logged_problems(caplog)
     assert len(problems) == 1
     assert problems[0].exc_info is None

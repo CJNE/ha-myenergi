@@ -509,6 +509,33 @@ async def test_timestamp_follows_device_status(
     assert hass.states.get(entity_id).state == STATE_UNKNOWN
 
 
+@pytest.mark.parametrize(
+    ("cmt", "state"),
+    [
+        pytest.param(0, "Sending", id="waiting"),
+        pytest.param(12, "Sending", id="attempt-12"),
+        pytest.param(253, "Failed", id="failed"),
+        pytest.param(254, "Done", id="done"),
+        pytest.param(255, STATE_UNKNOWN, id="no-command-yet"),
+        pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
+    ],
+)
+@pytest.mark.parametrize("serial", [ZAPPI, EDDI])
+async def test_last_command(
+    hass: HomeAssistant,
+    init_integration: ConfigEntry,
+    set_device_field,
+    serial: int,
+    cmt,
+    state: str,
+) -> None:
+    """The "Last command" sensor tells what became of the last command (`cmt`)."""
+    await set_device_field(serial, "cmt", cmt)
+
+    entity_id = get_entity_id(hass, "sensor", f"77889900ab-{serial}-command_status")
+    assert hass.states.get(entity_id).state == state
+
+
 async def test_entities(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

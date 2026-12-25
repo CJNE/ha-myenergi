@@ -42,6 +42,16 @@ def cannot_run(key: str, **placeholders: str) -> ServiceValidationError:
     )
 
 
+def last_seen(device) -> datetime.datetime | None:
+    """Return when the device last reported: its date (dat) and time (tim), in UTC."""
+    try:
+        return datetime.datetime.strptime(
+            f"{device.date} {device.time}", "%d-%m-%Y %H:%M:%S"
+        ).replace(tzinfo=datetime.UTC)
+    except ValueError:
+        return None
+
+
 def hub_device_info(client) -> dict[str, Any]:
     """Describe the hub in the device registry, as arguments for DeviceInfo."""
     return {

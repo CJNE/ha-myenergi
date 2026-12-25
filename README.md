@@ -181,6 +181,8 @@ Which one to use? Take the two **House** sensors. The two **Home** sensors stay 
 
 The hub also has `Grid voltage`, `Grid frequency`, `Firmware` and `Serial number`.
 
+`Cloud connection` is connected while the myenergi cloud answers Home Assistant. During an outage it shows disconnected, and your other myenergi entities are unavailable.
+
 ### Zappi
 
 Energy and power:
@@ -257,8 +259,10 @@ Controls:
 
 - `Serial number` and `Firmware`.
 - `Last seen` (was "Last update"; existing installs keep the `..._last_update` entity ID): when the myenergi cloud last received data from the device. If it stops moving, the device has stopped reporting.
+- `Connection`: disconnected when `Last seen` is 5 minutes old or more. Use it to get a message when a device loses contact. It is unavailable while the cloud does not answer, as nobody then knows.
+- `Last command` (not on a Harvi): what became of the last command, also one from the myenergi app. Sending: on its way to the device. Done: the device confirmed it. Failed: the device did not confirm it. A quick command can go to Done without showing Sending.
 
-A device that the cloud leaves out altogether shows as unavailable after 5 minutes. `Last seen` then still shows when it was last heard from. If you removed the device for good, you can delete it from its device page. If it comes back later, reload the integration.
+A device that the cloud leaves out altogether shows as unavailable after 5 minutes. `Last seen` then still shows when it was last heard from, and `Connection` shows disconnected. If you removed the device for good, you can delete it from its device page. If it comes back later, reload the integration.
 
 To start or stop a boost, unlock a Zappi or set the Libbi charge target from an automation, see [Actions](#actions).
 

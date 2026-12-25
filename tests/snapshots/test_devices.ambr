@@ -2,6 +2,8 @@
 # name: test_values[eddi]
   dict({
     '10000002-active_heater': '2',
+    '10000002-command_status': 'Done',
+    '10000002-connection': 'off',
     '10000002-consumed_session': '0.0',
     '10000002-ct1.power': '2698',
     '10000002-ct_internal_load': 'unknown',
@@ -19,6 +21,7 @@
     '10000002-status': 'Boosting',
     '10000002-temp_1': '48',
     '10000002-temp_2': '61',
+    'hub-test_username-cloud_connection': 'on',
     'hub-test_username-consumption_home': '14372',
     'hub-test_username-energy_exported': '3.0',
     'hub-test_username-energy_generated': '10.0',
@@ -38,6 +41,7 @@
 # ---
 # name: test_values[harvi]
   dict({
+    '10000111-connection': 'off',
     '10000111-ct1.power': '-12',
     '10000111-ct2.power': '353',
     '10000111-device_data_timestamp': '2025-01-02T09:30:17+00:00',
@@ -45,6 +49,7 @@
     '10000111-power-ct_generation_&_battery': '353',
     '10000111-power-ct_grid': '-12',
     '10000111-serial_number': '10000111',
+    'hub-test_username-cloud_connection': 'on',
     'hub-test_username-consumption_home': '-12',
     'hub-test_username-energy_exported': 'unknown',
     'hub-test_username-energy_generated': 'unknown',
@@ -69,6 +74,8 @@
     '10000041-battery_size': '20.4',
     '10000041-charge_from_grid': 'unknown',
     '10000041-charge_target': 'unknown',
+    '10000041-command_status': 'unknown',
+    '10000041-connection': 'off',
     '10000041-device_data_timestamp': '2023-09-09T10:00:00+00:00',
     '10000041-device_priority': '1',
     '10000041-firmware_version': 'unknown',
@@ -80,6 +87,7 @@
     '10000041-status': 'Charging',
     '10000041-supply_frequency': '50.0',
     '10000041-supply_voltage': '240.0',
+    'hub-test_username-cloud_connection': 'on',
     'hub-test_username-consumption_home': '0',
     'hub-test_username-energy_exported': '0.0',
     'hub-test_username-energy_generated': '0.0',
@@ -106,6 +114,8 @@
     '10000321-charge_mode': 'Fast',
     '10000321-charge_when_locked': 'off',
     '10000321-clear_last_error': 'unknown',
+    '10000321-command_status': 'Done',
+    '10000321-connection': 'off',
     '10000321-ct1.power': '0',
     '10000321-ct2.power': '0',
     '10000321-ct3.power': '0',
@@ -138,6 +148,7 @@
     '10000321-status': 'Boosting',
     '10000321-status_detailed': 'EV disconnected',
     '10000321-update_available': 'off',
+    'hub-test_username-cloud_connection': 'on',
     'hub-test_username-consumption_home': '466',
     'hub-test_username-energy_exported': '3.0',
     'hub-test_username-energy_generated': '10.0',
