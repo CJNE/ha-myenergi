@@ -15,7 +15,7 @@ Pull requests are the best way to propose changes to the codebase.
 
 1. Fork the repo and create your branch from `main`.
 2. If you've changed something, update the documentation.
-3. Make sure your code lints (`ruff check` and `ruff format`).
+3. Make sure your code lints (`ruff check` and `ruff format`) and passes the type check (`mypy`).
 4. Test you contribution.
 5. Issue that pull request!
 
