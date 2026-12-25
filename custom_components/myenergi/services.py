@@ -6,6 +6,7 @@ entry is loaded.
 
 import datetime
 import logging
+from typing import Any
 
 import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
@@ -73,7 +74,7 @@ GET_PRICES_SCHEMA = vol.Schema(
 )
 
 # Action name, its fields, and the select entity method it calls
-DEVICE_ACTIONS = (
+DEVICE_ACTIONS: tuple[tuple[str, dict[vol.Marker, Any], str], ...] = (
     ("myenergi_boost", BOOST_SCHEMA, "start_boost"),
     ("myenergi_smart_boost", SMART_BOOST_SCHEMA, "start_smart_boost"),
     ("myenergi_stop_boost", {}, "stop_boost"),
@@ -127,10 +128,11 @@ def _tariff_coordinator(hass: HomeAssistant, entry_id: str | None):
     ]
     if entry_id is None and len(accounts) > 1:
         raise _error(ServiceValidationError, "which_tariff_account")
-    coordinator = tariffs.get(entry_id or next(iter(tariffs), None))
-    if coordinator is None:
+    if entry_id is None and tariffs:
+        entry_id = next(iter(tariffs))
+    if entry_id not in tariffs:
         raise _error(ServiceValidationError, "no_tariff_account")
-    return coordinator
+    return tariffs[entry_id]
 
 
 async def _async_get_prices(call: ServiceCall) -> ServiceResponse:

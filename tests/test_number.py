@@ -307,3 +307,25 @@ async def test_libbi_charge_target_needs_app_login(hass: HomeAssistant) -> None:
             {ATTR_ENTITY_ID: entity_id, "value": 70},
             blocking=True,
         )
+
+
+@LIBBI_SITE
+@pytest.mark.usefixtures("libbi_without_size", "init_integration")
+async def test_libbi_charge_target_cannot_be_set_without_battery_size(
+    hass: HomeAssistant,
+) -> None:
+    """The percentage cannot be turned into Wh, so the user gets an error."""
+    entity_id = get_entity_id(hass, NUMBER_DOMAIN, LIBBI_CHARGE_TARGET)
+
+    with (
+        patch(LIBBI_SET_TARGET) as command,
+        pytest.raises(ServiceValidationError, match="does not support this action"),
+    ):
+        await hass.services.async_call(
+            NUMBER_DOMAIN,
+            SERVICE_SET_VALUE,
+            {ATTR_ENTITY_ID: entity_id, "value": 70},
+            blocking=True,
+        )
+
+    command.assert_not_called()

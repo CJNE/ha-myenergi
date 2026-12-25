@@ -26,6 +26,7 @@ from .const import CONF_SCAN_INTERVAL
 from .const import CONF_USERNAME
 from .const import DOMAIN
 from .const import PLATFORMS
+from .coordinator import MAX_SCAN_INTERVAL
 from .coordinator import MIN_SCAN_INTERVAL
 from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
@@ -59,16 +60,17 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.config_entries.async_update_entry(
             entry, unique_id=unique_id, minor_version=2
         )
-    if entry.version == 1 and entry.minor_version < 3:
-        # The update interval used to go down to 1 second
+    if entry.version == 1 and entry.minor_version < 4:
+        # The update interval used to have other limits, or none
         data, options = dict(entry.data), dict(entry.options)
         for settings in (data, options):
             if CONF_SCAN_INTERVAL in settings:
-                settings[CONF_SCAN_INTERVAL] = max(
-                    settings[CONF_SCAN_INTERVAL], MIN_SCAN_INTERVAL.total_seconds()
-                )
+                seconds = settings[CONF_SCAN_INTERVAL]
+                seconds = max(seconds, MIN_SCAN_INTERVAL.total_seconds())
+                seconds = min(seconds, MAX_SCAN_INTERVAL.total_seconds())
+                settings[CONF_SCAN_INTERVAL] = seconds
         hass.config_entries.async_update_entry(
-            entry, data=data, options=options, minor_version=3
+            entry, data=data, options=options, minor_version=4
         )
     return True
 
