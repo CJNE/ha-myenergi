@@ -778,6 +778,27 @@ async def test_zappi_smart_boost_ready_by(
     assert hass.states.get(entity_id).state == state
 
 
+async def test_eddi_plus_external_clamps(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: None
+) -> None:
+    """An Eddi+ gets a power sensor for each clamp 4 to 6 that is set up (#808)."""
+    site = load_diagnostics("eddi2_harvi2_zappi2")
+    eddi = find_device(site, "eddi", 10000001)
+    eddi |= {"ectt4": "Grid", "ectp4": 572, "ectt5": "Grid", "ectp5": 510}
+    eddi["ectt6"] = "None"
+
+    await set_up(hass, mock_config_entry, site)
+
+    for clamp, power in ((4, "572"), (5, "510")):
+        entity_id = get_entity_id(
+            hass, "sensor", f"77889900ab-10000001-ct{clamp}.power"
+        )
+        state = hass.states.get(entity_id)
+        assert state.state == power
+        assert state.name == f"Test Eddi 1 clamps CT{clamp} grid power"
+    assert "77889900ab-10000001-ct6.power" not in unique_ids(hass, mock_config_entry)
+
+
 async def test_unused_ct1_to_ct3_get_no_sensor(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
