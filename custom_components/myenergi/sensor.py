@@ -936,6 +936,7 @@ class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
     between them.
     """
 
+    _attr_last_reset: datetime
     # Unknown until the first power reading of the day
     _energy: float | None = None
     _power: float | None = None
@@ -961,7 +962,8 @@ class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
     def _add_reading(self) -> None:
         now = dt_util.utcnow()
         start_of_day = dt_util.as_utc(dt_util.start_of_local_day())
-        power = self.entity_description.value_fn(self.coordinator)
+        # The hub sensor's value is the power; this class shows the energy
+        power = super().native_value
         if start_of_day != self._attr_last_reset:
             self._attr_last_reset = start_of_day
             self._energy = None
