@@ -58,6 +58,17 @@ def site_data(site: str) -> dict:
 
 
 @pytest.fixture
+def zappi_3(site_data: dict) -> None:
+    """Turn every Zappi of the recorded site into a Zappi 3 in Eco+ mode.
+
+    Name it before `init_integration` in `usefixtures`.
+    """
+    for group in site_data["devices"]:
+        for zappi in group.get("zappi", []):
+            zappi.update(fwv="5500S5.826", zmo=3)
+
+
+@pytest.fixture
 def mock_myenergi(site_data: dict):
     """Make pymyenergi return a recorded site instead of calling the cloud."""
     with (

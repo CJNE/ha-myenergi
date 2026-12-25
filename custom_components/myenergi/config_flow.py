@@ -12,8 +12,6 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.httpx_client import get_async_client
 from homeassistant.helpers.selector import NumberSelector
 from homeassistant.helpers.selector import NumberSelectorConfig
-from homeassistant.helpers.selector import SelectSelector
-from homeassistant.helpers.selector import SelectSelectorConfig
 from homeassistant.helpers.selector import TextSelector
 from homeassistant.helpers.selector import TextSelectorConfig
 from homeassistant.helpers.selector import TextSelectorType
@@ -26,13 +24,10 @@ from pymyenergi.exceptions import WrongCredentials
 from .const import CONF_APP_EMAIL
 from .const import CONF_APP_PASSWORD
 from .const import CONF_PASSWORD
-from .const import CONF_PRICE_UNIT
 from .const import CONF_SCAN_INTERVAL
 from .const import CONF_USERNAME
 from .const import DOCS_URL
 from .const import DOMAIN
-from .const import PRICE_UNIT_CENTS
-from .const import PRICE_UNIT_MAIN
 from .const import REAUTH_APP_LOGIN
 from .coordinator import MIN_SCAN_INTERVAL
 from .coordinator import SCAN_INTERVAL
@@ -375,7 +370,6 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                 CONF_SCAN_INTERVAL, SCAN_INTERVAL.total_seconds()
             ),
         )
-        price_unit = self.config_entry.options.get(CONF_PRICE_UNIT, PRICE_UNIT_CENTS)
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
@@ -384,12 +378,6 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                         CONF_SCAN_INTERVAL, default=scan_interval
                     ): NumberSelector(
                         NumberSelectorConfig(min=min_interval, max=300, step=1),
-                    ),
-                    vol.Required(CONF_PRICE_UNIT, default=price_unit): SelectSelector(
-                        SelectSelectorConfig(
-                            options=[PRICE_UNIT_CENTS, PRICE_UNIT_MAIN],
-                            translation_key="price_unit",
-                        )
                     ),
                 }
             ),
