@@ -70,8 +70,6 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
         self._history_read_at: datetime | None = None
         self._history_failed = False
-        # Start of the day that the energy history counts from
-        self.history_start: datetime | None = None
         self.changes = ChangeHistory()
 
         scan_interval = timedelta(
@@ -169,7 +167,6 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             self._history_failed = True
         else:
             self._history_failed = False
-            self.history_start = start_of_day
         self._history_read_at = now
 
     async def _async_update_data(self):
