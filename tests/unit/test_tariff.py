@@ -14,6 +14,7 @@ from custom_components.myenergi.tariff import describe_schedules
 from custom_components.myenergi.tariff import minutes_to_text
 from custom_components.myenergi.tariff import myenergi_weekday
 from custom_components.myenergi.tariff import pick_hub
+from custom_components.myenergi.tariff import price_at
 from custom_components.myenergi.tariff import redact
 from custom_components.myenergi.tariff import tariff_kind
 
@@ -135,3 +136,22 @@ def test_redact_masks_secrets_and_personal_data():
     assert out["hubs"][0]["hubId"] == "a"
     assert out["address"]["id"] == 1
     assert out["hubs"][0]["invitationDetails"]["appAccess"] is True
+
+
+def test_band_at_returns_none_when_no_band_covers_the_time():
+    """A schedule with a gap has no price in the gap."""
+    morning_only = [{"days": [4], "tariffs": REAL_BANDS[:1]}]
+
+    assert band_at(morning_only, datetime.datetime(2026, 12, 10, 12, 0)) is None
+
+
+@pytest.mark.parametrize(
+    "interval",
+    [{}, {"validFrom": None}, {"validFrom": "nonsense"}],
+)
+def test_price_at_skips_an_interval_without_a_usable_time(interval):
+    """One unusable row does not hide the price of the next one."""
+    now = datetime.datetime(2026, 12, 10, 12, 10)
+    good = {"validFrom": "2026-12-10T12:00:00", "valueWithVAT": 7.0}
+
+    assert price_at([interval, good], now)[1] == 7.0

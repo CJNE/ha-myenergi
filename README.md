@@ -245,8 +245,8 @@ The integration has no export price sensor. To track what you earn by exporting,
 
 ## Account electricity tariff
 
-Entering your myenergi **app email and password** (the optional fields in the
-integration's configuration, and in its options afterwards) adds the account
+Entering your myenergi **app email and password** (the optional fields when you
+set up the integration, or later under **Reconfigure**) adds the account
 electricity tariff. These need the app login specifically; the serial number and
 API key alone are not enough.
 
