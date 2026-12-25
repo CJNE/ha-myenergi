@@ -569,7 +569,7 @@ This integration is incompatible with Octopus. If Octopus controls your devices,
 
 ### Actions
 
-After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds. The myenergi cloud can still report the old value for up to about 20 seconds, so a changed setting may jump back for a moment. In an automation that reacts to such a setting, wait 30 seconds before you use its value.
+After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds.
 
 Zappi, Eddi and Libbi actions target one of the device's select entities, for example the Zappi's **Charging mode**.
 
