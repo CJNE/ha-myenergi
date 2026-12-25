@@ -17,6 +17,8 @@ PLATFORMS = [SENSOR, BINARY_SENSOR, SELECT, NUMBER, SWITCH, BUTTON]
 
 # Configuration and options
 CONF_SCAN_INTERVAL = "scan_interval"
+# Solar power from another integration, only used for the house sensors
+CONF_SOLAR_POWER_SENSOR = "solar_power_sensor"
 CONF_USERNAME = "username"
 CONF_PASSWORD = "password"
 CONF_APP_EMAIL = "app_email"

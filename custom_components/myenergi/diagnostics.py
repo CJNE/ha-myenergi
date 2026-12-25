@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 
 from .const import CONF_APP_EMAIL
 from .const import CONF_APP_PASSWORD
+from .const import CONF_SOLAR_POWER_SENSOR
 
 
 def _last_error(coordinator) -> str | None:
@@ -53,6 +54,8 @@ async def async_get_config_entry_diagnostics(
     status["tariff_success"] = tariff.last_update_success if tariff else None
     status["tariff_error"] = _last_error(tariff)
     status["hub_firmware"] = coordinator.client.firmware_version
+    status["scan_interval"] = coordinator.update_interval.total_seconds()
+    status["solar_sensor"] = CONF_SOLAR_POWER_SENSOR in entry.options
 
     # Don't cause a refresh when fetching devices
     all_devices = await coordinator.client.get_devices("all", False)

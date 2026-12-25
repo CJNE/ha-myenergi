@@ -1,29 +1,43 @@
 """Data update coordinators for myenergi."""
 
 import logging
+import math
 from datetime import datetime
 from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
+from homeassistant.const import UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import sun
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.util.unit_conversion import PowerConverter
 from pymyenergi.client import MyenergiClient
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 from pymyenergi.hub import Hub
 
 from .const import CONF_SCAN_INTERVAL
+from .const import CONF_SOLAR_POWER_SENSOR
 from .const import DOMAIN
 from .const import REAUTH_APP_LOGIN
 from .history import ChangeHistory
 from .tariff import pick_hub
 from .tariff import redact
+
+# Clamp types that the library does not count in home power. The myenergi app does.
+CT_STORAGE = "Storage"
+# The AC cable of a hybrid inverter: solar and battery together
+CT_GENERATION_BATTERY = "Generation & Battery"
+
+# Around sunrise and sunset an inverter may be off while the sun is up
+INVERTER_START_TIME = timedelta(hours=1)
 
 # The cloud takes a moment to report the result of a command
 REFRESH_AFTER_COMMAND = (
@@ -73,6 +87,56 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             config_entry=entry,
             name=DOMAIN,
             update_interval=scan_interval,
+        )
+
+    @property
+    def house_power(self) -> int | None:
+        """Home power, corrected for what the library's value leaves out.
+
+        It always adds "Storage" and "Generation & Battery" clamps. A solar sensor
+        from the options only replaces the solar of "Generation" clamps.
+        Its value stays in Home Assistant: it is never sent to myenergi.
+        """
+        home_power = self.client.consumption_home
+        if home_power is None:
+            return None
+        clamps = self.client.get_power_totals()
+        house_power = (
+            home_power
+            + (clamps.get(CT_STORAGE) or 0)
+            + (clamps.get(CT_GENERATION_BATTERY) or 0)
+        )
+        solar_sensor = self.config_entry.options.get(CONF_SOLAR_POWER_SENSOR)
+        if solar_sensor is None:
+            return house_power
+        solar_power = self._read_solar_power(solar_sensor)
+        if solar_power is None:
+            return None
+        # Home power already holds myenergi's own solar: take that out first
+        return round(house_power - (self.client.power_generation or 0) + solar_power)
+
+    def _read_solar_power(self, entity_id: str) -> float | None:
+        """Read the solar sensor in W, None when it has no usable value."""
+        state = self.hass.states.get(entity_id)
+        if state is None:
+            return None
+        try:
+            power = float(state.state)
+        except ValueError:
+            # Many inverters switch off when there is no solar power
+            return None if self._is_full_daylight() else 0
+        if not math.isfinite(power):
+            return None
+        unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+        if unit not in PowerConverter.VALID_UNITS:
+            return None
+        return PowerConverter.convert(power, unit, UnitOfPower.WATT)
+
+    def _is_full_daylight(self) -> bool:
+        """Whether an inverter should be running: not close to sunrise or sunset."""
+        now = dt_util.utcnow()
+        return sun.is_up(self.hass, now - INVERTER_START_TIME) and sun.is_up(
+            self.hass, now + INVERTER_START_TIME
         )
 
     def _history_is_due(self, now: datetime, start_of_day: datetime) -> bool:
