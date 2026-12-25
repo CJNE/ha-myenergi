@@ -155,3 +155,22 @@ def test_price_at_skips_an_interval_without_a_usable_time(interval):
     good = {"validFrom": "2026-12-10T12:00:00", "valueWithVAT": 7.0}
 
     assert price_at([interval, good], now)[1] == 7.0
+
+
+def test_redact_masks_what_identifies_the_install():
+    """Users paste logs into public issues; the hub serial is the login name."""
+    hub = {
+        "hubId": "h-1",
+        "serialNo": "10000000",
+        "hubName": "My hub",
+        "locationId": "l-1",
+        "invitationId": "i-1",
+        "countryCode": "NL",
+    }
+    out = redact({"hub": hub})
+
+    assert out["hub"] == {
+        **dict.fromkeys(hub, "**redacted**"),
+        "hubId": "h-1",
+        "countryCode": "NL",
+    }
