@@ -460,7 +460,7 @@ LAST_COMMAND = _status(
 )
 
 ZAPPI_EDDI_SENSORS = (
-    _energy("energy_total", "Consumed energy today"),
+    _energy("energy_total", "Charge energy today"),
     _green_energy(),
 )
 
@@ -498,7 +498,7 @@ ZAPPI_SENSORS = (
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
     ),
-    _energy("charge_added", "Charge added session"),
+    _energy("charge_added", "Charge energy session"),
     _status(
         "pst",
         PLUG_STATES.values(),
@@ -521,7 +521,7 @@ ZAPPI_SENSORS = (
 
 EDDI_SENSORS = (
     _status("sta", EDDI_STATES, icon="mdi:shower"),
-    _energy("consumed_session", "Consumed energy session"),
+    _energy("consumed_session", "Charge energy session"),
     MyenergiSensorDescription(
         key="active_heater", name="Active heater", icon="mdi:fraction-one-half"
     ),

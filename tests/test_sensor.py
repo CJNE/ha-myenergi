@@ -1672,14 +1672,19 @@ async def test_green_energy_sensors_start_disabled(
     }
 
 
-async def test_own_use_of_a_zappi_and_eddi_is_called_charge_power(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
+@pytest.mark.parametrize("name", ["power", "energy today", "energy session"])
+async def test_own_use_of_a_zappi_and_eddi_is_called_charge(
+    hass: HomeAssistant,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    name: str,
 ) -> None:
-    """A Zappi and an Eddi say "Charge power"; the clamps keep their own type."""
+    """A Zappi and an Eddi use the same names for their own power and energy."""
     site = load_diagnostics("eddi2_harvi2_zappi2")
     await set_up(hass, mock_config_entry, site)
 
-    names = [state.name for state in hass.states.async_all("sensor")]
-    assert sum(name.endswith(" Charge power") for name in names) == 4
-    assert not any(name.endswith(" Internal load power") for name in names)
-    assert any(name.endswith(" CT1 internal load power") for name in names)
+    names = {state.name for state in hass.states.async_all("sensor")}
+    devices = ("Test Zappi 1", "Test Zappi 2", "Test Eddi 1", "Test Eddi 2")
+    assert {f"{device} Charge {name}" for device in devices} <= names
+    # A single clamp keeps the type that myenergi gives it
+    assert "Test Zappi 1 CT1 internal load power" in names

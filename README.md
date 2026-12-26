@@ -207,12 +207,12 @@ For this reason the `Green energy today` sensors are disabled by default. To use
 
 Energy and power:
 
-- `Consumed energy today` (kWh): what the Zappi used, from grid and solar together.
-- `Green energy today` (kWh): the part of `Consumed energy today` that myenergi counts as [green](#green-energy). Disabled by default.
-- `Charge added session` (kWh): added to the car in the current charging session.
+- `Charge energy today` (kWh): what the Zappi used, from grid and solar together.
+- `Green energy today` (kWh): the part of `Charge energy today` that myenergi counts as [green](#green-energy). Disabled by default.
+- `Charge energy session` (kWh): added to the car in the current charging session.
 - `Charge power` (W): what the Zappi uses now.
 - `CT1 internal load power` and similar (W): the same, for each built-in clamp.
-- `Internal load energy today` (kWh): the same use as `Consumed energy today`, measured by the clamp.
+- `Internal load energy today` (kWh): the same use as `Charge energy today`, measured by the clamp.
 
 Status:
 
@@ -244,9 +244,9 @@ See [Changing a setting](#changing-a-setting) for what happens after you choose 
 
 ### Eddi
 
-- `Consumed energy today` (kWh): what the Eddi used, from grid and solar together.
+- `Charge energy today` (kWh): what the Eddi used, from grid and solar together.
 - `Green energy today` (kWh): the part that myenergi counts as [green](#green-energy). Disabled by default.
-- `Consumed energy session` (kWh): used in the current session.
+- `Charge energy session` (kWh): used in the current session.
 - `Charge power` (W): what the Eddi uses now. An Eddi heats, but it counts as charging here.
 - `Status`: what the Eddi is doing.
 - `Active heater`: the heater in use, 1 or 2.
@@ -388,8 +388,8 @@ Select **Add device** for each one:
 
 | Device | **Device energy consumption** | **Device power consumption** |
 | --- | --- | --- |
-| Zappi | `Consumed energy today` | `Charge power` |
-| Eddi | `Consumed energy today` | `Charge power` |
+| Zappi | `Charge energy today` | `Charge power` |
+| Eddi | `Charge energy today` | `Charge power` |
 | House, the rest of the home (optional) | Hub: `House energy (corrected)` | Hub: `House power (corrected)` |
 
 - Do not add a Libbi here. It belongs under **Home battery storage**.
@@ -400,7 +400,7 @@ Select **Add device** for each one:
 ### Use each kind of energy once
 
 - Installs from before 0.4.0 can have grid and solar counters on the Zappi, Eddi or Libbi too. They measure the same as the hub's.
-- `Internal load energy today` measures the same use as `Consumed energy today`.
+- `Internal load energy today` measures the same use as `Charge energy today`.
 
 ### How the energy sensors fit together
 
@@ -416,11 +416,11 @@ All sensors below are in kWh. "Today" counters start again at local midnight.
                                                 ▼
                                         ┌───────────────┐
                                         │               │                              ┌───────┐
-                                        │               │── Consumed energy today ────►│ Zappi │
+                                        │               │── Charge energy today ──────►│ Zappi │
 ┌────────┐                              │               │                              └───────┘
 │        │                              │               │
 │        │── Grid import energy today ─►│               │                              ┌───────┐
-│  Grid  │                              │               │── Consumed energy today ────►│  Eddi │
+│  Grid  │                              │               │── Charge energy today ──────►│  Eddi │
 │        │◄─ Grid export energy today ──│               │                              └───────┘
 │        │                              │               │
 └────────┘                              │               │                              ┌───────┐
@@ -441,7 +441,7 @@ The empty box is the point where all energy comes together. "House" is everythin
 
 ```mermaid
 flowchart TB
-    green["Green energy today<br/>(Zappi or Eddi, disabled by default)"] -- "part of" --> consumed["Consumed energy today"]
+    green["Green energy today<br/>(Zappi or Eddi, disabled by default)"] -- "part of" --> consumed["Charge energy today"]
     boost["Boosted energy<br/>(no sensor)"] -- "part of" --> consumed
     green -. "one device only, not a sum" .-> hubgreen["Green energy today<br/>(Hub)"]
     consumed -. "same use, measured by the clamp" .- load["Internal load energy today"]
@@ -462,8 +462,7 @@ The clamp totals can show 0.0, because the hourly history from myenergi may not 
 
 | Sensor | Device | Counts |
 | --- | --- | --- |
-| `Charge added session` | Zappi | The current charging session |
-| `Consumed energy session` | Eddi | The current session |
+| `Charge energy session` | Zappi, Eddi | The current session |
 
 ## Account electricity tariff
 
