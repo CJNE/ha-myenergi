@@ -31,10 +31,12 @@ from unittest.mock import patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.const import STATE_UNKNOWN
+from homeassistant.const import EntityCategory
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.core import State
@@ -1460,3 +1462,48 @@ async def test_house_power_is_unknown_when_the_solar_sensor_does_not_exist(
     _set_solar(hass, "2500")
     await next_poll(hass, freezer)
     assert _house_power(hass) == "18599"
+
+
+@pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2", "libbi1", "zappi1"])
+async def test_power_and_energy_sensors_are_not_diagnostic(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+) -> None:
+    """Every power and energy sensor is a regular sensor."""
+    entry = create_mock_myenergi_config_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    measured = (SensorDeviceClass.POWER, SensorDeviceClass.ENERGY)
+    entities = [
+        entity
+        for entity in er.async_entries_for_config_entry(
+            er.async_get(hass), entry.entry_id
+        )
+        if entity.original_device_class in measured
+    ]
+    assert entities
+    assert [e.entity_id for e in entities if e.entity_category is not None] == []
+
+
+@pytest.mark.parametrize("site", ["zappi1"])
+async def test_existing_diagnostic_power_sensor_becomes_regular(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+) -> None:
+    """An install that has the sensor as diagnostic gets a regular one."""
+    entry = create_mock_myenergi_config_entry(hass)
+    registry = er.async_get(hass)
+    existing = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{HUB}-power_grid",
+        config_entry=entry,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    updated = registry.async_get(existing.entity_id)
+    assert updated is not None
+    assert updated.entity_category is None
