@@ -538,6 +538,7 @@ async def test_last_command(
     assert hass.states.get(entity_id).state == state
 
 
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_entities(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -565,6 +566,7 @@ def libbi_charge_target():
         yield
 
 
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.usefixtures("libbi_charge_target")
 @pytest.mark.parametrize("site", ["libbi1"])
 async def test_libbi_entities(
@@ -1507,3 +1509,24 @@ async def test_existing_diagnostic_power_sensor_becomes_regular(
     updated = registry.async_get(existing.entity_id)
     assert updated is not None
     assert updated.entity_category is None
+
+
+@pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2", "zappi1"])
+async def test_green_energy_sensors_start_disabled(
+    hass: HomeAssistant,
+    init_integration: ConfigEntry,
+) -> None:
+    """New installs do not get green energy: it is no proof of green energy."""
+    registry = er.async_get(hass)
+    green = [
+        entry
+        for entry in er.async_entries_for_config_entry(
+            registry, init_integration.entry_id
+        )
+        if entry.unique_id.endswith("-energy_green")
+    ]
+
+    assert len(green) > 1
+    assert {entry.disabled_by for entry in green} == {
+        er.RegistryEntryDisabler.INTEGRATION
+    }

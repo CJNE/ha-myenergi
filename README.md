@@ -161,7 +161,7 @@ Energy (kWh):
 - `Grid import energy today`: taken from the grid.
 - `Grid export energy today`: sent to the grid.
 - `Solar generation energy today`: made by your solar panels. Needs a "Generation" CT clamp.
-- `Green energy today`: green energy used by one of your devices. With more than one Zappi or Eddi it is not a total, so use the sensor of each device instead.
+- `Green energy today`: [green energy](#green-energy) used by one of your devices. Disabled by default. With more than one Zappi or Eddi it is not a total, so use the sensor of each device instead.
 - `Home energy today`: `Home power` added up over time.
 - `House energy - corrected`: `House power - corrected` added up over time.
 
@@ -183,12 +183,20 @@ The hub also has `Grid voltage`, `Grid frequency`, `Firmware` and `Serial number
 
 `Cloud connection` is connected while the myenergi cloud answers Home Assistant. During an outage it shows disconnected, and your other myenergi entities are unavailable.
 
+### Green energy
+
+**`Green energy today` does not show how much solar or other green energy you really used.** It can include a lot of grid energy.
+
+myenergi splits what a Zappi or Eddi used into two parts: boosted energy, and the rest, which it calls green. Home Assistant adds up the green part that myenergi sends for today. It does not check where the energy came from. For example, a Zappi that charges at night in Fast mode takes everything from the grid, and myenergi still counts it as green.
+
+For this reason the `Green energy today` sensors are disabled by default. To use one, select it on the device page and enable it. Installs that already have these sensors keep them enabled.
+
 ### Zappi
 
 Energy and power:
 
 - `Consumed energy today` (kWh): what the Zappi used, from grid and solar together.
-- `Green energy today` (kWh): the part of `Consumed energy today` that myenergi counts as green. It can include grid energy, for example when the Zappi charges in Fast mode.
+- `Green energy today` (kWh): the part of `Consumed energy today` that myenergi counts as [green](#green-energy). Disabled by default.
 - `Charge added session` (kWh): added to the car in the current charging session.
 - `Internal load power` (W): what the Zappi uses now.
 - `CT1 internal load power` and similar (W): the same, for each built-in clamp.
@@ -225,7 +233,7 @@ See [Changing a setting](#changing-a-setting) for what happens after you choose 
 ### Eddi
 
 - `Consumed energy today` (kWh): what the Eddi used, from grid and solar together.
-- `Green energy today` (kWh): the part that myenergi counts as green.
+- `Green energy today` (kWh): the part that myenergi counts as [green](#green-energy). Disabled by default.
 - `Consumed energy session` (kWh): used in the current session.
 - `Internal load power` (W): what the Eddi uses now.
 - `Status`: what the Eddi is doing.
@@ -421,7 +429,7 @@ The empty box is the point where all energy comes together. "House" is everythin
 
 ```mermaid
 flowchart TB
-    green["Green energy today<br/>(Zappi or Eddi)"] -- "part of" --> consumed["Consumed energy today"]
+    green["Green energy today<br/>(Zappi or Eddi, disabled by default)"] -- "part of" --> consumed["Consumed energy today"]
     boost["Boosted energy<br/>(no sensor)"] -- "part of" --> consumed
     green -. "one device only, not a sum" .-> hubgreen["Green energy today<br/>(Hub)"]
     consumed -. "same use, measured by the clamp" .- load["Internal load energy today"]

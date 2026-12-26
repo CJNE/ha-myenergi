@@ -29,6 +29,9 @@ from .hub_api import HubApi
 HUB = "hub-test_username"
 
 # Per kind: the diagnostics file and the serial of the device to keep
+# The tables hold every entity, so also those that start disabled
+pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
+
 DEVICES = {
     "zappi": ("zappi1", 10000321),
     "eddi": ("eddi2_harvi2_zappi2", 10000002),

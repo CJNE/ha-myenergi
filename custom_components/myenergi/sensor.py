@@ -109,6 +109,13 @@ def _energy(
     )
 
 
+def _green_energy() -> MyenergiSensorDescription:
+    """The cloud's green energy, off by default: it can include grid energy."""
+    return _energy(
+        "energy_green", "Green energy today", entity_registry_enabled_default=False
+    )
+
+
 def _clamp_type(name: str) -> str:
     """A clamp type inside a name: "Internal Load" reads "internal load"."""
     # Abbreviations keep their capitals: AC, DC, DCPV
@@ -364,7 +371,7 @@ HUB_SENSORS = (
     ),
     _energy("energy_imported", "Grid import energy today"),
     _energy("energy_exported", "Grid export energy today"),
-    _energy("energy_green", "Green energy today"),
+    _green_energy(),
     _energy("energy_generated", "Solar generation energy today"),
     _power("power_generation", "Solar generation power"),
     _power(
@@ -450,7 +457,7 @@ LAST_COMMAND = _status(
 
 ZAPPI_EDDI_SENSORS = (
     _energy("energy_total", "Consumed energy today"),
-    _energy("energy_green", "Green energy today"),
+    _green_energy(),
 )
 
 ZAPPI_SENSORS = (
