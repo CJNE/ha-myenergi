@@ -1702,14 +1702,14 @@ async def _set_up_with_libbi_power(
     await set_up(hass, entry, site)
 
 
-async def test_own_power_of_a_libbi_is_called_charge_power(
+async def test_own_power_of_a_libbi_is_called_battery_power(
     hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
 ) -> None:
-    """A Libbi uses the same name as a Zappi; discharging is negative."""
+    """The power of a Libbi goes both ways: discharging is negative."""
     await _set_up_with_libbi_power(hass, mock_config_entry, -457)
 
     states = {state.name: state.state for state in hass.states.async_all("sensor")}
-    assert states["Test Libbi 1 Charge power"] == "-457"
+    assert states["Test Libbi 1 Battery power"] == "-457"
 
 
 @pytest.mark.parametrize("site", ["libbi1"])
