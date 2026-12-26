@@ -166,6 +166,7 @@ Energy (kWh):
 
 - `Grid import energy today`: taken from the grid.
 - `Grid export energy today`: sent to the grid.
+- `Grid net energy today`: import minus export, like `Grid power`. Negative when you exported more than you imported. Do not use it in the Energy dashboard, which needs import and export apart.
 - `Solar generation energy today`: made by your solar panels. Needs a "Generation" CT clamp.
 - `Green energy today`: [green energy](#green-energy) used by one of your devices. Disabled by default. With more than one Zappi or Eddi it is not a total, so use the sensor of each device instead.
 - `Home energy today`: `Home power` added up over time.
