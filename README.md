@@ -25,6 +25,8 @@ Home Assistant shows one device for your hub and one for each Zappi, Eddi, Harvi
 - [Configuration](#configuration)
 - [What each entity means](#what-each-entity-means)
 - [Energy dashboard](#energy-dashboard)
+- [Account electricity tariff](#account-electricity-tariff)
+- [Actions](#actions)
 - [Troubleshooting](#troubleshooting)
 
 This Home Assistant integration talks to the myenergi API using the [pymyenergi python library](https://github.com/cjne/pymyenergi).
@@ -34,7 +36,7 @@ This Home Assistant integration talks to the myenergi API using the [pymyenergi 
 | Platform        | Description                                         |
 | --------------- | --------------------------------------------------- |
 | `sensor`        | Provides various readings for your myenergi devices |
-| `binary_sensor` | Plug, charging, boost, lock, relay, and fault states |
+| `binary_sensor` | Plug, charging, boost, lock, relay, fault, and connection states |
 | `select`        | Configure devices                                   |
 | `number`        | Configure devices                                   |
 | `switch`        | Charge the Libbi from the grid                      |
@@ -127,6 +129,7 @@ All options have a default, so you can skip this step. To change them:
 - **Energy totals interval (minutes)**: how often the "today" energy totals are read, from 1 to 15. The default is 5. It is never more often than the update interval.
 - **Dynamic updates while charging**: when on, the totals are read every minute while your Zappi, Eddi or Libbi charges, heats or discharges. When off, only the interval above is used. It is on by default.
 - **Solar power sensor (optional)**: a solar sensor from another integration, for when myenergi does not measure your solar panels. See [Solar from another integration](#solar-from-another-integration).
+- **Solar energy sensor (optional)**: the total energy of the same panels, in kWh. `House energy (corrected)` then uses it.
 
 Some values have their own pace, whatever interval you set:
 
@@ -138,7 +141,7 @@ Some values have their own pace, whatever interval you set:
 
 If myenergi has no CT clamp on your solar panels, it does not know what they make. `Home power` is then too low. If another integration has a solar power sensor (W or kW), open **Configure** on the myenergi integration and choose it under **Solar power sensor**. `House power (corrected)` then uses it.
 
-Also choose the total energy (kWh) sensor of the same panels under **Solar energy sensor**, so that `House energy (corrected)` uses it too. Without it, House energy is estimated from House power. The sensor needs the state class `total` or `total_increasing`. Its value can be 5 minutes behind.
+Also choose the total energy (kWh) sensor of the same panels under **Solar energy sensor**, so that `House energy (corrected)` uses it too. Without it, House energy is estimated from House power. The sensor needs the state class `total` or `total_increasing`, and Home Assistant must record it: a sensor that you exclude from the recorder counts as 0 kWh. Its value can be 5 minutes behind. If the integration cannot read its history, `House energy (corrected)` is unknown.
 
 **This is for energy tracking only.** The value stays in Home Assistant and is not sent to myenergi. Your Zappi, Eddi and Libbi cannot see it and will not change how they charge or heat. For that, myenergi needs its own CT clamp on the solar system.
 
@@ -672,7 +675,7 @@ This helps us fix problems and learn what the myenergi values mean.
 
 Open an [issue](https://github.com/CJNE/ha-myenergi/issues/new/choose), or comment on yours. Drag the file into the text box and add the time and what you saw.
 
-**Check the file first**, as issues are public. The diagnostics file only holds myenergi data, with stand-in serial numbers. The log file holds messages from all of Home Assistant and can contain your serial numbers. Open it in a text editor, search for your serial numbers and remove anything private.
+**Check the file first**, as issues are public. The diagnostics file holds myenergi data, with stand-in serial numbers, and the settings you chose for this integration. The log file holds messages from all of Home Assistant and can contain your serial numbers. Open it in a text editor, search for your serial numbers and remove anything private.
 
 ### Installing a beta version
 
@@ -701,7 +704,7 @@ If an additional device is added, it can take a few hours before it shows up.
 
 This integration is incompatible with Octopus. If Octopus controls your devices, this integration will no longer function correctly.
 
-### Actions
+## Actions
 
 After an action or a changed setting, the devices are read again after 5, 10 and 15 seconds.
 
@@ -719,7 +722,7 @@ Zappi, Eddi and Libbi actions target one of the device's select entities, for ex
 
 A **Zappi 3** can be read but not yet controlled. **Charging mode** offers only `Fast` and `Eco+`, its two modes. Changing the mode or **Phase switching**, and the boost actions, show an error; use the myenergi app for these. See [issue 944](https://github.com/CJNE/ha-myenergi/issues/944).
 
-### Removing the integration
+## Removing the integration
 
 1. Go to Settings > Devices & services and open **myenergi**.
 2. Open the three-dot menu of the entry and choose **Delete**.
