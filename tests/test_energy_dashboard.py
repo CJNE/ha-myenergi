@@ -415,10 +415,18 @@ async def test_today_counter_survives_the_midnight_reset(
     assert last[used][0]["sum"] == pytest.approx(13)
 
 
+@pytest.mark.parametrize(
+    "unique_id",
+    [
+        pytest.param("77889900ab-10000021-ct_grid", id="zappi"),
+        pytest.param("77889900ab-hub-test_username-energy_grid", id="hub"),
+    ],
+)
 async def test_net_counter_can_go_down(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     mock_myenergi: HubApi,
+    unique_id: str,
 ) -> None:
     """Exporting lowers the grid net energy; that is not a meter that was reset.
 
@@ -428,17 +436,20 @@ async def test_net_counter_can_go_down(
     # Tests run in the US/Pacific time zone: a new day starts at 08:00 UTC
     freezer.move_to("2026-12-24 07:30:30+00:00")
     entry = create_mock_myenergi_config_entry(hass)
-    # New installs do not get this sensor; older ones keep it
+    # New installs do not get the Zappi's sensor; older ones keep it
     er.async_get(hass).async_get_or_create(
-        "sensor", DOMAIN, "77889900ab-10000021-ct_grid", config_entry=entry
+        "sensor", DOMAIN, unique_id, config_entry=entry
     )
-    mock_myenergi.history["Z"] = [{"imp": 2 * JOULES}]
+    # The hub takes its totals from the Eddi
+    for device in ("Z", "E"):
+        mock_myenergi.history[device] = [{"imp": 2 * JOULES}]
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    net = _sensor(hass, "77889900ab-10000021-ct_grid")
+    net = _sensor(hass, unique_id)
 
     for kwh in (2, 5, 3, -1, 1):
-        mock_myenergi.history["Z"] = [{"imp": kwh * JOULES}]
+        for device in ("Z", "E"):
+            mock_myenergi.history[device] = [{"imp": kwh * JOULES}]
         await next_poll(hass, freezer, timedelta(minutes=5))
         assert float(hass.states.get(net).state) == kwh
         await _compile_statistics(hass, freezer)
@@ -472,6 +483,29 @@ async def test_net_counter_keeps_its_day_when_history_cannot_be_read(
     after = hass.states.get(net)
     assert after.state == before.state
     assert after.attributes["last_reset"] == "2026-12-23T08:00:00+00:00"
+
+
+async def test_hub_net_energy_is_unknown_when_a_new_day_cannot_be_read(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+) -> None:
+    """The hub shows no grid energy until the new day is read, not yesterday's."""
+    # Tests run in the US/Pacific time zone: a new day starts at 08:00 UTC
+    freezer.move_to("2026-12-24 07:30:30+00:00")
+    # The hub takes its totals from the Eddi
+    mock_myenergi.history["E"] = [{"imp": 2 * JOULES, "exp": 5 * JOULES}]
+    entry = create_mock_myenergi_config_entry(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    net = _sensor(hass, "77889900ab-hub-test_username-energy_grid")
+    assert hass.states.get(net).state == "-3.0"
+    assert hass.states.get(net).attributes["last_reset"] == "2026-12-23T08:00:00+00:00"
+
+    mock_myenergi.history["E"] = TimeoutException()
+    await next_poll(hass, freezer, timedelta(minutes=40))
+
+    assert hass.states.get(net).state == STATE_UNKNOWN
 
 
 async def test_a_failing_device_does_not_keep_yesterday_for_the_others(
