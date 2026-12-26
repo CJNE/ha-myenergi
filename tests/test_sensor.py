@@ -1043,6 +1043,26 @@ async def test_existing_house_sensors_on_a_device_stay(
         assert registry.async_get(entity_id).original_name == name
 
 
+@pytest.mark.parametrize("existing", [False, True])
+async def test_internal_load_energy_is_not_created(
+    hass: HomeAssistant,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    existing: bool,
+) -> None:
+    """The cloud never sends its value, so only installs that have it keep it."""
+    unique_id = "77889900ab-10000321-ct_internal_load"
+    if existing:
+        er.async_get(hass).async_get_or_create(
+            "sensor", DOMAIN, unique_id, config_entry=mock_config_entry
+        )
+
+    await set_up(hass, mock_config_entry, load_diagnostics("eddi2_harvi2_zappi2"))
+
+    names = {state.name for state in hass.states.async_all("sensor")}
+    assert ("Test Zappi 2 Internal load energy today" in names) is existing
+
+
 @pytest.mark.parametrize(
     ("pst", "sta", "zsh", "state"),
     [
