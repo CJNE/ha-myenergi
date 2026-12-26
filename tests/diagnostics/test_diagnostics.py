@@ -75,7 +75,10 @@ async def test_diagnostics_show_status(
         "tariff_error": None,
         "hub_firmware": "3401S5.007",
         "scan_interval": 60,
+        "history_interval": 5,
+        "fast_history_when_busy": True,
         "solar_sensor": False,
+        "solar_energy_sensor": False,
     }
 
 

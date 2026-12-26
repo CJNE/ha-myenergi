@@ -701,3 +701,28 @@ async def test_options_flow_refuses_a_solar_energy_sensor_without_statistics(has
     )
 
     assert result["errors"] == {CONF_SOLAR_ENERGY_SENSOR: "no_statistics"}
+
+
+async def test_options_flow_keeps_what_was_typed_after_an_error(hass):
+    """The form that shows an error again does not undo the other fields."""
+    hass.states.async_set("sensor.roof", "5")
+    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    typed = {
+        CONF_SCAN_INTERVAL: 120,
+        CONF_HISTORY_INTERVAL: 10,
+        CONF_FAST_HISTORY: False,
+    }
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={**typed, CONF_SOLAR_ENERGY_SENSOR: "sensor.roof"},
+    )
+
+    defaults = {
+        str(key): key.default()
+        for key in result["data_schema"].schema
+        if str(key) in typed
+    }
+    assert defaults == typed

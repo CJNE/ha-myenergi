@@ -549,3 +549,25 @@ async def test_house_energy_is_unknown_when_the_solar_energy_sensor_is_gone(
 
     house = _sensor(hass, "77889900ab-hub-test_username-energy_house")
     assert hass.states.get(house).state == STATE_UNKNOWN
+
+
+@pytest.mark.parametrize("site", ["zappi1"])
+async def test_house_energy_is_unknown_when_statistics_cannot_be_read(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+) -> None:
+    """A recorder that fails takes only House energy with it, not the update."""
+    entry = create_mock_myenergi_config_entry(
+        hass, options={CONF_SOLAR_ENERGY_SENSOR: "sensor.roof_energy"}
+    )
+    with patch(
+        "custom_components.myenergi.coordinator.statistic_during_period",
+        side_effect=RuntimeError("database is locked"),
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    house = _sensor(hass, "77889900ab-hub-test_username-energy_house")
+    assert hass.states.get(house).state == STATE_UNKNOWN
+    grid = _sensor(hass, "77889900ab-hub-test_username-energy_imported")
+    assert hass.states.get(grid).state != STATE_UNKNOWN

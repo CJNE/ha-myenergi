@@ -404,7 +404,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
         min_interval = MIN_SCAN_INTERVAL.total_seconds()
         max_interval = MAX_SCAN_INTERVAL.total_seconds()
         # Very old entries have the interval in data, as the coordinator reads it
-        scan_interval = self.config_entry.options.get(
+        scan_interval = values.get(
             CONF_SCAN_INTERVAL,
             self.config_entry.data.get(
                 CONF_SCAN_INTERVAL, SCAN_INTERVAL.total_seconds()
@@ -423,7 +423,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                     ),
                     vol.Required(
                         CONF_HISTORY_INTERVAL,
-                        default=self.config_entry.options.get(
+                        default=values.get(
                             CONF_HISTORY_INTERVAL,
                             HISTORY_INTERVAL.total_seconds() / 60,
                         ),
@@ -436,7 +436,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                     ),
                     vol.Required(
                         CONF_FAST_HISTORY,
-                        default=self.config_entry.options.get(CONF_FAST_HISTORY, True),
+                        default=values.get(CONF_FAST_HISTORY, True),
                     ): BooleanSelector(),
                     vol.Optional(
                         CONF_SOLAR_POWER_SENSOR,

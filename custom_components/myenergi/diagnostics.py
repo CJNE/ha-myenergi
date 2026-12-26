@@ -11,7 +11,11 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import CONF_APP_EMAIL
 from .const import CONF_APP_PASSWORD
+from .const import CONF_FAST_HISTORY
+from .const import CONF_HISTORY_INTERVAL
+from .const import CONF_SOLAR_ENERGY_SENSOR
 from .const import CONF_SOLAR_POWER_SENSOR
+from .coordinator import HISTORY_INTERVAL
 
 
 def _last_error(coordinator: DataUpdateCoordinator[Any] | None) -> str | None:
@@ -56,7 +60,12 @@ async def async_get_config_entry_diagnostics(
     status["tariff_error"] = _last_error(tariff)
     status["hub_firmware"] = coordinator.client.firmware_version
     status["scan_interval"] = coordinator.update_interval.total_seconds()
+    status["history_interval"] = entry.options.get(
+        CONF_HISTORY_INTERVAL, HISTORY_INTERVAL.total_seconds() / 60
+    )
+    status["fast_history_when_busy"] = entry.options.get(CONF_FAST_HISTORY, True)
     status["solar_sensor"] = CONF_SOLAR_POWER_SENSOR in entry.options
+    status["solar_energy_sensor"] = CONF_SOLAR_ENERGY_SENSOR in entry.options
 
     # Don't cause a refresh when fetching devices
     all_devices = await coordinator.client.get_devices("all", False)

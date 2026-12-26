@@ -103,6 +103,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         self._fast_history = entry.options.get(CONF_FAST_HISTORY, True)
         # Today's energy of the solar sensor, and the start of that day
         self._solar_energy: tuple[datetime, float | None] | None = None
+        self._solar_energy_failed = False
         # When the latest poll began, so entities can tell if it saw a command
         self.poll_started_at = dt_util.utcnow()
         self.changes = ChangeHistory()
@@ -156,11 +157,12 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         not tested. A solar power sensor needs its energy sensor too, or its
         panels would be left out.
         """
-        totals = self.client.get_power_totals()
-        clamps = ("AC Battery", "Storage", "Generation & Battery")
-        if any(clamp in totals for clamp in clamps):
+        devices = self.client.get_devices_sync()
+        if any(device.kind == LIBBI for device in devices):
             return False
-        if any(device.kind == LIBBI for device in self.client.get_devices_sync()):
+        # Also the clamps of a device that dropped out, or the method would switch
+        clamps = ("AC Battery", "Storage", "Generation & Battery")
+        if any(clamp.name in clamps for device in devices for clamp in device.clamps):
             return False
         options = self.config_entry.options
         return bool(
@@ -201,15 +203,24 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         """Today's change of the solar energy sensor in kWh, from its statistics."""
         if "recorder" not in self.hass.config.components:
             return None
-        statistics = await get_instance(self.hass).async_add_executor_job(
-            statistic_during_period,
-            self.hass,
-            start_of_day,
-            None,
-            entity_id,
-            {"change"},
-            {"energy": UnitOfEnergy.KILO_WATT_HOUR},
-        )
+        try:
+            statistics = await get_instance(self.hass).async_add_executor_job(
+                statistic_during_period,
+                self.hass,
+                start_of_day,
+                None,
+                entity_id,
+                {"change"},
+                {"energy": UnitOfEnergy.KILO_WATT_HOUR},
+            )
+        except Exception as exception:
+            if not self._solar_energy_failed:
+                _LOGGER.warning(
+                    "Could not read the statistics of %s: %s", entity_id, exception
+                )
+            self._solar_energy_failed = True
+            return None
+        self._solar_energy_failed = False
         change = statistics.get("change")
         # No statistics yet today, unless the sensor itself is gone
         if change is None and self.hass.states.get(entity_id):

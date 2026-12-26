@@ -1561,10 +1561,18 @@ async def test_house_energy_adds_up_power_with_a_battery_clamp(
     mock_myenergi: None,
     clamp: str,
 ) -> None:
-    """The cloud totals do not hold these clamps, so power is added up instead."""
-    with patch(
-        "pymyenergi.client.MyenergiClient.get_power_totals",
-        return_value={clamp: 0},
+    """The cloud totals do not hold these clamps, so power is added up instead.
+
+    A device that drops out leaves the power totals. Its clamps still count, so
+    House energy does not switch method and jump.
+    """
+    with (
+        patch("pymyenergi.client.MyenergiClient.get_power_totals", return_value={}),
+        patch(
+            "pymyenergi.base_device.CT.name",
+            new_callable=PropertyMock,
+            return_value=clamp,
+        ),
     ):
         house = await _set_up_with_history(hass, HISTORY)
 
@@ -1616,7 +1624,11 @@ async def test_house_energy_needs_todays_history_of_every_device(
     """
     with (
         # The site's battery clamps would end the balance
-        patch("pymyenergi.client.MyenergiClient.get_power_totals", return_value={}),
+        patch(
+            "pymyenergi.base_device.CT.name",
+            new_callable=PropertyMock,
+            return_value="None",
+        ),
         patch("pymyenergi.eddi.Eddi.refresh_history_data"),
         patch("pymyenergi.eddi.Eddi.is_gone", new_callable=PropertyMock) as is_gone,
     ):
