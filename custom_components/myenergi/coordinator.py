@@ -19,6 +19,9 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util.unit_conversion import PowerConverter
+from pymyenergi import EDDI
+from pymyenergi import LIBBI
+from pymyenergi import ZAPPI
 from pymyenergi.client import MyenergiClient
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
@@ -27,6 +30,8 @@ from pymyenergi.tariff import Price
 from pymyenergi.tariff import prices_from_intervals
 from pymyenergi.tariff import prices_from_schedules
 
+from .const import CONF_FAST_HISTORY
+from .const import CONF_HISTORY_INTERVAL
 from .const import CONF_SCAN_INTERVAL
 from .const import CONF_SOLAR_POWER_SENSOR
 from .const import DOMAIN
@@ -57,6 +62,14 @@ MAX_SCAN_INTERVAL = timedelta(minutes=5)
 TARIFF_SCAN_INTERVAL = timedelta(minutes=60)
 # Today's energy totals change slowly and are a full day of data per device
 HISTORY_INTERVAL = timedelta(minutes=5)
+MIN_HISTORY_INTERVAL = timedelta(minutes=1)
+MAX_HISTORY_INTERVAL = timedelta(minutes=15)
+# While a device charges, heats or discharges, the totals change fast
+BUSY_HISTORY_INTERVAL = timedelta(minutes=1)
+# More than this on a device's own clamps is charging or heating, not standby
+BUSY_POWER = 100
+# Home Assistant may run a poll up to a second early; it must still count
+POLL_TOLERANCE = timedelta(seconds=5)
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -77,6 +90,12 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
         self._history_read_at: datetime | None = None
         self._history_failed = False
+        self._history_interval = timedelta(
+            minutes=entry.options.get(
+                CONF_HISTORY_INTERVAL, HISTORY_INTERVAL.total_seconds() / 60
+            )
+        )
+        self._fast_history = entry.options.get(CONF_FAST_HISTORY, True)
         # When the latest poll began, so entities can tell if it saw a command
         self.poll_started_at = dt_util.utcnow()
         self.changes = ChangeHistory()
@@ -146,6 +165,14 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             self.hass, now + INVERTER_START_TIME
         )
 
+    def _is_busy(self) -> bool:
+        """Whether a Zappi, Eddi or Libbi is using or giving energy."""
+        return any(
+            abs(device.ct_groups.get("ct_internal_load") or 0) > BUSY_POWER
+            for device in self.client.get_devices_sync()
+            if device.kind in (ZAPPI, EDDI, LIBBI)
+        )
+
     def _history_is_due(self, now: datetime, start_of_day: datetime) -> bool:
         """Whether today's energy history needs to be read on this poll."""
         if self._history_read_at is None or self._history_read_at < start_of_day:
@@ -155,10 +182,14 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         # A day has 23 or 25 hours when the clock changes, so count in local time.
         tomorrow = dt_util.as_local(start_of_day) + timedelta(days=1)
         end_of_day = dt_util.start_of_local_day(tomorrow)
-        before_midnight = now >= dt_util.as_utc(end_of_day) - HISTORY_INTERVAL
-        if before_midnight and not self._history_failed:
-            return True
-        return now - self._history_read_at >= HISTORY_INTERVAL
+        interval = self._history_interval
+        # A failed read waits the chosen interval, also while busy
+        if not self._history_failed:
+            if now >= dt_util.as_utc(end_of_day) - interval:
+                return True
+            if self._fast_history and self._is_busy():
+                interval = BUSY_HISTORY_INTERVAL
+        return now - self._history_read_at >= interval - POLL_TOLERANCE
 
     async def _async_refresh_history(self, now: datetime, start_of_day: datetime):
         """Read today's energy totals. A failure keeps the totals read before."""

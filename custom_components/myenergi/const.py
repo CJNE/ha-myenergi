@@ -17,6 +17,10 @@ PLATFORMS = [SENSOR, BINARY_SENSOR, SELECT, NUMBER, SWITCH, BUTTON]
 
 # Configuration and options
 CONF_SCAN_INTERVAL = "scan_interval"
+# Minutes between reads of today's energy totals
+CONF_HISTORY_INTERVAL = "history_interval"
+# Read the totals every minute while a device uses or gives energy
+CONF_FAST_HISTORY = "fast_history_when_busy"
 # Solar power from another integration, only used for the house sensors
 CONF_SOLAR_POWER_SENSOR = "solar_power_sensor"
 CONF_USERNAME = "username"

@@ -43,6 +43,7 @@ from custom_components.myenergi.const import CONF_APP_PASSWORD
 from custom_components.myenergi.const import CONF_USERNAME
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
+from . import async_fire_time_changed
 from . import create_mock_myenergi_config_entry
 from . import get_entity_id
 from . import load_diagnostics
@@ -566,13 +567,17 @@ async def test_device_gone_from_the_reply_is_unavailable_after_five_minutes(
     assert hass.states.get(eddi_mode).state == mode_before
 
 
+# A device in the recorded site is busy, which would read the totals every minute
+NO_FAST_HISTORY = {"fast_history_when_busy": False}
+
+
 async def _set_up_at(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, time: str
 ) -> None:
     """Set up the integration with the clock at this UTC time."""
     await hass.config.async_set_time_zone("UTC")
     freezer.move_to(f"{time}+00:00")
-    entry = create_mock_myenergi_config_entry(hass)
+    entry = create_mock_myenergi_config_entry(hass, options=NO_FAST_HISTORY)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
@@ -640,7 +645,7 @@ async def test_history_when_the_clock_changes(
     """
     await hass.config.async_set_time_zone("Europe/London")
     freezer.move_to(f"{start}+00:00")
-    entry = create_mock_myenergi_config_entry(hass)
+    entry = create_mock_myenergi_config_entry(hass, options=NO_FAST_HISTORY)
     with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -701,3 +706,61 @@ async def test_failed_first_history_read_retries_the_setup(
         await hass.async_block_till_done()
 
     assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+@pytest.mark.parametrize(
+    ("options", "load", "minutes"),
+    [
+        pytest.param({}, 0, 5, id="default"),
+        pytest.param({"history_interval": 1}, 0, 1, id="chosen-shortest"),
+        pytest.param({"history_interval": 15}, 0, 15, id="chosen-longest"),
+        pytest.param({}, 7000, 1, id="charging"),
+        pytest.param({}, -2000, 1, id="discharging"),
+        pytest.param({}, 60, 5, id="standby-is-not-busy"),
+        pytest.param({"fast_history_when_busy": False}, 7000, 5, id="switched-off"),
+    ],
+)
+async def test_history_interval(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    options: dict,
+    load: int,
+    minutes: int,
+) -> None:
+    """Totals are read at the chosen interval, and every minute while busy."""
+    await hass.config.async_set_time_zone("UTC")
+    freezer.move_to("2026-12-23 12:00:00+00:00")
+    entry = create_mock_myenergi_config_entry(hass, options=options)
+
+    def clamps(device) -> None:
+        device.ct_groups = {"ct_internal_load": load}
+
+    with (
+        patch("pymyenergi.client.MyenergiClient.refresh_history") as history,
+        patch("pymyenergi.base_device.BaseDevice.refresh_ct_groups", clamps),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        for _ in range(minutes - 1):
+            await next_poll(hass, freezer)
+        assert history.await_count == 1
+
+        await next_poll(hass, freezer)
+
+    assert history.await_count == 2
+
+
+async def test_history_read_counts_a_poll_that_is_just_early(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, mock_myenergi: HubApi
+) -> None:
+    """Home Assistant may poll a fraction of a second early; that read is not skipped."""
+    with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
+        await _set_up_at(hass, freezer, "2026-12-23 12:00:00")
+        for _ in range(4):
+            await next_poll(hass, freezer)
+        freezer.tick(timedelta(seconds=55))
+        async_fire_time_changed(hass, fire_all=True)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert history.await_count == 2
