@@ -1,6 +1,8 @@
 """Adds config flow for myenergi."""
 
 import logging
+from collections.abc import Mapping
+from typing import Any
 
 import httpx
 import voluptuous as vol
@@ -379,7 +381,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
     async def async_step_user(self, user_input=None):
         """Ask for the options. Logins are changed under Reconfigure."""
         errors = {}
-        values = self.config_entry.options
+        values: Mapping[str, Any] = self.config_entry.options
         if user_input is not None:
             options = {**self.config_entry.options, **user_input}
             # The form leaves out a field that was emptied

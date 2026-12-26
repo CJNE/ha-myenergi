@@ -25,6 +25,7 @@ from homeassistant.util.unit_conversion import PowerConverter
 from pymyenergi import EDDI
 from pymyenergi import LIBBI
 from pymyenergi import ZAPPI
+from pymyenergi.base_device import MeteredDevice
 from pymyenergi.client import MyenergiClient
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
@@ -182,7 +183,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             return None
         house = imported - exported + solar
         for device in self.client.get_devices_sync():
-            if device.kind not in (ZAPPI, EDDI):
+            if not isinstance(device, MeteredDevice) or device.kind == LIBBI:
                 continue
             if device.history_start != start_of_day:
                 # A device that is gone used nothing that can still be read
