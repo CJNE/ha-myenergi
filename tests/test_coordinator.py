@@ -764,3 +764,24 @@ async def test_history_read_counts_a_poll_that_is_just_early(
         await hass.async_block_till_done(wait_background_tasks=True)
 
     assert history.await_count == 2
+
+
+async def test_a_long_interval_does_not_widen_the_reads_before_midnight(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+) -> None:
+    """Only the last 5 minutes of the day are read at every poll, as before."""
+    await hass.config.async_set_time_zone("UTC")
+    freezer.move_to("2026-12-23 23:48:00+00:00")
+    entry = create_mock_myenergi_config_entry(
+        hass, options={**NO_FAST_HISTORY, "history_interval": 15}
+    )
+    with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        history.reset_mock()
+
+        await next_poll(hass, freezer)
+
+    history.assert_not_called()
