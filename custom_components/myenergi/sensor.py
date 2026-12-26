@@ -383,7 +383,7 @@ HUB_SENSORS = (
     # Home power with corrections, see the coordinator
     _power(
         "house_power",
-        "House power - corrected",
+        "House power (corrected)",
         value_fn=lambda coordinator: coordinator.house_power,
     ),
 )
@@ -398,7 +398,7 @@ HOME_ENERGY = _energy(
 )
 HOUSE_ENERGY = _energy(
     "energy_house",
-    "House energy - corrected",
+    "House energy (corrected)",
     state_class=SensorStateClass.TOTAL,
     value_fn=lambda coordinator: coordinator.house_power,
 )
