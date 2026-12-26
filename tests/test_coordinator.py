@@ -23,6 +23,7 @@ from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
 from unittest.mock import patch
+from unittest.mock import PropertyMock
 
 import pytest
 from botocore.exceptions import ClientError
@@ -778,6 +779,36 @@ async def test_a_long_interval_does_not_widen_the_reads_before_midnight(
         hass, options={**NO_FAST_HISTORY, "history_interval": 15}
     )
     with patch("pymyenergi.client.MyenergiClient.refresh_history") as history:
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        history.reset_mock()
+
+        await next_poll(hass, freezer)
+
+    history.assert_not_called()
+
+
+async def test_a_gone_device_does_not_keep_the_totals_busy(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+) -> None:
+    """The last reading of a device that dropped out is old, not charging."""
+    freezer.move_to("2026-12-23 12:00:00+00:00")
+    entry = create_mock_myenergi_config_entry(hass)
+
+    def clamps(device) -> None:
+        device.ct_groups = {"ct_internal_load": 7000}
+
+    with (
+        patch("pymyenergi.client.MyenergiClient.refresh_history") as history,
+        patch("pymyenergi.base_device.BaseDevice.refresh_ct_groups", clamps),
+        patch(
+            "pymyenergi.base_device.BaseDevice.is_gone",
+            new_callable=PropertyMock,
+            return_value=True,
+        ),
+    ):
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
         history.reset_mock()
