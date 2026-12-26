@@ -22,8 +22,8 @@ import logging
 from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
-from unittest.mock import patch
 from unittest.mock import PropertyMock
+from unittest.mock import patch
 
 import pytest
 from botocore.exceptions import ClientError
