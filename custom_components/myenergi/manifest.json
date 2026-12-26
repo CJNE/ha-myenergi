@@ -1,6 +1,9 @@
 {
   "domain": "myenergi",
   "name": "myenergi",
+  "after_dependencies": [
+    "recorder"
+  ],
   "categories": [
     "energy.ev_charging",
     "energy.solar_batteries",

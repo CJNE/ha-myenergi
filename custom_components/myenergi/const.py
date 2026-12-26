@@ -23,6 +23,8 @@ CONF_HISTORY_INTERVAL = "history_interval"
 CONF_FAST_HISTORY = "fast_history_when_busy"
 # Solar power from another integration, only used for the house sensors
 CONF_SOLAR_POWER_SENSOR = "solar_power_sensor"
+# Its energy, for the energy balance of House energy
+CONF_SOLAR_ENERGY_SENSOR = "solar_energy_sensor"
 CONF_USERNAME = "username"
 CONF_PASSWORD = "password"
 CONF_APP_EMAIL = "app_email"
