@@ -1670,3 +1670,16 @@ async def test_green_energy_sensors_start_disabled(
     assert {entry.disabled_by for entry in green} == {
         er.RegistryEntryDisabler.INTEGRATION
     }
+
+
+async def test_own_use_of_a_zappi_and_eddi_is_called_charge_power(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
+) -> None:
+    """A Zappi and an Eddi say "Charge power"; the clamps keep their own type."""
+    site = load_diagnostics("eddi2_harvi2_zappi2")
+    await set_up(hass, mock_config_entry, site)
+
+    names = [state.name for state in hass.states.async_all("sensor")]
+    assert sum(name.endswith(" Charge power") for name in names) == 4
+    assert not any(name.endswith(" Internal load power") for name in names)
+    assert any(name.endswith(" CT1 internal load power") for name in names)

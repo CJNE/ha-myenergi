@@ -286,11 +286,15 @@ def _boost_amount(key: str, name: str) -> MyenergiSensorDescription:
     )
 
 
-def _ct_group_power(key: str) -> MyenergiSensorDescription:
+def _ct_group_power(key: str, kind: str) -> MyenergiSensorDescription:
     """The total power of all clamps of one type."""
+    name = f"{_ct_group_label(key)} power"
+    if key == "ct_internal_load" and kind in (ZAPPI, EDDI):
+        # What the device itself uses
+        name = "Charge power"
     return _power(
         f"power-{key}",
-        f"{_ct_group_label(key)} power",
+        name,
         icon=None,
         value_fn=lambda device: device.ct_groups.get(key),
         clamp_type_fn=lambda _: key,
@@ -648,7 +652,7 @@ def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescr
     """
     descriptions = [
         *COMMON_SENSORS,
-        *(_ct_group_power(key) for key in device.ct_keys),
+        *(_ct_group_power(key, device.kind) for key in device.ct_keys),
     ]
     if device.kind in (ZAPPI, EDDI):
         descriptions += ZAPPI_EDDI_SENSORS

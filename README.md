@@ -210,7 +210,7 @@ Energy and power:
 - `Consumed energy today` (kWh): what the Zappi used, from grid and solar together.
 - `Green energy today` (kWh): the part of `Consumed energy today` that myenergi counts as [green](#green-energy). Disabled by default.
 - `Charge added session` (kWh): added to the car in the current charging session.
-- `Internal load power` (W): what the Zappi uses now.
+- `Charge power` (W): what the Zappi uses now.
 - `CT1 internal load power` and similar (W): the same, for each built-in clamp.
 - `Internal load energy today` (kWh): the same use as `Consumed energy today`, measured by the clamp.
 
@@ -247,7 +247,7 @@ See [Changing a setting](#changing-a-setting) for what happens after you choose 
 - `Consumed energy today` (kWh): what the Eddi used, from grid and solar together.
 - `Green energy today` (kWh): the part that myenergi counts as [green](#green-energy). Disabled by default.
 - `Consumed energy session` (kWh): used in the current session.
-- `Internal load power` (W): what the Eddi uses now.
+- `Charge power` (W): what the Eddi uses now. An Eddi heats, but it counts as charging here.
 - `Status`: what the Eddi is doing.
 - `Active heater`: the heater in use, 1 or 2.
 - `Tank 1 temperature` and `Tank 2 temperature`: only if temperature sensors are fitted.
@@ -388,8 +388,8 @@ Select **Add device** for each one:
 
 | Device | **Device energy consumption** | **Device power consumption** |
 | --- | --- | --- |
-| Zappi | `Consumed energy today` | `Internal load power` |
-| Eddi | `Consumed energy today` | `Internal load power` |
+| Zappi | `Consumed energy today` | `Charge power` |
+| Eddi | `Consumed energy today` | `Charge power` |
 | House, the rest of the home (optional) | Hub: `House energy (corrected)` | Hub: `House power (corrected)` |
 
 - Do not add a Libbi here. It belongs under **Home battery storage**.
