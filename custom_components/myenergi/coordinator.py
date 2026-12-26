@@ -149,36 +149,62 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         # Home power already holds myenergi's own solar: take that out first
         return round(house_power - (self.client.power_generation or 0) + solar_power)
 
-    @property
-    def has_energy_balance(self) -> bool:
-        """Whether the cloud totals hold everything that House energy needs.
+    def _totals_hold_all(self, *clamp_types: str) -> bool:
+        """Whether the cloud totals miss nothing: no Libbi and no such clamps.
 
         They have no energy for battery clamps, and a balance with a Libbi is
-        not tested. A solar power sensor needs its energy sensor too, or its
-        panels would be left out.
+        not tested.
         """
         devices = self.client.get_devices_sync()
         if any(device.kind == LIBBI for device in devices):
             return False
         # Also the clamps of a device that dropped out, or the method would switch
-        clamps = ("AC Battery", "Storage", "Generation & Battery")
-        if any(clamp.name in clamps for device in devices for clamp in device.clamps):
-            return False
+        return not any(
+            clamp.name in clamp_types for device in devices for clamp in device.clamps
+        )
+
+    @property
+    def has_home_energy_balance(self) -> bool:
+        """Whether the cloud totals hold everything that Home energy needs.
+
+        Home power leaves out "Storage" and "Generation & Battery" clamps, so
+        Home energy does too.
+        """
+        return self._totals_hold_all("AC Battery")
+
+    @property
+    def has_house_energy_balance(self) -> bool:
+        """Whether the cloud totals hold everything that House energy needs.
+
+        A solar power sensor needs its energy sensor too, or its panels would be
+        left out.
+        """
         options = self.config_entry.options
-        return bool(
+        return self._totals_hold_all(
+            "AC Battery", "Storage", "Generation & Battery"
+        ) and bool(
             options.get(CONF_SOLAR_ENERGY_SENSOR)
             or not options.get(CONF_SOLAR_POWER_SENSOR)
         )
 
     @property
+    def home_energy(self) -> float | None:
+        """Today's Home energy, with the solar that myenergi measures, in kWh."""
+        return self._energy_balance(self.client.energy_generated)
+
+    @property
     def house_energy(self) -> float | None:
-        """Today's House energy: import - export + solar - Zappi - Eddi, in kWh."""
+        """Today's House energy, with the chosen solar sensor if any, in kWh."""
+        if not self.config_entry.options.get(CONF_SOLAR_ENERGY_SENSOR):
+            return self.home_energy
+        read_for, solar = self._solar_energy or (None, None)
+        if read_for != dt_util.as_utc(dt_util.start_of_local_day()):
+            return None
+        return self._energy_balance(solar)
+
+    def _energy_balance(self, solar: float | None) -> float | None:
+        """Return import - export + solar - Zappi - Eddi of today, in kWh."""
         start_of_day = dt_util.as_utc(dt_util.start_of_local_day())
-        solar = self.client.energy_generated
-        if self.config_entry.options.get(CONF_SOLAR_ENERGY_SENSOR):
-            read_for, solar = self._solar_energy or (None, None)
-            if read_for != start_of_day:
-                solar = None
         imported = self.client.energy_imported
         exported = self.client.energy_exported
         if imported is None or exported is None or solar is None:

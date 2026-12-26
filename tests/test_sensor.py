@@ -1138,6 +1138,8 @@ async def _start_home_energy(
     return entry
 
 
+# With a Libbi, the energy is added up from power
+@pytest.mark.parametrize("site", ["libbi1"])
 async def test_home_energy_adds_up_home_power(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -1157,6 +1159,8 @@ async def test_home_energy_adds_up_home_power(
     assert float(_home_energy(hass).state) == pytest.approx(0.075, abs=0.001)
 
 
+# With a Libbi, the energy is added up from power
+@pytest.mark.parametrize("site", ["libbi1"])
 async def test_home_energy_starts_again_at_midnight(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -1179,6 +1183,8 @@ async def test_home_energy_starts_again_at_midnight(
     assert _home_energy(hass).attributes["last_reset"] == "2026-12-24T08:00:00+00:00"
 
 
+# With a Libbi, the energy is added up from power
+@pytest.mark.parametrize("site", ["libbi1"])
 async def test_home_energy_keeps_its_total_after_a_reload(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -1201,6 +1207,8 @@ async def test_home_energy_keeps_its_total_after_a_reload(
     assert float(_home_energy(hass).state) == 0
 
 
+# With a Libbi, the energy is added up from power
+@pytest.mark.parametrize("site", ["libbi1"])
 async def test_home_energy_keeps_its_total_after_a_reload_in_an_outage(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -1220,6 +1228,8 @@ async def test_home_energy_keeps_its_total_after_a_reload_in_an_outage(
     assert float(_home_energy(hass).state) == pytest.approx(0.05, abs=0.001)
 
 
+# With a Libbi, the energy is added up from power
+@pytest.mark.parametrize("site", ["libbi1"])
 async def test_home_energy_does_not_guess_a_long_gap(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -1236,6 +1246,8 @@ async def test_home_energy_does_not_guess_a_long_gap(
     assert float(_home_energy(hass).state) == pytest.approx(0.05, abs=0.001)
 
 
+# With a Libbi, the energy is added up from power
+@pytest.mark.parametrize("site", ["libbi1"])
 async def test_home_energy_bridges_a_missing_reading(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -1253,6 +1265,8 @@ async def test_home_energy_bridges_a_missing_reading(
     assert float(_home_energy(hass).state) == pytest.approx(0.05, abs=0.001)
 
 
+# With a Libbi, the energy is added up from power
+@pytest.mark.parametrize("site", ["libbi1"])
 async def test_home_energy_is_unknown_without_home_power(
     hass: HomeAssistant, mock_myenergi: HubApi, home_power: PropertyMock
 ) -> None:
@@ -1283,12 +1297,14 @@ async def test_house_sensors_equal_home_when_nothing_needs_correcting(
     mock_myenergi: HubApi,
     home_power: PropertyMock,
 ) -> None:
-    """Without a solar sensor or hybrid inverter, house and home power are equal."""
+    """Without a solar sensor or hybrid inverter, house and home are equal."""
     await _start_home_energy(hass, freezer, "2026-12-24 20:00:30+00:00")
     await next_poll(hass, freezer, timedelta(minutes=5))
 
     assert _house_power(hass) == "600"
-    assert float(_home_energy(hass).state) == pytest.approx(0.05, abs=0.001)
+    house_energy = hass.states.get(get_entity_id(hass, "sensor", f"{HUB}-energy_house"))
+    assert float(_home_energy(hass).state) > 0
+    assert _home_energy(hass).state == house_energy.state
 
 
 @pytest.mark.parametrize(
@@ -1403,7 +1419,7 @@ async def test_house_energy_adds_up_corrected_power(
     """House energy is made from the corrected power, not from home power.
 
     House goes from 18599 W to 21099 W in 5 minutes: 19849 W x 1/12 hour is
-    1.654 kWh. Home stays 14372 W, which is 1.198 kWh.
+    1.654 kWh.
     next_poll adds a second, hence the wider margin.
     """
     freezer.move_to("2026-12-24 20:00:30+00:00")
@@ -1419,7 +1435,6 @@ async def test_house_energy_adds_up_corrected_power(
 
     house = hass.states.get(get_entity_id(hass, "sensor", f"{HUB}-energy_house"))
     assert float(house.state) == pytest.approx(1.654, abs=0.01)
-    assert float(_home_energy(hass).state) == pytest.approx(1.198, abs=0.01)
 
 
 async def test_house_sensors_survive_a_bad_solar_value(
@@ -1539,6 +1554,49 @@ async def test_house_energy_is_the_balance_of_the_cloud_totals(
     house = await _set_up_with_history(hass, HISTORY)
 
     assert house.state == "7.0"
+
+
+@pytest.mark.parametrize("site", ["zappi1"])
+@pytest.mark.parametrize(
+    ("clamp", "expected"),
+    [
+        pytest.param("None", 7, id="no-battery"),
+        # Home power leaves these two out as well
+        pytest.param("Storage", 7, id="storage"),
+        pytest.param("Generation & Battery", 7, id="generation-and-battery"),
+        pytest.param("AC Battery", 0, id="ac-battery-adds-up-power"),
+    ],
+)
+async def test_home_energy_is_the_balance_of_the_cloud_totals(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    clamp: str,
+    expected: float,
+) -> None:
+    """Home energy adds up with the other totals: 10 - 2 + 3 - 4 = 7 kWh.
+
+    Home power counts "AC Battery" clamps, and the totals do not hold those.
+    """
+    with patch(
+        "pymyenergi.base_device.CT.name", new_callable=PropertyMock, return_value=clamp
+    ):
+        await _set_up_with_history(hass, HISTORY)
+
+    assert float(_home_energy(hass).state) == expected
+
+
+@pytest.mark.parametrize("site", ["zappi1"])
+async def test_home_energy_ignores_the_solar_sensors(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+) -> None:
+    """Home energy keeps myenergi's own solar, like Home power."""
+    hass.states.async_set("sensor.roof_power", "100", {"unit_of_measurement": "W"})
+    await _set_up_with_history(
+        hass, HISTORY, {CONF_SOLAR_POWER_SENSOR: "sensor.roof_power"}
+    )
+
+    assert _home_energy(hass).state == "7.0"
 
 
 @pytest.mark.parametrize("site", ["zappi1"])

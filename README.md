@@ -168,8 +168,8 @@ Energy (kWh):
 - `Grid export energy today`: sent to the grid.
 - `Solar generation energy today`: made by your solar panels. Needs a "Generation" CT clamp.
 - `Green energy today`: [green energy](#green-energy) used by one of your devices. Disabled by default. With more than one Zappi or Eddi it is not a total, so use the sensor of each device instead.
-- `Home energy today`: `Home power` added up over time.
-- `House energy (corrected)`: what the rest of the home used, without Zappi and Eddi. See [How House energy is calculated](#how-house-energy-is-calculated).
+- `Home energy today`: the energy of `Home power`. See [How Home and House energy are calculated](#how-home-and-house-energy-are-calculated).
+- `House energy (corrected)`: what the rest of the home used, without Zappi and Eddi. See [How Home and House energy are calculated](#how-home-and-house-energy-are-calculated).
 
 Power (W):
 
@@ -183,13 +183,16 @@ Power (W):
 
 Which one to use? Take the two **House** sensors. The two **Home** sensors stay for existing dashboards and show the same value if you have no such clamps and no solar sensor chosen.
 
-`Home energy today` is an estimate made by Home Assistant. Short peaks between two updates are missed, and so is the time Home Assistant is off.
+#### How Home and House energy are calculated
 
-#### How House energy is calculated
+Both are grid import - grid export + solar - Zappi - Eddi, from today's energy totals, so they add up with the other energy sensors. Only House energy uses a solar energy sensor that you choose. The value changes when those are read, and it can go down a little, for example while you export. After a restart it is right again at once.
 
-House energy is grid import - grid export + solar - Zappi - Eddi, from today's energy totals. It changes when those are read, and it can go down a little, for example while you export. After a restart it is right again at once.
+The totals have no energy for battery clamps. In these cases Home Assistant adds up the power over time instead:
 
-The totals have no energy for battery clamps. With a Libbi, an "AC Battery", "Storage" or "Generation & Battery" clamp, or a solar power sensor without a solar energy sensor, House energy is `House power (corrected)` added up over time instead. That is an estimate, like `Home energy today`.
+- `Home energy today`: with a Libbi or an "AC Battery" clamp.
+- `House energy (corrected)`: with a Libbi, an "AC Battery", "Storage" or "Generation & Battery" clamp, or with a solar power sensor without a solar energy sensor.
+
+That is an estimate. Short peaks between two updates are missed, and so is the time Home Assistant is off.
 
 The hub also has `Grid voltage`, `Grid frequency`, `Firmware` and `Serial number`.
 
