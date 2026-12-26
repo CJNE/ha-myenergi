@@ -124,11 +124,13 @@ All options have a default, so you can skip this step. To change them:
 3. Change the options and save.
 
 - **Update interval (seconds)**: how often the integration reads your devices. The default is 60 seconds, the minimum 10 and the maximum 300.
+- **Energy totals interval (minutes)**: how often the "today" energy totals are read, from 1 to 15. The default is 5. It is never more often than the update interval.
+- **Dynamic updates while charging**: when on, the totals are read every minute while your Zappi, Eddi or Libbi charges, heats or discharges. When off, only the interval above is used. It is on by default.
 - **Solar power sensor (optional)**: a solar sensor from another integration, for when myenergi does not measure your solar panels. See [Solar from another integration](#solar-from-another-integration).
 
 Some values have their own pace, whatever interval you set:
 
-- The "today" energy totals are read every 5 minutes. If that fails, they keep their last value while the other data carries on.
+- If reading the "today" energy totals fails, they keep their last value while the other data carries on.
 - With the app login, the Libbi charge target and charging from the grid are read every 5 minutes. A change made in the myenergi app can take that long to show.
 - The account tariff is read once an hour.
 

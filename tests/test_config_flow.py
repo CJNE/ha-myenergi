@@ -18,6 +18,8 @@ from pymyenergi.exceptions import WrongCredentials
 
 from custom_components.myenergi.const import CONF_APP_EMAIL
 from custom_components.myenergi.const import CONF_APP_PASSWORD
+from custom_components.myenergi.const import CONF_FAST_HISTORY
+from custom_components.myenergi.const import CONF_HISTORY_INTERVAL
 from custom_components.myenergi.const import CONF_PASSWORD
 from custom_components.myenergi.const import CONF_SCAN_INTERVAL
 from custom_components.myenergi.const import CONF_SOLAR_POWER_SENSOR
@@ -37,6 +39,9 @@ APP_INPUT = {
     CONF_APP_EMAIL: MOCK_APP_CONFIG[CONF_APP_EMAIL],
     CONF_APP_PASSWORD: MOCK_APP_CONFIG[CONF_APP_PASSWORD],
 }
+
+# What the options form fills in when these fields are left alone
+HISTORY_DEFAULTS = {CONF_HISTORY_INTERVAL: 5, CONF_FAST_HISTORY: True}
 
 
 async def _submit_hub_login(hass):
@@ -290,6 +295,8 @@ async def test_options_flow(hass):
     # Logins are changed under Reconfigure, not here
     assert list(result["data_schema"].schema) == [
         CONF_SCAN_INTERVAL,
+        CONF_HISTORY_INTERVAL,
+        CONF_FAST_HISTORY,
         CONF_SOLAR_POWER_SENSOR,
     ]
 
@@ -303,7 +310,7 @@ async def test_options_flow(hass):
     assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
 
     # Verify that the options were updated
-    assert entry.options == {CONF_SCAN_INTERVAL: 22}
+    assert entry.options == {CONF_SCAN_INTERVAL: 22, **HISTORY_DEFAULTS}
 
 
 async def test_options_flow_sets_and_clears_the_solar_sensor(hass):
@@ -323,7 +330,7 @@ async def test_options_flow_sets_and_clears_the_solar_sensor(hass):
         await hass.config_entries.options.async_configure(
             result["flow_id"], user_input=user_input
         )
-        assert entry.options == user_input
+        assert entry.options == {**HISTORY_DEFAULTS, **user_input}
 
 
 async def test_options_flow_refuses_our_own_sensor_as_solar_sensor(hass):
@@ -629,3 +636,35 @@ async def test_update_interval_has_help_text(hass):
     prefix = f"component.{DOMAIN}.options.step.user.data_description."
     assert translations[f"{prefix}scan_interval"]
     assert translations[f"{prefix}solar_power_sensor"]
+
+
+async def test_options_flow_sets_the_history_interval(hass):
+    """The totals interval and the faster reads can be chosen."""
+    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+
+    user_input = {
+        CONF_SCAN_INTERVAL: 60,
+        CONF_HISTORY_INTERVAL: 15,
+        CONF_FAST_HISTORY: False,
+    }
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input=user_input
+    )
+
+    assert entry.options == user_input
+
+
+@pytest.mark.parametrize("minutes", [0, 16])
+async def test_options_flow_refuses_a_history_interval_out_of_range(hass, minutes):
+    """The totals are read every 1 to 15 minutes."""
+    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"],
+            user_input={CONF_SCAN_INTERVAL: 60, CONF_HISTORY_INTERVAL: minutes},
+        )

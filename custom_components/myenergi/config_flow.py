@@ -12,6 +12,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.httpx_client import get_async_client
+from homeassistant.helpers.selector import BooleanSelector
 from homeassistant.helpers.selector import EntitySelector
 from homeassistant.helpers.selector import EntitySelectorConfig
 from homeassistant.helpers.selector import NumberSelector
@@ -27,6 +28,8 @@ from pymyenergi.exceptions import WrongCredentials
 
 from .const import CONF_APP_EMAIL
 from .const import CONF_APP_PASSWORD
+from .const import CONF_FAST_HISTORY
+from .const import CONF_HISTORY_INTERVAL
 from .const import CONF_PASSWORD
 from .const import CONF_SCAN_INTERVAL
 from .const import CONF_SOLAR_POWER_SENSOR
@@ -34,7 +37,10 @@ from .const import CONF_USERNAME
 from .const import DOCS_URL
 from .const import DOMAIN
 from .const import REAUTH_APP_LOGIN
+from .coordinator import HISTORY_INTERVAL
+from .coordinator import MAX_HISTORY_INTERVAL
 from .coordinator import MAX_SCAN_INTERVAL
+from .coordinator import MIN_HISTORY_INTERVAL
 from .coordinator import MIN_SCAN_INTERVAL
 from .coordinator import SCAN_INTERVAL
 
@@ -404,6 +410,23 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                             min=min_interval, max=max_interval, step=1
                         ),
                     ),
+                    vol.Required(
+                        CONF_HISTORY_INTERVAL,
+                        default=self.config_entry.options.get(
+                            CONF_HISTORY_INTERVAL,
+                            HISTORY_INTERVAL.total_seconds() / 60,
+                        ),
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=MIN_HISTORY_INTERVAL.total_seconds() / 60,
+                            max=MAX_HISTORY_INTERVAL.total_seconds() / 60,
+                            step=1,
+                        ),
+                    ),
+                    vol.Required(
+                        CONF_FAST_HISTORY,
+                        default=self.config_entry.options.get(CONF_FAST_HISTORY, True),
+                    ): BooleanSelector(),
                     vol.Optional(
                         CONF_SOLAR_POWER_SENSOR,
                         description={
