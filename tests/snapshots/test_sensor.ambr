@@ -2969,7 +2969,7 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'House energy - corrected',
+    'object_id_base': 'House energy (corrected)',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 2,
@@ -2977,7 +2977,7 @@
     }),
     'original_device_class': <SensorDeviceClass.ENERGY: 'energy'>,
     'original_icon': None,
-    'original_name': 'House energy - corrected',
+    'original_name': 'House energy (corrected)',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -2991,7 +2991,7 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House energy - corrected',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House energy (corrected)',
       'integration': 'myenergi',
       <SensorEntityStateAttribute.LAST_RESET: 'last_reset'>: '2026-12-24T08:00:00+00:00',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
@@ -3029,7 +3029,7 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'House power - corrected',
+    'object_id_base': 'House power (corrected)',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -3037,7 +3037,7 @@
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
     'original_icon': 'mdi:flash',
-    'original_name': 'House power - corrected',
+    'original_name': 'House power (corrected)',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -3051,7 +3051,7 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House power - corrected',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House power (corrected)',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
@@ -7810,7 +7810,7 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'House energy - corrected',
+    'object_id_base': 'House energy (corrected)',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 2,
@@ -7818,7 +7818,7 @@
     }),
     'original_device_class': <SensorDeviceClass.ENERGY: 'energy'>,
     'original_icon': None,
-    'original_name': 'House energy - corrected',
+    'original_name': 'House energy (corrected)',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -7832,7 +7832,7 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House energy - corrected',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House energy (corrected)',
       'integration': 'myenergi',
       <SensorEntityStateAttribute.LAST_RESET: 'last_reset'>: '2026-12-24T08:00:00+00:00',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
@@ -7870,7 +7870,7 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'House power - corrected',
+    'object_id_base': 'House power (corrected)',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 0,
@@ -7878,7 +7878,7 @@
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
     'original_icon': 'mdi:flash',
-    'original_name': 'House power - corrected',
+    'original_name': 'House power (corrected)',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -7892,7 +7892,7 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House power - corrected',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House power (corrected)',
       <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
