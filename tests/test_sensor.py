@@ -1690,10 +1690,23 @@ async def test_own_use_of_a_zappi_and_eddi_is_called_charge(
     assert "Test Zappi 1 CT1 internal load power" in names
 
 
-@pytest.mark.parametrize("site", ["libbi1"])
-async def test_own_power_of_a_libbi_is_called_charge_power(
-    hass: HomeAssistant, init_integration: ConfigEntry
+async def _set_up_with_libbi_power(
+    hass: HomeAssistant, entry: ConfigEntry, power: int | None
 ) -> None:
-    """A Libbi uses the same name as a Zappi and an Eddi."""
-    names = {state.name for state in hass.states.async_all("sensor")}
-    assert "Test Libbi 1 Charge power" in names
+    """Set up a Libbi that charges with this many watts; negative discharges."""
+    site = load_diagnostics("libbi1")
+    libbi = find_device(site, "libbi", 10000041)
+    libbi["ectt1"] = "Internal Load"
+    if power is not None:
+        libbi["ectp1"] = power
+    await set_up(hass, entry, site)
+
+
+async def test_own_power_of_a_libbi_is_called_charge_power(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
+) -> None:
+    """A Libbi uses the same name as a Zappi; discharging is negative."""
+    await _set_up_with_libbi_power(hass, mock_config_entry, -457)
+
+    states = {state.name: state.state for state in hass.states.async_all("sensor")}
+    assert states["Test Libbi 1 Charge power"] == "-457"
