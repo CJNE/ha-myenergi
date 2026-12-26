@@ -611,14 +611,14 @@ LIBBI_SENSORS = (
     _energy("grid_import", "Grid import energy today"),
     _energy("grid_export", "Grid export energy today"),
     _power(
-        "charge_power",
-        "Charge power",
+        "battery_charge_power",
+        "Battery charge power",
         value_fn=_libbi_charge_power,
         exists_fn=_has_own_clamp,
     ),
     _power(
-        "discharge_power",
-        "Discharge power",
+        "battery_discharge_power",
+        "Battery discharge power",
         value_fn=_libbi_discharge_power,
         exists_fn=_has_own_clamp,
     ),
