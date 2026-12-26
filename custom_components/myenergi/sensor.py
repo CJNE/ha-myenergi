@@ -533,6 +533,24 @@ EDDI_SENSORS = (
     _clamp(6),
 )
 
+
+def _libbi_charge_power(libbi) -> int | None:
+    """Return the power going into the battery, or None without a reading."""
+    power = libbi.ct_groups.get("ct_internal_load")
+    return None if power is None else max(0, power)
+
+
+def _libbi_discharge_power(libbi) -> int | None:
+    """Return the power coming out of the battery, or None without a reading."""
+    power = libbi.ct_groups.get("ct_internal_load")
+    return None if power is None else max(0, -power)
+
+
+def _has_own_clamp(device) -> bool:
+    """Whether the device sends its own power."""
+    return "ct_internal_load" in device.ct_keys
+
+
 LIBBI_SENSORS = (
     MyenergiSensorDescription(
         key="state_of_charge",
@@ -592,6 +610,18 @@ LIBBI_SENSORS = (
     ),
     _energy("grid_import", "Grid import energy today"),
     _energy("grid_export", "Grid export energy today"),
+    _power(
+        "battery_charge_power",
+        "Battery charge power",
+        value_fn=_libbi_charge_power,
+        exists_fn=_has_own_clamp,
+    ),
+    _power(
+        "battery_discharge_power",
+        "Battery discharge power",
+        value_fn=_libbi_discharge_power,
+        exists_fn=_has_own_clamp,
+    ),
     _energy("battery_charge", "Battery charge energy today"),
     _energy("battery_discharge", "Battery discharge energy today"),
     _energy("generated", "Solar generation energy today"),
