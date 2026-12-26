@@ -457,12 +457,41 @@ The clamp totals can show 0.0, because the hourly history from myenergi may not 
 
 ## Account electricity tariff
 
-Entering your myenergi **app email and password** (the optional fields when you
-set up the integration, or later under **Reconfigure**) adds the account
-electricity tariff. These need the app login specifically; the serial number and
-API key alone are not enough.
+The integration shows what electricity costs you: the price now, the next half
+hour, and today's lowest, highest, and average price. You can use these prices
+in the Energy dashboard, in graphs, and in automations.
 
-These appear on a separate device, named after your site with "account" added:
+The prices come from your myenergi account, based on your tariff. With a saved
+half-hourly schedule, they come from that schedule. With a dynamic tariff, they
+are the half-hour prices that myenergi publishes. Tomorrow's prices appear in
+the early afternoon.
+
+Dynamic prices can leave out VAT, energy tax, and supplier costs. Compare them
+with your supplier before you use them to calculate costs.
+
+### Setting up your tariff at myenergi
+
+1. Sign in to [myaccount](https://myaccount.myenergi.com) with your app email
+   and password.
+2. Open **Location Settings**, edit the details, choose your supplier and
+   tariff, and save.
+3. Open **Tariff** and check the prices.
+
+If your supplier is listed but your tariff is not, and you have a cheaper
+period, myenergi advises **Dual rate economy 7**. See
+[how to set up your electricity tariff](https://support.myenergi.com/hc/en-gb/articles/13030242074897-How-to-Set-up-your-Electricity-Tariff).
+
+The integration reads the tariff once an hour and never changes it.
+
+### Tariff entities
+
+Prerequisite:
+
+- The myenergi app login. It is an optional step when you add the integration.
+  To add it later, see [Changing a login](#changing-a-login).
+
+The entities appear on a separate device, named after your site with "account"
+added:
 
 | Entity                             | Value                                                              |
 | ---------------------------------- | ------------------------------------------------------------------ |
@@ -475,18 +504,101 @@ These appear on a separate device, named after your site with "account" added:
 | `Average import price today`       | The average of today's half hours                                  |
 | `Import prices for tomorrow`       | On when tomorrow's prices are known                                |
 
-The price sensors have the `start` and `end` of their half hour as attributes;
-the average has none. With a saved half-hourly schedule the prices come from
-that. Without one, as with a dynamic tariff, they are the half-hour prices
-myenergi publishes for your tariff. Tomorrow's prices are published in the early
-afternoon. Both are read as local time of Home Assistant, because they carry no
-timezone.
+The price sensors have the `start` and `end` of their half hour as attributes.
+The average has none. The integration reads the times as the local time of Home
+Assistant, because myenergi sends no time zone.
+
+Prices are per kWh in the currency set in Home Assistant, for example `GBP/kWh`
+or `EUR/kWh`. The integration does not convert currencies.
+
+Earlier versions showed pence or cents by default. After updating, Home
+Assistant shows a repair under **Settings** > **System** > **Repairs** saying
+that the unit of `Import price` changed. There, you can delete the old
+statistics or keep them. Change automations that compare `Import price` with a
+number: what was 10 pence is now 0.10.
+
+### Adding tax and extra costs
+
+The Energy dashboard has no field for VAT or a surcharge per kWh. To include
+them, create a template helper:
+
+1. Go to **Settings** > **Devices & services** > **Helpers** and select
+   **Create helper**.
+2. Select **Template**, then **Sensor**.
+3. In **Name**, enter `Import price incl tax`.
+4. In **State**, paste the template below.
+   - The numbers are examples. Use the ones on your bill.
+   - Replace `sensor.home_account_import_price` with your `Import price` sensor.
+5. In **Unit of measurement**, enter your unit, such as `EUR/kWh`.
+6. Under **Additional options**, in **Availability**, enter
+   `{{ has_value('sensor.home_account_import_price') }}`.
+7. Select **Submit**.
+
+```jinja
+{% set fee = 0.02 %}
+{% set energy_tax = 0.11 %}
+{% set vat = 1.21 %}
+{% set price = states('sensor.home_account_import_price') | float %}
+{{ ((price + fee + energy_tax) * vat) | round(4) }}
+```
+
+To use the result for costs, choose the new sensor as the current price in the
+[Energy dashboard](#electricity-grid). A standing charge is not a price per kWh,
+so leave it out of the template.
+
+### Showing the price forecast in a graph
+
+This graph uses the
+[ApexCharts Card](https://github.com/RomRider/apexcharts-card), which you can
+install with HACS. The card asks for the prices of today and tomorrow itself, so
+you don't need an extra sensor.
+
+1. Install ApexCharts Card.
+2. On your dashboard, select **Edit dashboard** > **Add card** > **Manual**.
+3. Paste the code below and select **Save**.
+   - Replace `sensor.home_account_import_price` with your `Import price` sensor.
+   - Use the same costs as in your template helper, or remove them.
+
+```yaml
+type: custom:apexcharts-card
+graph_span: 48h
+span:
+  start: day
+now:
+  show: true
+  label: Now
+header:
+  show: true
+  title: Import price
+series:
+  - entity: sensor.home_account_import_price
+    name: Price per kWh
+    type: column
+    float_precision: 3
+    show:
+      in_header: false
+    data_generator: |
+      const points = [];
+      for (const day of [moment(), moment().add(1, "day")]) {
+        const reply = await hass.callWS({
+          type: "call_service",
+          domain: "myenergi",
+          service: "get_prices",
+          service_data: { date: day.format("YYYY-MM-DD") },
+          return_response: true,
+        });
+        for (const p of reply.response.prices) {
+          points.push([p.start, (p.price + 0.02 + 0.11) * 1.21]);
+        }
+      }
+      return points;
+```
 
 ### Price forecast
 
 The action `myenergi.get_prices` returns the half-hour prices of a day. Choose
 `date`, or leave it out for today. With more than one myenergi account, also
-give `config_entry_id`.
+give `config_entry_id`. You can use the action in your own automations.
 
 ```yaml
 action: myenergi.get_prices
@@ -506,21 +618,8 @@ prices:
 
 A day without published prices gives an empty list.
 
-The price is shown as myenergi gives it. Taxes and supplier costs may not be
-included, so compare it with your supplier before using it for costs.
-
-The price is per kWh in the currency set in Home Assistant, for example
-`GBP/kWh` or `EUR/kWh`, so the Energy dashboard can use it. The integration does
-not convert currencies.
-
-Earlier versions showed pence or cents by default. After updating, Home
-Assistant shows a repair under **Settings > System > Repairs** saying the unit of
-`Import price` changed. Delete the old statistics there, or keep them. Change
-automations that compare `Import price` with a number: what was 10 pence is now
-0.10.
-
-To change your supplier, tariff or prices, use the myenergi app or website. The
-integration only reads them.
+The action returns the prices as myenergi gives them, per kWh, without the costs
+you added above.
 
 ## Troubleshooting
 
