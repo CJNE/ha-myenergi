@@ -592,8 +592,8 @@ LIBBI_SENSORS = (
     ),
     _energy("grid_import", "Grid import energy today"),
     _energy("grid_export", "Grid export energy today"),
-    _energy("battery_charge", "Battery charge energy today"),
-    _energy("battery_discharge", "Battery discharge energy today"),
+    _energy("battery_charge", "Charge energy today"),
+    _energy("battery_discharge", "Discharge energy today"),
     _energy("generated", "Solar generation energy today"),
     # A setting, not a measurement or a counter: no state class
     MyenergiSensorDescription(
