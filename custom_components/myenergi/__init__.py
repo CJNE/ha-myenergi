@@ -10,6 +10,7 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -133,10 +134,12 @@ async def async_remove_config_entry_device(
 
     That is the account device once the app login is removed, a device that the
     cloud no longer reports with its clamps device, and a clamps device without
-    sensors.
+    sensors. A refusal is raised, so that the user reads why.
     """
     if (DOMAIN, f"{entry.entry_id}-account") in device.identifiers:
-        return not entry.data.get(CONF_APP_EMAIL)
+        if entry.data.get(CONF_APP_EMAIL):
+            raise _refuse_delete("account_in_use")
+        return True
     if any(str(identifier).endswith("-clamps") for _, identifier in device.identifiers):
         if not er.async_entries_for_device(
             er.async_get(hass), device.id, include_disabled_entities=True
@@ -144,8 +147,15 @@ async def async_remove_config_entry_device(
             return True
     # Without a loaded entry it is not known which devices are still there
     if entry.state is not ConfigEntryState.LOADED:
-        return False
-    return not _is_in_use(entry.runtime_data.client, device)
+        raise _refuse_delete("delete_not_loaded")
+    if _is_in_use(entry.runtime_data.client, device):
+        raise _refuse_delete("device_in_use")
+    return True
+
+
+def _refuse_delete(key: str) -> HomeAssistantError:
+    """Return the error that Home Assistant shows instead of deleting a device."""
+    return HomeAssistantError(translation_domain=DOMAIN, translation_key=key)
 
 
 def _is_in_use(client: MyenergiClient, device: DeviceEntry) -> bool:
