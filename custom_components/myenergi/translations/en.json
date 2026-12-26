@@ -128,7 +128,7 @@
           "scan_interval": "How often Home Assistant reads your devices. A shorter interval sends more requests to myenergi.",
           "history_interval": "How often today's energy totals are read, such as Grid import energy today. It is never more often than the update interval.",
           "fast_history_when_busy": "Read the totals every minute while your Zappi, Eddi or Libbi charges, heats or discharges.",
-          "solar_power_sensor": "For energy tracking only. Use this when myenergi does not measure your solar panels. The value replaces myenergi's own solar value in House power - corrected and House energy - corrected. It is not sent to myenergi: your Zappi, Eddi and Libbi cannot see it and will not change how they charge or heat. Do not choose panels that myenergi already measures with a Generation & Battery clamp, or they count twice. For a hybrid inverter without that clamp, choose the sensor of its AC output."
+          "solar_power_sensor": "For energy tracking only. Use this when myenergi does not measure your solar panels. The value replaces myenergi's own solar value in House power (corrected) and House energy (corrected). It is not sent to myenergi: your Zappi, Eddi and Libbi cannot see it and will not change how they charge or heat. Do not choose panels that myenergi already measures with a Generation & Battery clamp, or they count twice. For a hybrid inverter without that clamp, choose the sensor of its AC output."
         }
       }
     }
