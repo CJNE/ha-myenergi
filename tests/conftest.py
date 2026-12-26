@@ -5,6 +5,7 @@ from collections.abc import Awaitable
 from collections.abc import Callable
 from collections.abc import Iterator
 from typing import Any
+from unittest.mock import PropertyMock
 from unittest.mock import patch
 
 import pytest
@@ -132,3 +133,17 @@ def set_device_field(
         await next_poll(hass, freezer)
 
     return set_field
+
+
+@pytest.fixture
+def entity_registry_enabled_by_default() -> Iterator[None]:
+    """Enable every entity, also those that start disabled.
+
+    The test package for the minimum Home Assistant version has no such fixture.
+    """
+    with patch(
+        "homeassistant.helpers.entity.Entity.entity_registry_enabled_default",
+        new_callable=PropertyMock,
+        return_value=True,
+    ):
+        yield
