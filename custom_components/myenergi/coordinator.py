@@ -256,7 +256,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         return any(
             abs(device.ct_groups.get("ct_internal_load") or 0) > BUSY_POWER
             for device in self.client.get_devices_sync()
-            if device.kind in (ZAPPI, EDDI, LIBBI)
+            if device.kind in (ZAPPI, EDDI, LIBBI) and not device.is_gone
         )
 
     def _history_is_due(self, now: datetime, start_of_day: datetime) -> bool:
