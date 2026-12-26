@@ -6,6 +6,7 @@ import httpx
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.components.sensor import SensorStateClass
 from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
@@ -32,6 +33,7 @@ from .const import CONF_FAST_HISTORY
 from .const import CONF_HISTORY_INTERVAL
 from .const import CONF_PASSWORD
 from .const import CONF_SCAN_INTERVAL
+from .const import CONF_SOLAR_ENERGY_SENSOR
 from .const import CONF_SOLAR_POWER_SENSOR
 from .const import CONF_USERNAME
 from .const import DOCS_URL
@@ -376,12 +378,19 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
 
     async def async_step_user(self, user_input=None):
         """Ask for the options. Logins are changed under Reconfigure."""
+        errors = {}
+        values = self.config_entry.options
         if user_input is not None:
             options = {**self.config_entry.options, **user_input}
             # The form leaves out a field that was emptied
-            if CONF_SOLAR_POWER_SENSOR not in user_input:
-                options.pop(CONF_SOLAR_POWER_SENSOR, None)
-            return self.async_create_entry(data=options)
+            for key in (CONF_SOLAR_POWER_SENSOR, CONF_SOLAR_ENERGY_SENSOR):
+                if key not in user_input:
+                    options.pop(key, None)
+            energy_sensor = user_input.get(CONF_SOLAR_ENERGY_SENSOR)
+            if not energy_sensor or self._has_total_statistics(energy_sensor):
+                return self.async_create_entry(data=options)
+            errors[CONF_SOLAR_ENERGY_SENSOR] = "no_statistics"
+            values = options
 
         # House power as its own solar sensor would grow at every update
         own_entities = [
@@ -430,9 +439,7 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                     vol.Optional(
                         CONF_SOLAR_POWER_SENSOR,
                         description={
-                            "suggested_value": self.config_entry.options.get(
-                                CONF_SOLAR_POWER_SENSOR
-                            )
+                            "suggested_value": values.get(CONF_SOLAR_POWER_SENSOR)
                         },
                     ): EntitySelector(
                         EntitySelectorConfig(
@@ -441,6 +448,27 @@ class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
                             exclude_entities=own_entities,
                         )
                     ),
+                    vol.Optional(
+                        CONF_SOLAR_ENERGY_SENSOR,
+                        description={
+                            "suggested_value": values.get(CONF_SOLAR_ENERGY_SENSOR)
+                        },
+                    ): EntitySelector(
+                        EntitySelectorConfig(
+                            domain=Platform.SENSOR,
+                            device_class=SensorDeviceClass.ENERGY,
+                            exclude_entities=own_entities,
+                        )
+                    ),
                 }
             ),
+            errors=errors,
+        )
+
+    def _has_total_statistics(self, entity_id: str) -> bool:
+        """Whether Home Assistant keeps the statistics of a total for a sensor."""
+        state = self.hass.states.get(entity_id)
+        return state is not None and state.attributes.get("state_class") in (
+            SensorStateClass.TOTAL,
+            SensorStateClass.TOTAL_INCREASING,
         )

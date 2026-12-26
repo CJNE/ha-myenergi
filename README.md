@@ -136,16 +136,17 @@ Some values have their own pace, whatever interval you set:
 
 ### Solar from another integration
 
-If myenergi has no CT clamp on your solar panels, it does not know what they make. `Home power` is then too low. If another integration has a solar power sensor (W or kW), open **Configure** on the myenergi integration and choose it under **Solar power sensor**. `House power - corrected` and `House energy - corrected` then use it.
+If myenergi has no CT clamp on your solar panels, it does not know what they make. `Home power` is then too low. If another integration has a solar power sensor (W or kW), open **Configure** on the myenergi integration and choose it under **Solar power sensor**. `House power (corrected)` then uses it.
+
+Also choose the total energy (kWh) sensor of the same panels under **Solar energy sensor**, so that `House energy (corrected)` uses it too. Without it, House energy is estimated from House power. The sensor needs the state class `total` or `total_increasing`. Its value can be 5 minutes behind.
 
 **This is for energy tracking only.** The value stays in Home Assistant and is not sent to myenergi. Your Zappi, Eddi and Libbi cannot see it and will not change how they charge or heat. For that, myenergi needs its own CT clamp on the solar system.
 
 - The sensor replaces myenergi's own solar value, it is not added to it. For two solar systems, add them up with a Home Assistant helper first and choose that.
 - Does a "Generation & Battery" clamp measure your hybrid inverter? It always counts, also next to a solar sensor. Choose a sensor for your other panels only, otherwise the same panels count twice.
 - For a hybrid inverter without that clamp, choose the sensor of its AC output, not of the panels. Otherwise the battery is left out.
-- When the sensor is unavailable, `House power - corrected` is unknown. At night, and in the hour after sunrise and before sunset, it counts as 0 W, because many inverters switch off when there is no sun.
-- `House energy - corrected` is an estimate, just like `Home energy today`.
-- Did you rename the solar sensor's entity ID? Then choose it again.
+- When the sensor is unavailable, `House power (corrected)` is unknown. At night, and in the hour after sunrise and before sunset, it counts as 0 W, because many inverters switch off when there is no sun.
+- Did you rename a solar sensor's entity ID? Then choose it again.
 
 ## What each entity means
 
@@ -165,7 +166,7 @@ Energy (kWh):
 - `Solar generation energy today`: made by your solar panels. Needs a "Generation" CT clamp.
 - `Green energy today`: green energy used by one of your devices. With more than one Zappi or Eddi it is not a total, so use the sensor of each device instead.
 - `Home energy today`: `Home power` added up over time.
-- `House energy - corrected`: `House power - corrected` added up over time.
+- `House energy (corrected)`: what the rest of the home used, without Zappi and Eddi. See [How House energy is calculated](#how-house-energy-is-calculated).
 
 Power (W):
 
@@ -175,11 +176,17 @@ Power (W):
 - `Battery power`: measured by "AC Battery" clamps, positive when the battery discharges. A Libbi is not included. You only get this sensor if you have such a clamp.
 - `Total charging power`: everything your Zappi, Eddi and Libbi use together. A Libbi that discharges lowers it.
 - `Home power`: what the rest of the home uses, without Zappi, Eddi and Libbi. myenergi does not send this. It is calculated as grid + solar + battery - total charging.
-- `House power - corrected`: `Home power`, plus what your "Generation & Battery" clamps (hybrid inverter) and "Storage" clamps measure. It can also use a [solar sensor from another integration](#solar-from-another-integration).
+- `House power (corrected)`: `Home power`, plus what your "Generation & Battery" clamps (hybrid inverter) and "Storage" clamps measure. It can also use a [solar sensor from another integration](#solar-from-another-integration).
 
 Which one to use? Take the two **House** sensors. The two **Home** sensors stay for existing dashboards and show the same value if you have no such clamps and no solar sensor chosen.
 
-`Home energy today` and `House energy - corrected` are estimates made by Home Assistant. Short peaks between two updates are missed, and so is the time Home Assistant is off.
+`Home energy today` is an estimate made by Home Assistant. Short peaks between two updates are missed, and so is the time Home Assistant is off.
+
+#### How House energy is calculated
+
+House energy is grid import - grid export + solar - Zappi - Eddi, from today's energy totals. It changes when those are read, and it can go down a little, for example while you export. After a restart it is right again at once.
+
+The totals have no energy for battery clamps. With a Libbi, an "AC Battery", "Storage" or "Generation & Battery" clamp, or a solar power sensor without a solar energy sensor, House energy is `House power (corrected)` added up over time instead. That is an estimate, like `Home energy today`.
 
 The hub also has `Grid voltage`, `Grid frequency`, `Firmware` and `Serial number`.
 
@@ -362,7 +369,7 @@ Leave this section empty. It is for a meter that measures the whole home. Home A
 home = grid import + solar + battery discharge - grid export - battery charge
 ```
 
-That calculation already gives the right total, with your Zappi and Eddi included. `House energy - corrected` and `Home energy today` leave them out, so your home's total would be too low.
+That calculation already gives the right total, with your Zappi and Eddi included. `House energy (corrected)` and `Home energy today` leave them out, so your home's total would be too low.
 
 ### Individual electrical devices
 
@@ -372,12 +379,12 @@ Select **Add device** for each one:
 | --- | --- | --- |
 | Zappi | `Consumed energy today` | `Internal load power` |
 | Eddi | `Consumed energy today` | `Internal load power` |
-| House, the rest of the home (optional) | Hub: `House energy - corrected` | Hub: `House power - corrected` |
+| House, the rest of the home (optional) | Hub: `House energy (corrected)` | Hub: `House power (corrected)` |
 
 - Do not add a Libbi here. It belongs under **Home battery storage**.
 - Without House, the dashboard shows the rest of the home as untracked consumption.
 - If you add House and also devices such as a washing machine, set House as **Upstream device** of those devices. Otherwise they count twice.
-- House energy is an estimate, so the devices may not add up exactly to the total.
+- The devices may not add up exactly to the total.
 
 ### Use each kind of energy once
 
@@ -406,7 +413,7 @@ All sensors below are in kWh. "Today" counters start again at local midnight.
 │        │◄─ Grid export energy today ──│               │                              └───────┘
 │        │                              │               │
 └────────┘                              │               │                              ┌───────┐
-                                        │               │── House energy - corrected ─►│ House │
+                                        │               │── House energy (corrected) ─►│ House │
                                         │               │                              └───────┘
                                         └───┬───────────┘
                                             │       ▲

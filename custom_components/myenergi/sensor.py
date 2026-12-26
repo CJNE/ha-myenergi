@@ -383,7 +383,7 @@ HUB_SENSORS = (
     # Home power with corrections, see the coordinator
     _power(
         "house_power",
-        "House power - corrected",
+        "House power (corrected)",
         value_fn=lambda coordinator: coordinator.house_power,
     ),
 )
@@ -398,7 +398,7 @@ HOME_ENERGY = _energy(
 )
 HOUSE_ENERGY = _energy(
     "energy_house",
-    "House energy - corrected",
+    "House energy (corrected)",
     state_class=SensorStateClass.TOTAL,
     value_fn=lambda coordinator: coordinator.house_power,
 )
@@ -674,8 +674,8 @@ async def async_setup_entry(hass, entry, async_add_devices):
         if description.exists_fn(coordinator)
     ]
     sensors += [
-        MyenergiEnergyFromPowerSensor(coordinator, entry, description)
-        for description in (HOME_ENERGY, HOUSE_ENERGY)
+        MyenergiEnergyFromPowerSensor(coordinator, entry, HOME_ENERGY),
+        MyenergiHouseEnergySensor(coordinator, entry, HOUSE_ENERGY),
     ]
     registry = er.async_get(hass)
     registered = {
@@ -971,6 +971,21 @@ class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
     def native_value(self) -> float | None:
         """Return today's energy in kWh."""
         return None if self._energy is None else round(self._energy, 3)
+
+
+class MyenergiHouseEnergySensor(MyenergiEnergyFromPowerSensor):
+    """`House energy (corrected)`: the balance of the cloud totals.
+
+    Where the totals miss a part, House power is added up instead.
+    """
+
+    @property
+    def native_value(self) -> float | None:
+        """Return today's energy in kWh."""
+        if not self.coordinator.has_energy_balance:
+            return super().native_value
+        energy = self.coordinator.house_energy
+        return None if energy is None else round(energy, 3)
 
 
 class MyenergiSensor(MyenergiEntity, SensorEntity):

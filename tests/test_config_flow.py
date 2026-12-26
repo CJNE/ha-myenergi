@@ -22,6 +22,7 @@ from custom_components.myenergi.const import CONF_FAST_HISTORY
 from custom_components.myenergi.const import CONF_HISTORY_INTERVAL
 from custom_components.myenergi.const import CONF_PASSWORD
 from custom_components.myenergi.const import CONF_SCAN_INTERVAL
+from custom_components.myenergi.const import CONF_SOLAR_ENERGY_SENSOR
 from custom_components.myenergi.const import CONF_SOLAR_POWER_SENSOR
 from custom_components.myenergi.const import CONF_USERNAME
 from custom_components.myenergi.const import DOCS_URL
@@ -298,6 +299,7 @@ async def test_options_flow(hass):
         CONF_HISTORY_INTERVAL,
         CONF_FAST_HISTORY,
         CONF_SOLAR_POWER_SENSOR,
+        CONF_SOLAR_ENERGY_SENSOR,
     ]
 
     # Enter some fake data into the form
@@ -668,3 +670,34 @@ async def test_options_flow_refuses_a_history_interval_out_of_range(hass, minute
             result["flow_id"],
             user_input={CONF_SCAN_INTERVAL: 60, CONF_HISTORY_INTERVAL: minutes},
         )
+
+
+async def test_options_flow_sets_and_clears_the_solar_energy_sensor(hass):
+    """The solar energy sensor is optional, and emptying the field removes it."""
+    hass.states.async_set("sensor.roof", "5", {"state_class": "total_increasing"})
+    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry.add_to_hass(hass)
+    for user_input in (
+        {CONF_SCAN_INTERVAL: 22, CONF_SOLAR_ENERGY_SENSOR: "sensor.roof"},
+        {CONF_SCAN_INTERVAL: 22},
+    ):
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], user_input=user_input
+        )
+        assert entry.options == {**HISTORY_DEFAULTS, **user_input}
+
+
+async def test_options_flow_refuses_a_solar_energy_sensor_without_statistics(hass):
+    """Today's solar energy is read from statistics, so the sensor needs them."""
+    hass.states.async_set("sensor.roof", "5")
+    entry = MockConfigEntry(domain=DOMAIN, data=MOCK_CONFIG, entry_id="test")
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        user_input={CONF_SCAN_INTERVAL: 60, CONF_SOLAR_ENERGY_SENSOR: "sensor.roof"},
+    )
+
+    assert result["errors"] == {CONF_SOLAR_ENERGY_SENSOR: "no_statistics"}

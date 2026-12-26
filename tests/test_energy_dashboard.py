@@ -10,6 +10,7 @@ currency, so the price must be in the main unit, not in pence.
 
 from datetime import timedelta
 from inspect import signature
+from unittest.mock import patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -23,6 +24,7 @@ from homeassistant.components.recorder.statistics import get_last_short_term_sta
 from homeassistant.components.recorder.tasks import StatisticsTask
 from homeassistant.components.recorder.util import session_scope
 from homeassistant.components.sensor.recorder import update_statistics_issues
+from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -31,6 +33,7 @@ from homeassistant.util import dt as dt_util
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 
+from custom_components.myenergi.const import CONF_SOLAR_ENERGY_SENSOR
 from custom_components.myenergi.const import DOMAIN
 
 from . import create_mock_myenergi_config_entry
@@ -492,3 +495,57 @@ async def test_a_failing_device_does_not_keep_yesterday_for_the_others(
 
     last_reset = hass.states.get(net).attributes["last_reset"]
     assert last_reset == "2026-12-24T08:00:00+00:00"
+
+
+@pytest.mark.parametrize("site", ["zappi1"])
+async def test_house_energy_uses_the_solar_energy_sensor(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+) -> None:
+    """Today's change of the chosen sensor replaces myenergi's solar energy.
+
+    The sensor goes from 100 to 102.5 kWh: 10 - 2 + 2.5 - 4 = 6.5 kWh.
+    """
+    freezer.move_to("2026-12-23 20:00:30+00:00")
+    assert await async_setup_component(hass, "sensor", {})
+    attributes = {
+        "device_class": "energy",
+        "unit_of_measurement": "kWh",
+        "state_class": "total_increasing",
+    }
+    for total in ("100", "102.5"):
+        hass.states.async_set("sensor.roof_energy", total, attributes)
+        await _compile_statistics(hass, freezer)
+
+    entry = create_mock_myenergi_config_entry(
+        hass, options={CONF_SOLAR_ENERGY_SENSOR: "sensor.roof_energy"}
+    )
+    history = {
+        "grid_import": 10.0,
+        "grid_export": 2.0,
+        "generated": 0.0,
+        "device_total": 4.0,
+    }
+    with patch("pymyenergi.zappi.Zappi.fetch_history_data", return_value=history):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+
+    house = _sensor(hass, "77889900ab-hub-test_username-energy_house")
+    assert hass.states.get(house).state == "6.5"
+
+
+@pytest.mark.parametrize("site", ["zappi1"])
+async def test_house_energy_is_unknown_when_the_solar_energy_sensor_is_gone(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+) -> None:
+    """A removed or renamed sensor is not counted as no solar."""
+    entry = create_mock_myenergi_config_entry(
+        hass, options={CONF_SOLAR_ENERGY_SENSOR: "sensor.removed"}
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    house = _sensor(hass, "77889900ab-hub-test_username-energy_house")
+    assert hass.states.get(house).state == STATE_UNKNOWN

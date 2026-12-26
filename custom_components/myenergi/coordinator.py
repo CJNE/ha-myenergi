@@ -7,9 +7,12 @@ from datetime import datetime
 from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
+from homeassistant.components.recorder import get_instance
+from homeassistant.components.recorder.statistics import statistic_during_period
 from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
+from homeassistant.const import UnitOfEnergy
 from homeassistant.const import UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.core import callback
@@ -33,6 +36,7 @@ from pymyenergi.tariff import prices_from_schedules
 from .const import CONF_FAST_HISTORY
 from .const import CONF_HISTORY_INTERVAL
 from .const import CONF_SCAN_INTERVAL
+from .const import CONF_SOLAR_ENERGY_SENSOR
 from .const import CONF_SOLAR_POWER_SENSOR
 from .const import DOMAIN
 from .const import REAUTH_APP_LOGIN
@@ -96,6 +100,8 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             )
         )
         self._fast_history = entry.options.get(CONF_FAST_HISTORY, True)
+        # Today's energy of the solar sensor, and the start of that day
+        self._solar_energy: tuple[datetime, float | None] | None = None
         # When the latest poll began, so entities can tell if it saw a command
         self.poll_started_at = dt_util.utcnow()
         self.changes = ChangeHistory()
@@ -140,6 +146,74 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             return None
         # Home power already holds myenergi's own solar: take that out first
         return round(house_power - (self.client.power_generation or 0) + solar_power)
+
+    @property
+    def has_energy_balance(self) -> bool:
+        """Whether the cloud totals hold everything that House energy needs.
+
+        They have no energy for battery clamps, and a balance with a Libbi is
+        not tested. A solar power sensor needs its energy sensor too, or its
+        panels would be left out.
+        """
+        totals = self.client.get_power_totals()
+        clamps = ("AC Battery", "Storage", "Generation & Battery")
+        if any(clamp in totals for clamp in clamps):
+            return False
+        if any(device.kind == LIBBI for device in self.client.get_devices_sync()):
+            return False
+        options = self.config_entry.options
+        return bool(
+            options.get(CONF_SOLAR_ENERGY_SENSOR)
+            or not options.get(CONF_SOLAR_POWER_SENSOR)
+        )
+
+    @property
+    def house_energy(self) -> float | None:
+        """Today's House energy: import - export + solar - Zappi - Eddi, in kWh."""
+        start_of_day = dt_util.as_utc(dt_util.start_of_local_day())
+        solar = self.client.energy_generated
+        if self.config_entry.options.get(CONF_SOLAR_ENERGY_SENSOR):
+            read_for, solar = self._solar_energy or (None, None)
+            if read_for != start_of_day:
+                solar = None
+        imported = self.client.energy_imported
+        exported = self.client.energy_exported
+        if imported is None or exported is None or solar is None:
+            return None
+        house = imported - exported + solar
+        for device in self.client.get_devices_sync():
+            if device.kind not in (ZAPPI, EDDI):
+                continue
+            if device.history_start != start_of_day:
+                # A device that is gone used nothing that can still be read
+                if device.is_gone:
+                    continue
+                return None
+            if device.energy_total is None:
+                return None
+            house -= device.energy_total
+        return house
+
+    async def _read_solar_energy(
+        self, entity_id: str, start_of_day: datetime
+    ) -> float | None:
+        """Today's change of the solar energy sensor in kWh, from its statistics."""
+        if "recorder" not in self.hass.config.components:
+            return None
+        statistics = await get_instance(self.hass).async_add_executor_job(
+            statistic_during_period,
+            self.hass,
+            start_of_day,
+            None,
+            entity_id,
+            {"change"},
+            {"energy": UnitOfEnergy.KILO_WATT_HOUR},
+        )
+        change = statistics.get("change")
+        # No statistics yet today, unless the sensor itself is gone
+        if change is None and self.hass.states.get(entity_id):
+            return 0.0
+        return change
 
     def _read_solar_power(self, entity_id: str) -> float | None:
         """Read the solar sensor in W, None when it has no usable value."""
@@ -212,6 +286,12 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             self._history_failed = True
         else:
             self._history_failed = False
+            # Read with the cloud totals, so that both are from the same moment
+            if entity_id := self.config_entry.options.get(CONF_SOLAR_ENERGY_SENSOR):
+                self._solar_energy = (
+                    start_of_day,
+                    await self._read_solar_energy(entity_id, start_of_day),
+                )
         self._history_read_at = now
 
     async def _async_update_data(self):

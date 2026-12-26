@@ -46,6 +46,7 @@ from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.myenergi.const import CONF_SOLAR_ENERGY_SENSOR
 from custom_components.myenergi.const import CONF_SOLAR_POWER_SENSOR
 from custom_components.myenergi.const import DOMAIN
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
@@ -1280,14 +1281,12 @@ async def test_house_sensors_equal_home_when_nothing_needs_correcting(
     mock_myenergi: HubApi,
     home_power: PropertyMock,
 ) -> None:
-    """Without a solar sensor or hybrid inverter, house and home show the same."""
+    """Without a solar sensor or hybrid inverter, house and home power are equal."""
     await _start_home_energy(hass, freezer, "2026-12-24 20:00:30+00:00")
     await next_poll(hass, freezer, timedelta(minutes=5))
 
     assert _house_power(hass) == "600"
-    house = hass.states.get(get_entity_id(hass, "sensor", f"{HUB}-energy_house"))
-    assert house.state == _home_energy(hass).state
-    assert float(house.state) == pytest.approx(0.05, abs=0.001)
+    assert float(_home_energy(hass).state) == pytest.approx(0.05, abs=0.001)
 
 
 @pytest.mark.parametrize(
@@ -1507,3 +1506,132 @@ async def test_existing_diagnostic_power_sensor_becomes_regular(
     updated = registry.async_get(existing.entity_id)
     assert updated is not None
     assert updated.entity_category is None
+
+
+# A day with 10 kWh imported, 2 exported, 3 of solar and 4 used by the Zappi
+HISTORY = {
+    "grid_import": 10.0,
+    "grid_export": 2.0,
+    "generated": 3.0,
+    "device_total": 4.0,
+}
+
+
+async def _set_up_with_history(
+    hass: HomeAssistant, history: dict, options: dict | None = None
+) -> State:
+    """Set up with this history of today; return `House energy (corrected)`."""
+    entry = create_mock_myenergi_config_entry(hass, options=options)
+    with patch("pymyenergi.zappi.Zappi.fetch_history_data", return_value=history):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    return hass.states.get(get_entity_id(hass, "sensor", f"{HUB}-energy_house"))
+
+
+@pytest.mark.parametrize("site", ["zappi1"])
+async def test_house_energy_is_the_balance_of_the_cloud_totals(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+) -> None:
+    """House energy is import - export + solar - Zappi and Eddi: 7 kWh here."""
+    house = await _set_up_with_history(hass, HISTORY)
+
+    assert house.state == "7.0"
+
+
+@pytest.mark.parametrize("site", ["zappi1"])
+@pytest.mark.parametrize("missing", ["grid_import", "device_total"])
+async def test_house_energy_is_unknown_when_a_total_is_missing(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    missing: str,
+) -> None:
+    """A balance with a part missing would be wrong, so there is none."""
+    house = await _set_up_with_history(hass, {**HISTORY, missing: None})
+
+    assert house.state == STATE_UNKNOWN
+
+
+@pytest.mark.parametrize("site", ["zappi1"])
+@pytest.mark.parametrize("clamp", ["AC Battery", "Storage", "Generation & Battery"])
+async def test_house_energy_adds_up_power_with_a_battery_clamp(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    clamp: str,
+) -> None:
+    """The cloud totals do not hold these clamps, so power is added up instead."""
+    with patch(
+        "pymyenergi.client.MyenergiClient.get_power_totals",
+        return_value={clamp: 0},
+    ):
+        house = await _set_up_with_history(hass, HISTORY)
+
+    assert float(house.state) == 0
+
+
+@pytest.mark.parametrize("site", ["zappi1"])
+async def test_house_energy_adds_up_power_with_only_a_solar_power_sensor(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+) -> None:
+    """Without the sensor's energy, the balance would leave its panels out."""
+    hass.states.async_set("sensor.roof_power", "100", {"unit_of_measurement": "W"})
+    house = await _set_up_with_history(
+        hass, HISTORY, {CONF_SOLAR_POWER_SENSOR: "sensor.roof_power"}
+    )
+
+    assert float(house.state) == 0
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_house_energy_adds_up_power_with_a_libbi(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+) -> None:
+    """A balance with a Libbi is not tested on a real one, so power is added up."""
+    house = await _set_up_with_history(hass, HISTORY)
+
+    assert float(house.state) == 0
+
+
+@pytest.mark.parametrize("site", ["eddi2_harvi2_zappi1"])
+@pytest.mark.parametrize(
+    ("gone", "expected"),
+    [
+        pytest.param(True, "7.0", id="gone-device-is-left-out"),
+        pytest.param(False, STATE_UNKNOWN, id="device-without-todays-history"),
+    ],
+)
+async def test_house_energy_needs_todays_history_of_every_device(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+    gone: bool,
+    expected: str,
+) -> None:
+    """A device that cannot be read makes it unknown, one that is gone does not.
+
+    This site has two Eddis, which are the ones without history, and one Zappi.
+    """
+    with (
+        # The site's battery clamps would end the balance
+        patch("pymyenergi.client.MyenergiClient.get_power_totals", return_value={}),
+        patch("pymyenergi.eddi.Eddi.refresh_history_data"),
+        patch("pymyenergi.eddi.Eddi.is_gone", new_callable=PropertyMock) as is_gone,
+    ):
+        is_gone.return_value = gone
+        house = await _set_up_with_history(hass, HISTORY)
+
+    assert house.state == expected
+
+
+@pytest.mark.parametrize("site", ["zappi1"])
+async def test_house_energy_is_unknown_without_the_recorder(
+    hass: HomeAssistant,
+    mock_myenergi: None,
+) -> None:
+    """Today's solar energy comes from the recorder's statistics."""
+    house = await _set_up_with_history(
+        hass, HISTORY, {CONF_SOLAR_ENERGY_SENSOR: "sensor.roof_energy"}
+    )
+
+    assert house.state == STATE_UNKNOWN
