@@ -1688,3 +1688,12 @@ async def test_own_use_of_a_zappi_and_eddi_is_called_charge(
     assert {f"{device} Charge {name}" for device in devices} <= names
     # A single clamp keeps the type that myenergi gives it
     assert "Test Zappi 1 CT1 internal load power" in names
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_own_power_of_a_libbi_is_called_charge_power(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """A Libbi uses the same name as a Zappi and an Eddi."""
+    names = {state.name for state in hass.states.async_all("sensor")}
+    assert "Test Libbi 1 Charge power" in names
