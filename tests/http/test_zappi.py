@@ -21,6 +21,9 @@ from . import problems
 from . import send_status
 from . import status_with
 
+# The snapshots hold every entity, so also those that start disabled
+pytestmark = pytest.mark.usefixtures("entity_registry_enabled_by_default")
+
 # A little after the captured status, on the day of the captured history
 CAPTURED = datetime(2026, 12, 18, 19, 38, 30, tzinfo=UTC)
 
