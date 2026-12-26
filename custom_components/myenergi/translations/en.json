@@ -190,6 +190,15 @@
     "boost_needs_eco": {
       "message": "The Zappi only boosts in Eco or Eco+ mode. Change the charging mode first"
     },
+    "device_in_use": {
+      "message": "myenergi still reports this device, so it cannot be deleted on its own. To remove everything, delete the myenergi integration entry"
+    },
+    "account_in_use": {
+      "message": "The account device is used by the myenergi app login. To delete it, first clear the app login with Reconfigure"
+    },
+    "delete_not_loaded": {
+      "message": "myenergi is not loaded, so it is unknown which devices are still in use. Try again once it is loaded"
+    },
     "needs_app_login": {
       "message": "This needs the myenergi app login. Add it with Reconfigure"
     },

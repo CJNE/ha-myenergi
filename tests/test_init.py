@@ -28,6 +28,7 @@ from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pymyenergi.exceptions import MyenergiException
@@ -232,6 +233,40 @@ async def test_no_clamps_device_without_external_clamps(
     assert names == {"Test Zappi 1 clamps"}
 
 
+async def assert_delete_refused(
+    hass: HomeAssistant, entry: ConfigEntry, device: dr.DeviceEntry, reason: str
+) -> None:
+    """Deleting the device fails, with a message that says why."""
+    with pytest.raises(HomeAssistantError) as error:
+        await async_remove_config_entry_device(hass, entry, device)
+    assert error.value.translation_key == reason
+
+
+async def test_refused_delete_shows_the_reason(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """The user reads what to do instead, not just "rejected by integration"."""
+    hub = find_hub_device(hass, init_integration, MOCK_CONFIG[CONF_USERNAME])
+
+    with pytest.raises(HomeAssistantError) as error:
+        await async_remove_config_entry_device(hass, init_integration, hub)
+
+    assert str(error.value) == (
+        "myenergi still reports this device, so it cannot be deleted on its own. "
+        "To remove everything, delete the myenergi integration entry"
+    )
+
+
+async def test_device_cannot_be_deleted_while_not_loaded(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """Without a loaded entry it is not known which devices are still there."""
+    hub = find_hub_device(hass, init_integration, MOCK_CONFIG[CONF_USERNAME])
+    await hass.config_entries.async_unload(init_integration.entry_id)
+
+    await assert_delete_refused(hass, init_integration, hub, "delete_not_loaded")
+
+
 async def test_empty_clamps_device_can_be_deleted(
     hass: HomeAssistant,
     device_registry: dr.DeviceRegistry,
@@ -246,7 +281,7 @@ async def test_empty_clamps_device_can_be_deleted(
         )
         if device.name == "Test Zappi 1 clamps"
     )
-    assert not await async_remove_config_entry_device(hass, init_integration, clamps)
+    await assert_delete_refused(hass, init_integration, clamps, "device_in_use")
 
     for entity in er.async_entries_for_device(registry, clamps.id):
         registry.async_remove(entity.entity_id)
@@ -301,7 +336,7 @@ async def test_account_device_can_be_deleted_once_the_app_login_is_removed(
 
     # Home Assistant asks this before it deletes a device. Its websocket command
     # is not used here, as it leaves a thread behind on older Home Assistant.
-    assert not await async_remove_config_entry_device(hass, entry, account)
+    await assert_delete_refused(hass, entry, account, "account_in_use")
 
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_APP_EMAIL: "", CONF_APP_PASSWORD: ""}
@@ -309,7 +344,7 @@ async def test_account_device_can_be_deleted_once_the_app_login_is_removed(
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert not await async_remove_config_entry_device(hass, entry, hub)
+    await assert_delete_refused(hass, entry, hub, "device_in_use")
     assert await async_remove_config_entry_device(hass, entry, account)
 
 
@@ -809,12 +844,12 @@ async def test_device_the_cloud_left_out_can_be_deleted(
     }
 
     await poll_changed_site(hass, freezer, without_zappi)
-    assert not await async_remove_config_entry_device(hass, init_integration, zappi)
+    await assert_delete_refused(hass, init_integration, zappi, "device_in_use")
 
     freezer.tick(timedelta(minutes=5))
     assert await async_remove_config_entry_device(hass, init_integration, zappi)
     assert await async_remove_config_entry_device(hass, init_integration, clamps)
-    assert not await async_remove_config_entry_device(hass, init_integration, eddi)
+    await assert_delete_refused(hass, init_integration, eddi, "device_in_use")
 
 
 async def test_device_gone_before_a_restart_can_be_deleted(
@@ -834,4 +869,4 @@ async def test_device_gone_before_a_restart_can_be_deleted(
     await hass.async_block_till_done()
 
     assert await async_remove_config_entry_device(hass, init_integration, zappi)
-    assert not await async_remove_config_entry_device(hass, init_integration, hub)
+    await assert_delete_refused(hass, init_integration, hub, "device_in_use")
