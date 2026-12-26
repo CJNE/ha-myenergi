@@ -185,7 +185,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         interval = self._history_interval
         # A failed read waits the chosen interval, also while busy
         if not self._history_failed:
-            if now >= dt_util.as_utc(end_of_day) - interval:
+            if now >= dt_util.as_utc(end_of_day) - HISTORY_INTERVAL:
                 return True
             if self._fast_history and self._is_busy():
                 interval = BUSY_HISTORY_INTERVAL
