@@ -260,8 +260,8 @@ See [Changing a setting](#changing-a-setting) for what happens after you choose 
 
 - `Charge energy today` (kWh): went into the battery.
 - `Discharge energy today` (kWh): came out of the battery.
-- `Charge power` (W): positive when the battery charges, negative when it discharges. That is the opposite of the hub's `Battery power`.
-- `Battery charge power` and `Battery discharge power` (W): the same value, split into two sensors that are never negative.
+- `Battery power` (W): positive when the battery charges, negative when it discharges. That is the opposite of the hub's `Battery power`.
+- `Charge power` and `Discharge power` (W): the same value, split into two sensors that are never negative.
 - `DCPV power` (W): solar panels connected directly to the Libbi.
 - `State of charge` (%): how full the battery is.
 - `Battery size` (kWh) and `Inverter size` (kW): the size the Libbi reports. The usable capacity is a bit smaller than `Battery size`.
@@ -364,13 +364,13 @@ Select **Add battery system**, then **Only total in and out**:
 | **Energy charged into the battery** | `Charge energy today` |
 | **Energy discharged from the battery** | `Discharge energy today` |
 | **Type of power measurement** | **Inverted** |
-| **Battery power** | `Charge power` |
+| **Battery power** | `Battery power` |
 | **Battery state of charge sensor** | `State of charge` |
 | **Battery capacity** | Select **Enter manually** and enter the usable capacity |
 
-- **Inverted** is needed because `Charge power` is positive when the battery charges. Home Assistant expects the opposite. This comes from one recording of a Libbi. If charging shows as discharging, change it to **Standard**.
+- **Inverted** is needed because `Battery power` is positive when the battery charges. Home Assistant expects the opposite. This comes from one recording of a Libbi. If charging shows as discharging, change it to **Standard**.
 - Do not use `Battery size` as capacity. Home Assistant asks for the usable capacity, which is smaller: about 18.4 kWh for a 20 kWh Libbi. It only matters if you have more than one battery.
-- With solar panels connected directly to the Libbi (DCPV), `Charge power` includes that solar power, so it is not the power of the battery alone.
+- With solar panels connected directly to the Libbi (DCPV), `Battery power` includes that solar power, so it is not the power of the battery alone.
 - For a battery of another brand, use the energy sensors of its own integration. If an "AC Battery" clamp measures it, the hub's `Battery power` fits with type **Standard**.
 
 ### Home consumption
