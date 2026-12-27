@@ -185,6 +185,7 @@ class House:
                 {"energy": UnitOfEnergy.KILO_WATT_HOUR},
             )
         except Exception as exception:
+            # Everything: a solar sensor is extra, and may not take the devices down
             if not self._solar_energy_failed:
                 _LOGGER.warning(
                     "Could not read the statistics of %s: %s", entity_id, exception

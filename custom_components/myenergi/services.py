@@ -152,6 +152,7 @@ async def _async_get_prices(call: ServiceCall) -> ServiceResponse:
     try:
         prices = await coordinator.async_prices(day)
     except Exception as exception:
+        # Everything: the user gets one readable error, the debug log has the cause
         _LOGGER.debug("myenergi prices for %s failed: %s", day, exception)
         raise _error(HomeAssistantError, "prices_not_read") from exception
     return {
