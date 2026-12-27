@@ -297,10 +297,10 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
     def _async_start_half_hour(self, _now: datetime) -> None:
         """Show the prices of the new half hour, and read them when they are missing.
 
-        Nothing is read while every tariff entity is disabled.
 
         They are after midnight, when the prices of the new day were not out yet at
         the last read. A saved schedule holds every day, so it is not read again.
+        Nothing is read while every tariff entity is disabled.
         """
         if next(self.async_contexts(), None) is None:
             return
