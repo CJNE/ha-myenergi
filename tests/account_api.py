@@ -126,4 +126,8 @@ class AccountApi:
                 raise self.price_error
             prices = self.prices.get(query["dateOfTariff"][0], [])
             return {"content": {"energyPrices": prices, "currency": "cent"}}
+        if path == "/api/AccountAccess/LibbiMode":
+            return {"content": {query["serialNo"][0]: True}}
+        if path.endswith("/LibbiChargeSetup"):
+            return {"content": {"energyTarget": 12880}}
         raise AssertionError(f"The fake account API has no reply for {method} {url}")

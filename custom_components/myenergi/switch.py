@@ -5,6 +5,7 @@ from typing import Any
 from typing import override
 
 from homeassistant.components.switch import SwitchEntity
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from pymyenergi import LIBBI
@@ -13,11 +14,14 @@ from pymyenergi.base_device import BaseDevice
 from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
 from .entity import MyenergiEntity
+from .entity import wants_app_entity
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 # Send one command at a time to the myenergi cloud.
 PARALLEL_UPDATES = 1
+
+CHARGE_FROM_GRID = "charge_from_grid"
 
 
 async def async_setup_entry(
@@ -33,6 +37,7 @@ async def async_setup_entry(
         ChargeFromGridSwitch(coordinator, device, entry)
         for device in all_devices
         if device.kind == LIBBI
+        and wants_app_entity(hass, entry, Platform.SWITCH, device, CHARGE_FROM_GRID)
     )
 
 
@@ -51,7 +56,7 @@ class ChargeFromGridSwitch(MyenergiEntity, SwitchEntity):
         device: BaseDevice,
         config_entry: MyenergiConfigEntry,
     ) -> None:
-        super().__init__(coordinator, device, config_entry, "charge_from_grid")
+        super().__init__(coordinator, device, config_entry, CHARGE_FROM_GRID)
 
     @property
     @override

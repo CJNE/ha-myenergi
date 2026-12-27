@@ -7,6 +7,7 @@ from homeassistant.components.number import NumberEntity
 from homeassistant.components.number import NumberEntityDescription
 from homeassistant.const import PERCENTAGE
 from homeassistant.const import EntityCategory
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from pymyenergi import EDDI
@@ -19,11 +20,14 @@ from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
 from .entity import MyenergiEntity
 from .entity import cannot_run
+from .entity import wants_app_entity
 from .setting import MyenergiSettingDescription
 from .setting import MyenergiSettingEntity
 
 # Send one command at a time to the myenergi cloud.
 PARALLEL_UPDATES = 1
+
+CHARGE_TARGET = "Charge-Target"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -84,7 +88,9 @@ async def async_setup_entry(
             MyenergiSettingNumber(coordinator, device, entry, description)
             for description in NUMBERS.get(device.kind, ())
         ]
-        if device.kind == LIBBI:
+        if device.kind == LIBBI and wants_app_entity(
+            hass, entry, Platform.NUMBER, device, CHARGE_TARGET
+        ):
             numbers.append(TargetChargePercentSlider(coordinator, device, entry))
     async_add_devices(numbers)
 
@@ -127,7 +133,7 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
         device: BaseDevice,
         config_entry: MyenergiConfigEntry,
     ) -> None:
-        super().__init__(coordinator, device, config_entry, "Charge-Target")
+        super().__init__(coordinator, device, config_entry, CHARGE_TARGET)
 
     @property
     def _usable_wh(self) -> float:

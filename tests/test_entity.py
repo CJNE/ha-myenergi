@@ -20,7 +20,9 @@ from . import get_entity_id
 from . import next_poll
 from . import set_up_with_app_login
 from . import tariff_state
+from . import unique_ids
 from .account_api import AccountApi
+from .const import MOCK_APP_CONFIG
 from .hub_api import HubApi
 
 TEST_ZAPPI_SELECT_CHARGE_MODE = ("select", "77889900ab-10000021-charge_mode")
@@ -206,3 +208,38 @@ async def test_names_are_english_where_a_language_lacks_them(
     assert None not in names.values()
     assert names["sensor.test_zappi_1_ct4_grid_power"] == "CT4 grid power"
     assert names["select.test_zappi_1_charging_mode"] == "Charging mode"
+
+
+# With the values that the fake account sends for them
+NEED_APP_LOGIN = {
+    ("number", "77889900ab-10000041-Charge-Target"): "70",
+    ("sensor", "77889900ab-10000041-charge_target"): "12.88",
+    ("switch", "77889900ab-10000041-charge_from_grid"): "on",
+}
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_new_install_without_app_login_lacks_what_needs_it(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """A Libbi gets no entities that can never have a value."""
+    without = {unique_id for _, unique_id in NEED_APP_LOGIN}
+    assert without.isdisjoint(unique_ids(hass, init_integration))
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_app_login_adds_what_needs_it(
+    hass: HomeAssistant, init_integration: ConfigEntry, account_api: AccountApi
+) -> None:
+    """The entities appear with their value once the user adds the app login."""
+    hass.config_entries.async_update_entry(init_integration, data=MOCK_APP_CONFIG)
+    await hass.config_entries.async_reload(init_integration.entry_id)
+    await hass.async_block_till_done()
+
+    states = {
+        (platform, unique_id): hass.states.get(
+            get_entity_id(hass, platform, unique_id)
+        ).state
+        for platform, unique_id in NEED_APP_LOGIN
+    }
+    assert states == NEED_APP_LOGIN

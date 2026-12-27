@@ -69,12 +69,9 @@
 # ---
 # name: test_values[libbi]
   dict({
-    '10000041-Charge-Target': 'unknown',
     '10000041-battery_charge': '0.0',
     '10000041-battery_discharge': '0.0',
     '10000041-battery_size': '20.4',
-    '10000041-charge_from_grid': 'unknown',
-    '10000041-charge_target': 'unknown',
     '10000041-command_status': 'unknown',
     '10000041-connection': 'off',
     '10000041-device_data_timestamp': '2023-09-09T10:00:00+00:00',

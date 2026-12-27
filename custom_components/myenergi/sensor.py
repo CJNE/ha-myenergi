@@ -17,6 +17,7 @@ from homeassistant.components.sensor import SensorEntityDescription
 from homeassistant.components.sensor import SensorStateClass
 from homeassistant.const import PERCENTAGE
 from homeassistant.const import EntityCategory
+from homeassistant.const import Platform
 from homeassistant.const import UnitOfElectricPotential
 from homeassistant.const import UnitOfEnergy
 from homeassistant.const import UnitOfFrequency
@@ -56,6 +57,7 @@ from .entity import MyenergiHubEntity
 from .entity import MyenergiTariffEntity
 from .entity import clear_last_error_signal
 from .entity import last_seen
+from .entity import wants_app_entity
 from .tariff import NEVER_CHANGES
 from .tariff import PricesOfDay
 from .tariff import average_price
@@ -723,13 +725,14 @@ LIBBI_SENSORS = (
     _energy("battery_charge", "battery_charge_energy_today"),
     _energy("battery_discharge", "battery_discharge_energy_today"),
     _energy("generated", "solar_generation_energy_today"),
-    # A setting, not a measurement or a counter: no state class
-    MyenergiSensorDescription(
-        key="charge_target",
-        translation_key="charge_target",
-        device_class=SensorDeviceClass.ENERGY,
-        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-    ),
+)
+
+# A setting, not a measurement or a counter: no state class
+CHARGE_TARGET = MyenergiSensorDescription(
+    key="charge_target",
+    translation_key="charge_target",
+    device_class=SensorDeviceClass.ENERGY,
+    native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
 )
 
 
@@ -831,6 +834,12 @@ async def async_setup_entry(
             MyenergiSensor(coordinator, device, entry, description)
             for description in _device_sensors(device, existing_keys)
         ]
+    sensors += [
+        MyenergiSensor(coordinator, device, entry, CHARGE_TARGET)
+        for device in all_devices
+        if device.kind == LIBBI
+        and wants_app_entity(hass, entry, Platform.SENSOR, device, CHARGE_TARGET.key)
+    ]
     sensors += [
         ZappiLastErrorSensor(coordinator, device, entry)
         for device in all_devices

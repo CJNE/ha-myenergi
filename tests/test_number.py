@@ -22,6 +22,7 @@ from syrupy.assertion import SnapshotAssertion
 
 from . import COMMAND_ERRORS
 from . import REMOVED
+from . import add_existing_libbi_entity
 from . import assert_command_reaches_device
 from . import assert_failed_command
 from . import get_entity_id
@@ -186,6 +187,7 @@ async def test_entities(
     )
 
 
+@pytest.mark.usefixtures("existing_charge_target")
 @pytest.mark.parametrize("site", ["libbi1"])
 async def test_libbi_entities(
     hass: HomeAssistant,
@@ -222,6 +224,14 @@ def libbi_charge_target(request: pytest.FixtureRequest):
 
 
 @pytest.fixture
+def existing_charge_target(hass: HomeAssistant, mock_config_entry: ConfigEntry) -> None:
+    """The charge target of version 0.4.0; put this before init_integration."""
+    add_existing_libbi_entity(
+        hass, mock_config_entry, Platform.NUMBER, "Charge-Target", "charge_target"
+    )
+
+
+@pytest.fixture
 def libbi_without_size():
     """A Libbi that does not send its battery size."""
     with patch(
@@ -233,7 +243,9 @@ def libbi_without_size():
 
 
 LIBBI_SITE = pytest.mark.parametrize("site", ["libbi1"])
-LIBBI_SETUP = pytest.mark.usefixtures("libbi_charge_target", "init_integration")
+LIBBI_SETUP = pytest.mark.usefixtures(
+    "libbi_charge_target", "existing_charge_target", "init_integration"
+)
 
 
 @LIBBI_SITE
@@ -263,7 +275,9 @@ async def test_libbi_charge_target_unknown_without_app_login(
 
 @LIBBI_SITE
 @pytest.mark.parametrize("libbi_charge_target", [12.88], indirect=True)
-@pytest.mark.usefixtures("libbi_charge_target", "libbi_without_size")
+@pytest.mark.usefixtures(
+    "libbi_charge_target", "libbi_without_size", "existing_charge_target"
+)
 async def test_libbi_charge_target_unknown_without_battery_size(
     hass: HomeAssistant, init_integration: ConfigEntry
 ) -> None:
@@ -312,7 +326,9 @@ async def test_libbi_charge_target_needs_app_login(hass: HomeAssistant) -> None:
 
 
 @LIBBI_SITE
-@pytest.mark.usefixtures("libbi_without_size", "init_integration")
+@pytest.mark.usefixtures(
+    "libbi_without_size", "existing_charge_target", "init_integration"
+)
 async def test_libbi_charge_target_cannot_be_set_without_battery_size(
     hass: HomeAssistant,
 ) -> None:

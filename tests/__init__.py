@@ -133,6 +133,23 @@ def create_mock_myenergi_config_entry(
     return config_entry
 
 
+def add_existing_libbi_entity(
+    hass: HomeAssistant, entry: ConfigEntry, platform: Platform, key: str, name: str
+) -> None:
+    """Register an entity that needs the app login, as version 0.4.0 left it.
+
+    A new install without the app login does not get it. Call this before the entry
+    is set up.
+    """
+    er.async_get(hass).async_get_or_create(
+        platform,
+        DOMAIN,
+        f"{entry.entry_id}-10000041-{key}",
+        config_entry=entry,
+        suggested_object_id=f"test_libbi_1_{name}",
+    )
+
+
 async def next_poll(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

@@ -47,6 +47,7 @@ from custom_components.myenergi.const import DOMAIN
 from custom_components.myenergi.coordinator import TARIFF_SCAN_INTERVAL
 
 from . import REMOVED
+from . import add_existing_libbi_entity
 from . import async_fire_time_changed
 from . import create_mock_myenergi_config_entry
 from . import find_device
@@ -579,6 +580,13 @@ async def test_libbi_entities(
     mock_myenergi: HubApi,
 ) -> None:
     """Every sensor entity of the Libbi site has the expected details and state."""
+    add_existing_libbi_entity(
+        hass,
+        mock_config_entry,
+        Platform.SENSOR,
+        "charge_target",
+        "charge_target_energy",
+    )
     # The start of the day is in the snapshot
     freezer.move_to("2026-12-24 20:00:30+00:00")
     await snapshot_entities(

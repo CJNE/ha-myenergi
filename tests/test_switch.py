@@ -24,6 +24,7 @@ from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from syrupy.assertion import SnapshotAssertion
 
+from . import add_existing_libbi_entity
 from . import assert_command_reaches_device
 from . import get_entity_id
 from . import snapshot_entities
@@ -37,8 +38,20 @@ pytestmark = pytest.mark.parametrize("site", ["libbi1"])
 
 
 @pytest.fixture(autouse=True)
-def charge_from_grid() -> Iterator[None]:
-    """Make the Libbi report that charging from the grid is on."""
+def charge_from_grid(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry
+) -> Iterator[None]:
+    """Make the Libbi report that charging from the grid is on.
+
+    The switch is one of version 0.4.0: a new install needs the app login for it.
+    """
+    add_existing_libbi_entity(
+        hass,
+        mock_config_entry,
+        Platform.SWITCH,
+        "charge_from_grid",
+        "charging_from_the_grid",
+    )
     with patch(
         "pymyenergi.libbi.Libbi.charge_from_grid",
         new_callable=PropertyMock,

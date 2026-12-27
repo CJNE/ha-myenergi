@@ -479,6 +479,7 @@ If you removed the device for good, delete it from its device page. If it comes 
 <summary>A sensor is missing or unknown</summary>
 
 You only get entities that fit your devices and CT clamps, and myenergi must send the value.
+A Libbi gets `Charge target` and `Charging from the grid` after you add the app login.
 Some sensors are disabled by default, such as `CT4 grid power` and `Status detailed`. To use one, select it on the device page and enable it.
 An update does not disable sensors you already have.
 

@@ -5,10 +5,12 @@ from collections.abc import Awaitable
 from typing import Any
 from typing import override
 
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -76,6 +78,24 @@ def connected_via(
             hass, identifier, config_entry_id=entry_id
         )
     }
+
+
+def wants_app_entity(
+    hass: HomeAssistant,
+    entry: MyenergiConfigEntry,
+    platform: Platform,
+    device: BaseDevice,
+    key: str,
+) -> bool:
+    """Whether to create an entity that never gets a value without the app login.
+
+    Older versions always created it; an existing one is kept.
+    """
+    if entry.runtime_data.tariff is not None:
+        return True
+    unique_id = f"{entry.entry_id}-{device.serial_number}-{key}"
+    registry = er.async_get(hass)
+    return registry.async_get_entity_id(platform, DOMAIN, unique_id) is not None
 
 
 class MyenergiEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
