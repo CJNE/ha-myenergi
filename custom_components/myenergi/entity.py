@@ -233,7 +233,6 @@ class MyenergiTariffEntity(CoordinatorEntity[MyenergiTariffDataUpdateCoordinator
     def __init__(self, coordinator, config_entry, hub_serial, site_name, key: str):
         super().__init__(coordinator)
         self.config_entry = config_entry
-        self._hub_serial = hub_serial
         self._site_name = site_name
         self._attr_translation_key = key
         self._attr_unique_id = f"{config_entry.entry_id}-{hub_serial}-{key}"
@@ -252,9 +251,6 @@ class MyenergiTariffEntity(CoordinatorEntity[MyenergiTariffDataUpdateCoordinator
             model="Electricity tariff",
             manufacturer="myenergi",
             entry_type=DeviceEntryType.SERVICE,
-            **connected_via(
-                self.hass, self.config_entry.entry_id, (DOMAIN, self._hub_serial)
-            ),
         )
 
     @property

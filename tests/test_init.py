@@ -317,13 +317,14 @@ async def test_tariff_sensors_move_to_the_tariff_device(
     assert tariff.name == f"{devices.async_get(hub.id).name} electricity tariff"
     assert tariff.model == "Electricity tariff"
     assert tariff.entry_type is dr.DeviceEntryType.SERVICE
-    assert tariff.via_device_id == hub.id
+    # Tariff data comes from the account, not through the hub
+    assert tariff.via_device_id is None
 
 
 async def test_account_device_becomes_the_tariff_device(
     hass: HomeAssistant, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
-    """The "account" device of 0.3.0 is kept, renamed and linked to the hub."""
+    """The "account" device of 0.3.0 is kept and renamed."""
     entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
     devices = dr.async_get(hass)
     old = devices.async_get_or_create(
@@ -337,9 +338,7 @@ async def test_account_device_becomes_the_tariff_device(
     await hass.async_block_till_done()
 
     tariff = devices.async_get(old.id)
-    hub = devices.async_get(tariff.via_device_id)
-    assert hub.identifiers == {(DOMAIN, MOCK_APP_CONFIG[CONF_USERNAME])}
-    assert tariff.name == f"{hub.name} electricity tariff"
+    assert tariff.name.endswith(" electricity tariff")
 
 
 async def test_tariff_device_can_be_deleted_once_the_app_login_is_removed(
