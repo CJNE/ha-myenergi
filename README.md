@@ -170,7 +170,7 @@ Energy and power:
 - `Green energy today` (kWh): the part of `Charge energy today` that myenergi counts as [green](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#green-energy). Disabled by default.
 - `Charge energy session` (kWh): added to the car in the current charging session.
 - `Charge power` (W): what the Zappi uses now.
-- `CT1 internal load power` and similar (W): the same, for each built-in clamp.
+- `CT1 internal load power` and similar (W): the same, for each built-in clamp. A diagnostic sensor.
 
 Status:
 
@@ -233,9 +233,8 @@ See [Changing a setting](#changing-a-setting) for what happens after you select 
 
 ### Harvi and external CT clamps
 
-- A Harvi has a power sensor (W) for each clamp and a total for each kind of clamp.
-- Each clamp of a Zappi, Eddi or Libbi has a diagnostic sensor on that device, such as `CT4 grid power` (W). An Eddi+ can have clamps up to CT6.
-- Totals of external clamps are on their own device, for example "Zappi clamps".
+- Each clamp has a power sensor (W) on the device it is wired to, such as `CT4 grid power`. You find it under **Diagnostic** on the device page. An Eddi+ can have clamps up to CT6.
+- Each kind of clamp also has a total. For a Harvi, it is on the Harvi. For external clamps of a Zappi, Eddi or Libbi, it is on a device of its own, for example "Zappi clamps".
 
 ### Tariffs
 
