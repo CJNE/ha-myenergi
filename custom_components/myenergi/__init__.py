@@ -117,7 +117,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MyenergiConfigEntry) -> 
 
     await coordinator.async_config_entry_first_refresh()
 
-    entry.runtime_data = MyenergiRuntimeData(coordinator, tariff)
+    entry.runtime_data = MyenergiRuntimeData(devices=coordinator, tariff=tariff)
 
     # The other devices are linked to the hub, so it has to be there first
     dr.async_get(hass).async_get_or_create(
