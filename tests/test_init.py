@@ -871,6 +871,17 @@ async def test_replaced_hub_must_share_a_device(
     assert _unique_ids(hass, init_integration) == unique_ids
 
 
+async def test_replaced_hub_with_a_refused_key_says_why(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """The form opens again with the reason, and nothing changes."""
+    with patch("pymyenergi.connection.Connection.get", side_effect=WrongCredentials()):
+        result = await _replace_hub(hass, init_integration)
+
+    assert result["errors"] == {"base": "auth"}
+    assert init_integration.data == MOCK_CONFIG
+
+
 async def test_replaced_hub_already_added(
     hass: HomeAssistant, init_integration: ConfigEntry
 ) -> None:
