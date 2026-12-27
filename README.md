@@ -47,8 +47,6 @@ Contents: [Supported devices](#supported-devices), [Prerequisites](#prerequisite
 - Harvi (wireless clamp sensor)
 - A hub, or a device that acts as your gateway (vHub)
 
-A Zappi 3 is only partly supported, see [Known limitations](#known-limitations).
-
 ## Prerequisites
 
 - Home Assistant 2025.10 or newer.
