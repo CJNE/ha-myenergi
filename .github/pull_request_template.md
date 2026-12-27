@@ -31,6 +31,7 @@ Write "Nothing" if so. -->
 ## Checklist
 
 - [ ] One concern in this PR
-- [ ] `pytest tests/` passes, and `ruff check` and `ruff format --check` are clean
+- [ ] `pytest tests/` and `mypy` pass, and `ruff check` and `ruff format --check` are clean
+- [ ] Checked for each device: Zappi, Eddi, Libbi, Harvi and the hub
 - [ ] No entity `unique_id` changed, or a registry migration with a test is included
 - [ ] If AI tools helped, I have read the diff and can explain every change
