@@ -20,10 +20,10 @@ Assistant itself, use `ha-integration-knowledge`.
 | You need | It goes in |
 | --- | --- |
 | A value myenergi sends, decoded | pymyenergi, a typed property |
-| A correction, or a sum with another sensor | `coordinator.py`, or a module of its own when it is more than a few functions |
+| A correction, or a sum with another sensor | `house.py` for Home and House, otherwise a module of its own |
 | An entity that reads a value | A line in the description table of the platform |
 | The same line for several kinds | A shared table, such as `COMMON_SENSORS` or `ZAPPI_EDDI_SENSORS` |
-| A mode, level or priority to set | A small subclass of `MyenergiSettingEntity` |
+| A mode, level or priority to set | A line in `SELECTS` or `NUMBERS` |
 | Another command | `send_command` in `entity.py`: it has the errors and the poll after it |
 | Something every device entity does | `MyenergiEntity` |
 | A constant that two modules use | `const.py`, or pymyenergi when it is an API value |
@@ -48,8 +48,9 @@ Assistant itself, use `ha-integration-knowledge`.
 
 Answer each one for your change. Test the ones that apply.
 
-- **A field is missing**, or has a code we don't know: unknown, not 0 or "off" for
-  a normal state. Binary sensors that are derived from a status stay off.
+- **A field is missing**: unknown, not 0 or "off".
+- **A code we don't know**: unknown. A binary sensor that is derived from a status
+  code, such as `Problem`, stays off.
 - **A device drops out** of the replies. It keeps its last values, and is unavailable
   after 5 minutes (`is_gone`). Don't use its old power as live. A calculation must
   not switch to another method because of it.
@@ -112,11 +113,9 @@ Answer each one for your change. Test the ones that apply.
 These are planned to change. Don't extend the pattern, and don't change it on the
 side of another PR. Remove the line here when it is done.
 
-- `binary_sensor.py` and `switch.py` describe entities with a `meta` dict. The model
-  is `MyenergiSensorDescription` in `sensor.py`.
+- `switch.py` and `button.py` describe entities with a `meta` dict. The model is
+  `MyenergiSensorDescription` in `sensor.py`.
 - Entity names are English text in the code. Home Assistant wants a
   `translation_key` with the name in `en.json`, and icons in `icons.json`.
-- `coordinator.py` also holds the Home and House calculations, and writes clamp
-  types as text next to the `CT_*` constants.
 - Some modules are on the list with looser type checks in `setup.cfg`.
 - Several places catch `except Exception`.

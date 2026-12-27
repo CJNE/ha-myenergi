@@ -25,8 +25,9 @@ line by line. The rules below are the safety net. Follow them every time.
 custom_components/myenergi/
   __init__.py       setup, unload, migration, removing a device
   coordinator.py    polling: devices and energy totals; the tariff separately
+  house.py          Home and House power and energy, solar sensors
   entity.py         base classes: device, hub, tariff; sending a command
-  setting.py        base class for a setting: shows the choice until it arrived
+  setting.py        a setting in a table: shows the choice until it arrived
   sensor.py, binary_sensor.py, select.py, number.py, switch.py, button.py
   services.py/.yaml actions
   config_flow.py    setup, options, new login
@@ -108,9 +109,10 @@ not from memory.
   action, `ServiceValidationError` for wrong input. Use translated, generic
   messages, and reuse an existing one. Don't also log what you raise.
 - Catch the exceptions you expect, around only the call that raises them. No
-  `except Exception` (only as the last one in a config flow step) and no
-  `# pragma: no cover` in new code.
-- Never log or show serials, emails, passwords or tokens.
+  `# pragma: no cover` in new code. `except Exception` is allowed in two places: as
+  the last one in a config flow step, and around extra data that may not take the
+  devices down, with a comment that says so.
+- Never log serials, emails, passwords or tokens, or put them in the diagnostics.
 - UI strings go in `translations/en.json`, without URLs (use
   `description_placeholders`). Change other languages only when you can translate
   reliably; otherwise leave the English key out of them.
