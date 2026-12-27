@@ -1,7 +1,6 @@
 """MyenergiEntity class"""
 
 import datetime
-import logging
 from collections.abc import Awaitable
 from typing import Any
 
@@ -14,7 +13,6 @@ from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from pymyenergi.eddi import BOOST_TARGETS
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import UnsupportedCommand
@@ -23,8 +21,6 @@ from .const import DOMAIN
 from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
 from .coordinator import MyenergiTariffDataUpdateCoordinator
-
-_LOGGER: logging.Logger = logging.getLogger(__package__)
 
 
 def clear_last_error_signal(config_entry, device) -> str:
@@ -149,49 +145,6 @@ class MyenergiEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
             raise cannot_run(ignored)
         self.coordinator.async_refresh_after_command()
         self.async_write_ha_state()
-
-    def _device_command(self, name: str):
-        """Return the device's command; the action may target another kind of device."""
-        command = getattr(self.device, name, None)
-        if command is None:
-            raise cannot_run("not_supported")
-        return command
-
-    async def start_boost(self, amount: int) -> None:
-        """Start boost."""
-        _LOGGER.debug("Start boost called, amount %s", amount)
-        start = self._device_command("start_boost")
-        await self.send_command(start(amount), ignored="boost_needs_eco")
-
-    async def start_eddi_boost(self, target: str, time: int) -> None:
-        """Start eddi boost."""
-        _LOGGER.debug("Start eddi boost called, time %s target %s", time, target)
-        boost = self._device_command("manual_boost")
-        if target.lower().replace(" ", "") not in BOOST_TARGETS:
-            raise cannot_run("unknown_boost_target", target=target)
-        await self.send_command(boost(target, time))
-
-    async def start_smart_boost(self, amount: int, when: datetime.time) -> None:
-        """Start smart boost."""
-        _LOGGER.debug("Start smart boost called, amount %s when %s", amount, when)
-        start = self._device_command("start_smart_boost")
-        await self.send_command(start(amount, f"{when:%H%M}"))
-
-    async def stop_boost(self) -> None:
-        """Stop boost."""
-        _LOGGER.debug("Stop boost called")
-        await self.send_command(self._device_command("stop_boost")())
-
-    async def unlock(self) -> None:
-        """Unlock."""
-        _LOGGER.debug("unlock called")
-        await self.send_command(self._device_command("unlock")())
-
-    async def libbi_set_charge_target(self, chargetarget: int) -> None:
-        """Set libbi charge target."""
-        _LOGGER.debug("Setting libbi charge target to %s Wh", chargetarget)
-        set_target = self._device_command("set_charge_target")
-        await self.send_command(set_target(chargetarget), ignored="needs_app_login")
 
 
 class MyenergiHubEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
