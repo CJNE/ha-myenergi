@@ -78,6 +78,9 @@ class MyenergiSensorDescription(SensorEntityDescription):
     clamp_type_fn: Callable[[Any], str] | None = None
     # For names that include a clamp or probe name from the device
     name_fn: Callable[[Any], str] | None = None
+    # Energy from the cloud totals, and whether those are complete enough for it
+    balance_fn: Callable[[Any], float | None] | None = None
+    has_balance_fn: Callable[[Any], bool] = lambda _: False
 
 
 def _power(key: str, name: str | None = None, **kwargs) -> MyenergiSensorDescription:
@@ -413,19 +416,24 @@ GRID_NET_ENERGY = _energy(
     value_fn=_grid_net_energy,
 )
 
-# Energy that myenergi does not count; the value is the power it is made from
+# Energy that myenergi does not count: the balance of the totals it does count,
+# or else added up from this value, the power
 HOME_ENERGY = _energy(
     "energy_home",
     "Home energy today",
     # Home power can be negative for a moment, so the energy can go down
     state_class=SensorStateClass.TOTAL,
     value_fn=lambda coordinator: coordinator.client.consumption_home,
+    balance_fn=lambda coordinator: coordinator.home_energy,
+    has_balance_fn=lambda coordinator: coordinator.has_home_energy_balance,
 )
 HOUSE_ENERGY = _energy(
     "energy_house",
     "House energy (corrected)",
     state_class=SensorStateClass.TOTAL,
     value_fn=lambda coordinator: coordinator.house_power,
+    balance_fn=lambda coordinator: coordinator.house_energy,
+    has_balance_fn=lambda coordinator: coordinator.has_house_energy_balance,
 )
 
 
@@ -700,8 +708,8 @@ async def async_setup_entry(hass, entry, async_add_devices):
     ]
     sensors += [
         MyenergiHubNetEnergySensor(coordinator, entry, GRID_NET_ENERGY),
-        MyenergiEnergyFromPowerSensor(coordinator, entry, HOME_ENERGY),
-        MyenergiHouseEnergySensor(coordinator, entry, HOUSE_ENERGY),
+        MyenergiBalanceEnergySensor(coordinator, entry, HOME_ENERGY),
+        MyenergiBalanceEnergySensor(coordinator, entry, HOUSE_ENERGY),
     ]
     registry = er.async_get(hass)
     registered = {
@@ -1009,18 +1017,21 @@ class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
         return None if self._energy is None else round(self._energy, 3)
 
 
-class MyenergiHouseEnergySensor(MyenergiEnergyFromPowerSensor):
-    """`House energy (corrected)`: the balance of the cloud totals.
+class MyenergiBalanceEnergySensor(MyenergiEnergyFromPowerSensor):
+    """Today's energy as the balance of the cloud totals.
 
-    Where the totals miss a part, House power is added up instead.
+    Where the totals miss a part, the power is added up instead.
     """
 
     @property
     def native_value(self) -> float | None:
         """Return today's energy in kWh."""
-        if not self.coordinator.has_energy_balance:
+        description = self.entity_description
+        if description.balance_fn is None or not description.has_balance_fn(
+            self.coordinator
+        ):
             return super().native_value
-        energy = self.coordinator.house_energy
+        energy = description.balance_fn(self.coordinator)
         return None if energy is None else round(energy, 3)
 
 
