@@ -3,7 +3,13 @@
 Claude Code loads these automatically when a task matches; you can also ask for
 one by name (for example `/ha-review`).
 
-This project writes no skills of its own; it reuses two sets.
+## Our own skill
+
+`myenergi-change` holds the checklists for changing this integration: reuse before
+new code, the same for every device, and the cases that caused bugs before. Its
+folder name must not start with `ha-`: the monthly update replaces those folders.
+Add a line when a review finds a kind of mistake that can happen again, and remove
+lines that no longer help. Everything else comes from the two sets below.
 
 ## Community haci plugins (installed, not copied)
 
@@ -19,10 +25,11 @@ registers it and enables these plugins, pinned to a release tag:
 | `haci-build` | Entities, actions, config flow, translations, coordinator and diagnostics |
 | `haci-triage` | `haci-issue-triage`: work through issues one at a time. Never `haci-issues` (autonomous) |
 
-To update, check the release notes, then change the `ref` in
-`.claude/settings.json` in a PR of its own. `.claude/settings.json` also
-reminds Claude Code to load `ha-integration-knowledge` at the start of every
-session.
+The monthly `Update AI skills` workflow proposes new releases in a PR.
+Plugins load only in a local session that trusts this folder. Cloud sessions load
+`CLAUDE.md` and the skills in this folder, so what every session needs goes there.
+`.claude/settings.json` also reminds a local session to load
+`ha-integration-knowledge` and `myenergi-change`.
 
 ## Home Assistant core skills (copied unchanged)
 
@@ -49,8 +56,8 @@ These skills are written for Home Assistant core. In this repository:
   (see `CLAUDE.md`).
 - There is no `strings.json`; edit `translations/en.json` directly.
 
-To refresh them, download the files again from the `dev` branch of core and
-update the date above.
+The monthly `Update AI skills` workflow copies them again and updates the date
+above.
 
 Not copied: `ha-pr-reviewer`, `ha-pr-comment-audit`, `ha-merge-queue` and
 `bump-dependency` depend on core-only scripts and workflows. `ha-review`,
