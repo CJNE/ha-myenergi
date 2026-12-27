@@ -89,6 +89,8 @@ class AccountApi:
         # The read whose path ends like this gets an error object instead of data
         self.error_reply_for: str | None = None
         self.requests: list[tuple[str, str]] = []
+        # The hubs that the requests were about
+        self.hub_ids: set[str] = set()
         # Stands in for the Cognito login service of the app. The class is what
         # pymyenergi calls to log in; the instance is what it logged in as.
         self.cognito = MagicMock()
@@ -101,6 +103,7 @@ class AccountApi:
         query = parse_qs(parts.query, keep_blank_values=True)
         path = parts.path
         self.requests.append((method, path))
+        self.hub_ids.update(query.get("hubId", []))
 
         # The real API answers 400 to an empty invitationId
         if query.get("invitationId") == [""]:
