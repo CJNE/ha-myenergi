@@ -215,17 +215,17 @@ them, create a template helper:
 3. In **Name**, enter `Import price incl tax`.
 4. In **State**, paste the template below.
    - The numbers are examples. Use the ones on your bill.
-   - Replace `sensor.home_account_import_price` with your `Import price` sensor.
+   - Replace `sensor.home_electricity_tariff_import_price` with your `Import price` sensor.
 5. In **Unit of measurement**, enter your unit, such as `EUR/kWh`.
 6. Under **Additional options**, in **Availability**, enter
-   `{{ has_value('sensor.home_account_import_price') }}`.
+   `{{ has_value('sensor.home_electricity_tariff_import_price') }}`.
 7. Select **Submit**.
 
 ```jinja
 {% set fee = 0.02 %}
 {% set energy_tax = 0.11 %}
 {% set vat = 1.21 %}
-{% set price = states('sensor.home_account_import_price') | float %}
+{% set price = states('sensor.home_electricity_tariff_import_price') | float %}
 {{ ((price + fee + energy_tax) * vat) | round(4) }}
 ```
 
@@ -243,7 +243,7 @@ you don't need an extra sensor.
 1. Install ApexCharts Card.
 2. On your dashboard, select **Edit dashboard** > **Add card** > **Manual**.
 3. Paste the code below and select **Save**.
-   - Replace `sensor.home_account_import_price` with your `Import price` sensor.
+   - Replace `sensor.home_electricity_tariff_import_price` with your `Import price` sensor.
    - Use the same costs as in your template helper, or remove them.
 
 ```yaml
@@ -258,7 +258,7 @@ header:
   show: true
   title: Import price
 series:
-  - entity: sensor.home_account_import_price
+  - entity: sensor.home_electricity_tariff_import_price
     name: Price per kWh
     type: column
     float_precision: 3

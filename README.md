@@ -115,7 +115,7 @@ To change them, go to **Settings** > **Devices & services** > **myenergi** and s
 2. Open the three-dot menu of the entry and select **Reconfigure**.
 3. Choose what to change:
    - **Hub API key**
-   - **myenergi app login**: clear both fields to remove it. Then you can delete the account device from its device page.
+   - **myenergi app login**: clear both fields to remove it. Then you can delete the electricity tariff device from its device page.
    - **I replaced my hub or gateway**: create a new API key on the new one first. Don't remove the integration, or you lose your entity settings.
 
 Your entities, history, and automations stay as they are.
@@ -238,7 +238,7 @@ See [Changing a setting](#changing-a-setting) for what happens after you select 
 
 ### Tariffs
 
-With the app login, a separate device named after your site with "account" added has:
+With the app login, a separate device named after your site with "electricity tariff" added has:
 
 - `Energy supplier`: The supplier set on the account
 - `Energy tariff`: The tariff set on the account, with the schedule in its attributes
@@ -401,7 +401,7 @@ Needs the app login.
 alias: "Charge fast when cheap"
 triggers:
   - trigger: numeric_state
-    entity_id: sensor.home_account_import_price
+    entity_id: sensor.home_electricity_tariff_import_price
     below: 0.10
 actions:
   - action: select.select_option
