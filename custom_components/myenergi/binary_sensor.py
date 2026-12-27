@@ -1,15 +1,25 @@
-"""Sensor platform for myenergi."""
+"""Binary sensor platform for myenergi."""
 
-import operator
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import timedelta
+from typing import Any
+from typing import override
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.binary_sensor import BinarySensorEntity
-from homeassistant.helpers.entity import EntityCategory
+from homeassistant.components.binary_sensor import BinarySensorEntityDescription
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 from pymyenergi import EDDI
 from pymyenergi import ZAPPI
+from pymyenergi.base_device import BaseDevice
+from pymyenergi.zappi import Zappi
 
+from .coordinator import MyenergiConfigEntry
+from .coordinator import MyenergiDataUpdateCoordinator
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
 from .entity import MyenergiTariffEntity
@@ -23,55 +33,98 @@ PARALLEL_UPDATES = 0
 MAX_SILENCE = timedelta(minutes=10)
 
 
-def _sensor(name: str, prop_name: str, icon: str | None = None, **extra) -> dict:
-    """Describe a binary sensor that shows one property of a device."""
-    return {"name": name, "prop_name": prop_name, "icon": icon, "attrs": {}, **extra}
+@dataclass(frozen=True, kw_only=True)
+class MyenergiBinarySensorDescription(BinarySensorEntityDescription):
+    """Describe a binary sensor of a device."""
+
+    # Reads the value; by default the attribute named like the key
+    value_fn: Callable[[Any], bool | int | None] | None = None
+
+
+def _has_fault(zappi: Zappi) -> bool | None:
+    """Return whether there is a fault, or None when the Zappi does not say."""
+    return None if zappi.zsh is None else zappi.fault is not None
 
 
 ZAPPI_SENSORS = (
-    _sensor("Update available", "update_available", category=EntityCategory.DIAGNOSTIC),
-    _sensor("Charge when locked", "charge_when_locked"),
-    _sensor("Locked", "locked"),
-    _sensor("Lock when plugged in", "lock_when_pluggedin"),
-    _sensor("Lock when unplugged", "lock_when_unplugged"),
-    _sensor("Manual boost", "bsm", icon="mdi:ev-station"),
-    _sensor("Smart boost", "bss", icon="mdi:ev-station"),
-    _sensor("Timed boost", "bst", icon="mdi:ev-station"),
-    _sensor("Plugged in", "plugged_in", device_class=BinarySensorDeviceClass.PLUG),
-    _sensor(
-        "Charging",
-        "is_charging",
+    MyenergiBinarySensorDescription(
+        key="update_available",
+        name="Update available",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    MyenergiBinarySensorDescription(
+        key="charge_when_locked", name="Charge when locked"
+    ),
+    MyenergiBinarySensorDescription(key="locked", name="Locked"),
+    MyenergiBinarySensorDescription(
+        key="lock_when_pluggedin", name="Lock when plugged in"
+    ),
+    MyenergiBinarySensorDescription(
+        key="lock_when_unplugged", name="Lock when unplugged"
+    ),
+    MyenergiBinarySensorDescription(
+        key="bsm", name="Manual boost", icon="mdi:ev-station"
+    ),
+    MyenergiBinarySensorDescription(
+        key="bss", name="Smart boost", icon="mdi:ev-station"
+    ),
+    MyenergiBinarySensorDescription(
+        key="bst", name="Timed boost", icon="mdi:ev-station"
+    ),
+    MyenergiBinarySensorDescription(
+        key="plugged_in",
+        name="Plugged in",
+        device_class=BinarySensorDeviceClass.PLUG,
+    ),
+    MyenergiBinarySensorDescription(
+        key="is_charging",
+        name="Charging",
         device_class=BinarySensorDeviceClass.BATTERY_CHARGING,
+    ),
+    MyenergiBinarySensorDescription(
+        key="problem",
+        name="Problem",
+        device_class=BinarySensorDeviceClass.PROBLEM,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=_has_fault,
     ),
 )
 
 EDDI_SENSORS = (
-    _sensor("Relay 1", "r1a"),
-    _sensor("Relay 2", "r2a"),
+    MyenergiBinarySensorDescription(key="r1a", name="Relay 1"),
+    MyenergiBinarySensorDescription(key="r2a", name="Relay 2"),
+)
+
+# The binary sensors that only one kind of device has
+SENSORS_PER_KIND = {ZAPPI: ZAPPI_SENSORS, EDDI: EDDI_SENSORS}
+
+CONNECTION = MyenergiBinarySensorDescription(
+    key="connection",
+    name="Connection",
+    device_class=BinarySensorDeviceClass.CONNECTIVITY,
+    entity_category=EntityCategory.DIAGNOSTIC,
 )
 
 
-async def async_setup_entry(hass, entry, async_add_devices):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: MyenergiConfigEntry,
+    async_add_devices: AddConfigEntryEntitiesCallback,
+) -> None:
     """Setup binary sensor platform."""
     coordinator = entry.runtime_data
     sensors: list[BinarySensorEntity] = [
         CloudConnectionBinarySensor(coordinator, entry)
     ]
     # Don't cause a refresh when fetching sensors
-    all_devices = await coordinator.client.get_devices("all", False)
-    for device in all_devices:
-        sensors.append(DeviceConnectionBinarySensor(coordinator, device, entry))
-        if device.kind == ZAPPI:
-            sensors += [
-                MyenergiBinarySensor(coordinator, device, entry, meta)
-                for meta in ZAPPI_SENSORS
-            ]
-            sensors.append(ZappiProblemBinarySensor(coordinator, device, entry))
-        if device.kind == EDDI:
-            sensors += [
-                MyenergiBinarySensor(coordinator, device, entry, meta)
-                for meta in EDDI_SENSORS
-            ]
+    for device in await coordinator.client.get_devices("all", False):
+        sensors.append(
+            DeviceConnectionBinarySensor(coordinator, device, entry, CONNECTION)
+        )
+        sensors += [
+            MyenergiBinarySensor(coordinator, device, entry, description)
+            for description in SENSORS_PER_KIND.get(device.kind, ())
+        ]
     if coordinator.tariff is not None:
         sensors.append(
             TomorrowPricesBinarySensor(
@@ -92,7 +145,11 @@ class CloudConnectionBinarySensor(MyenergiHub, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, coordinator, config_entry):
+    def __init__(
+        self,
+        coordinator: MyenergiDataUpdateCoordinator,
+        config_entry: MyenergiConfigEntry,
+    ) -> None:
         super().__init__(coordinator, config_entry)
         hub_serial = coordinator.client.serial_number
         self._attr_unique_id = (
@@ -100,11 +157,13 @@ class CloudConnectionBinarySensor(MyenergiHub, BinarySensorEntity):
         )
 
     @property
+    @override
     def available(self) -> bool:
         """Stay available in an outage, to show it."""
         return True
 
     @property
+    @override
     def is_on(self) -> bool:
         """Return whether the last poll succeeded."""
         return self.coordinator.last_update_success
@@ -116,6 +175,7 @@ class TomorrowPricesBinarySensor(MyenergiTariffEntity, BinarySensorEntity):
     _attr_icon = "mdi:cash-clock"
 
     @property
+    @override
     def is_on(self) -> bool:
         """Return True if myenergi has published tomorrow's prices."""
         tomorrow = dt_util.now().date() + timedelta(days=1)
@@ -123,83 +183,47 @@ class TomorrowPricesBinarySensor(MyenergiTariffEntity, BinarySensorEntity):
 
 
 class MyenergiBinarySensor(MyenergiEntity, BinarySensorEntity):
-    """myenergi Binary Sensor class."""
+    """A binary sensor of one device."""
 
-    def __init__(self, coordinator, device, config_entry, meta):
-        super().__init__(coordinator, device, config_entry, meta)
-        self._attr_device_class = meta.get("device_class")
+    entity_description: MyenergiBinarySensorDescription
 
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return self.meta["name"]
-
-    @property
-    def unique_id(self):
-        """Return a unique ID to use for this entity."""
-        return f"{self.config_entry.entry_id}-{self.device.serial_number}-{self.meta['prop_name']}"
-
-    @property
-    def is_on(self) -> bool | None:
-        """Return the state of the sensor."""
-        value = operator.attrgetter(self.meta["prop_name"])(self.device)
-        # Some flags come as 0 or 1
-        return None if value is None else bool(value)
-
-    @property
-    def icon(self):
-        """Return the icon of the sensor."""
-        return self.meta["icon"]
-
-
-class ZappiProblemBinarySensor(MyenergiBinarySensor):
-    """On while the Zappi reports a fault."""
-
-    def __init__(self, coordinator, device, config_entry):
-        super().__init__(
-            coordinator,
-            device,
-            config_entry,
-            {
-                "name": "Problem",
-                "prop_name": "problem",
-                "device_class": BinarySensorDeviceClass.PROBLEM,
-                "category": EntityCategory.DIAGNOSTIC,
-                "icon": None,
-                "attrs": {},
-            },
+    def __init__(
+        self,
+        coordinator: MyenergiDataUpdateCoordinator,
+        device: BaseDevice,
+        config_entry: MyenergiConfigEntry,
+        description: MyenergiBinarySensorDescription,
+    ) -> None:
+        super().__init__(coordinator, device, config_entry)
+        self.entity_description = description
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}-{device.serial_number}-{description.key}"
         )
 
     @property
+    @override
     def is_on(self) -> bool | None:
-        """Return whether there is a fault, or None when the Zappi does not say."""
-        if self.device.zsh is None:
-            return None
-        return self.device.fault is not None
+        """Return the state of the sensor."""
+        description = self.entity_description
+        if description.value_fn:
+            value = description.value_fn(self.device)
+        else:
+            value = getattr(self.device, description.key)
+        # Some flags come as 0 or 1
+        return None if value is None else bool(value)
 
 
 class DeviceConnectionBinarySensor(MyenergiBinarySensor):
     """On while the device keeps reporting to the myenergi cloud."""
 
-    def __init__(self, coordinator, device, config_entry):
-        super().__init__(
-            coordinator,
-            device,
-            config_entry,
-            _sensor(
-                "Connection",
-                "connection",
-                device_class=BinarySensorDeviceClass.CONNECTIVITY,
-                category=EntityCategory.DIAGNOSTIC,
-            ),
-        )
-
     @property
+    @override
     def available(self) -> bool:
         """Also show a device that is gone; only an outage hides the answer."""
         return self.coordinator.last_update_success
 
     @property
+    @override
     def is_on(self) -> bool | None:
         """Return whether the last report is recent, or None without its time."""
         seen = last_seen(self.device)
