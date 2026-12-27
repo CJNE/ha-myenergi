@@ -43,4 +43,4 @@ jobs:
       - name: Tests suite
         # Coverage is enforced by the main test job.
         run: |
-          uv run --no-project pytest --no-cov tests/
+          uv run pytest --no-cov tests/
