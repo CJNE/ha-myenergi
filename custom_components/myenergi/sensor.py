@@ -289,11 +289,15 @@ def _boost_amount(key: str, name: str) -> MyenergiSensorDescription:
     )
 
 
-def _ct_group_power(key: str) -> MyenergiSensorDescription:
+def _ct_group_power(key: str, kind: str) -> MyenergiSensorDescription:
     """The total power of all clamps of one type."""
+    name = f"{_ct_group_label(key)} power"
+    if key == "ct_internal_load":
+        # What the device itself uses; a Libbi also gives power back
+        name = "Battery power" if kind == LIBBI else "Charge power"
     return _power(
         f"power-{key}",
-        f"{_ct_group_label(key)} power",
+        name,
         icon=None,
         value_fn=lambda device: device.ct_groups.get(key),
         clamp_type_fn=lambda _: key,
@@ -482,7 +486,7 @@ LAST_COMMAND = _status(
 )
 
 ZAPPI_EDDI_SENSORS = (
-    _energy("energy_total", "Consumed energy today"),
+    _energy("energy_total", "Charge energy today"),
     _green_energy(),
 )
 
@@ -520,7 +524,7 @@ ZAPPI_SENSORS = (
     MyenergiSensorDescription(
         key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
     ),
-    _energy("charge_added", "Charge added session"),
+    _energy("charge_added", "Charge energy session"),
     _status(
         "pst",
         PLUG_STATES.values(),
@@ -543,7 +547,7 @@ ZAPPI_SENSORS = (
 
 EDDI_SENSORS = (
     _status("sta", EDDI_STATES, icon="mdi:shower"),
-    _energy("consumed_session", "Consumed energy session"),
+    _energy("consumed_session", "Charge energy session"),
     MyenergiSensorDescription(
         key="active_heater", name="Active heater", icon="mdi:fraction-one-half"
     ),
@@ -614,8 +618,8 @@ LIBBI_SENSORS = (
     ),
     _energy("grid_import", "Grid import energy today"),
     _energy("grid_export", "Grid export energy today"),
-    _energy("battery_charge", "Battery charge energy today"),
-    _energy("battery_discharge", "Battery discharge energy today"),
+    _energy("battery_charge", "Charge energy today"),
+    _energy("battery_discharge", "Discharge energy today"),
     _energy("generated", "Solar generation energy today"),
     # A setting, not a measurement or a counter: no state class
     MyenergiSensorDescription(
@@ -674,7 +678,7 @@ def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescr
     """
     descriptions = [
         *COMMON_SENSORS,
-        *(_ct_group_power(key) for key in device.ct_keys),
+        *(_ct_group_power(key, device.kind) for key in device.ct_keys),
     ]
     if device.kind in (ZAPPI, EDDI):
         descriptions += ZAPPI_EDDI_SENSORS

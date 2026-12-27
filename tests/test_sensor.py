@@ -1728,3 +1728,55 @@ async def test_green_energy_sensors_start_disabled(
     assert {entry.disabled_by for entry in green} == {
         er.RegistryEntryDisabler.INTEGRATION
     }
+
+
+@pytest.mark.parametrize("name", ["power", "energy today", "energy session"])
+async def test_own_use_of_a_zappi_and_eddi_is_called_charge(
+    hass: HomeAssistant,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    name: str,
+) -> None:
+    """A Zappi and an Eddi use the same names for their own power and energy."""
+    site = load_diagnostics("eddi2_harvi2_zappi2")
+    await set_up(hass, mock_config_entry, site)
+
+    names = {state.name for state in hass.states.async_all("sensor")}
+    devices = ("Test Zappi 1", "Test Zappi 2", "Test Eddi 1", "Test Eddi 2")
+    assert {f"{device} Charge {name}" for device in devices} <= names
+    # A single clamp keeps the type that myenergi gives it
+    assert "Test Zappi 1 CT1 internal load power" in names
+
+
+async def _set_up_with_libbi_power(
+    hass: HomeAssistant, entry: ConfigEntry, power: int | None
+) -> None:
+    """Set up a Libbi that charges with this many watts; negative discharges."""
+    site = load_diagnostics("libbi1")
+    libbi = find_device(site, "libbi", 10000041)
+    libbi["ectt1"] = "Internal Load"
+    if power is not None:
+        libbi["ectp1"] = power
+    await set_up(hass, entry, site)
+
+
+async def test_own_power_of_a_libbi_is_called_battery_power(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
+) -> None:
+    """The power of a Libbi goes both ways: discharging is negative."""
+    await _set_up_with_libbi_power(hass, mock_config_entry, -457)
+
+    states = {state.name: state.state for state in hass.states.async_all("sensor")}
+    assert states["Test Libbi 1 Battery power"] == "-457"
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_libbi_energy_is_called_charge_and_discharge(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """The energy names of a Libbi follow those of a Zappi and an Eddi."""
+    names = {state.name for state in hass.states.async_all("sensor")}
+    assert {
+        "Test Libbi 1 Charge energy today",
+        "Test Libbi 1 Discharge energy today",
+    } <= names
