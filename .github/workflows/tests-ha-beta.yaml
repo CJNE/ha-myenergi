@@ -1,0 +1,46 @@
+name: Tests on Home Assistant beta
+
+# Shows a problem with the next Home Assistant before users get it. It never
+# blocks a pull request; a failed run is the report.
+
+on:
+  schedule:
+    # Fridays: betas start on a Wednesday, a week before the release
+    - cron: "0 6 * * 5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests-ha-beta:
+    name: Run tests (newest Home Assistant, betas included)
+    # The weekly run only happens upstream. Forks can still start it by hand.
+    if: github.repository == 'CJNE/ha-myenergi' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.14"
+          # The newest versions are the point of this run
+          enable-cache: false
+
+      - name: Install requirements
+        # A lower limit with "b0" makes uv accept betas of that package only.
+        run: |
+          uv venv
+          uv pip install "homeassistant>=2026.12.0b0" \
+            "pytest-homeassistant[bluetooth]>=2026.12.0b0" pytest-cov \
+            $(jq -r '.requirements[]' custom_components/myenergi/manifest.json)
+          uv pip show homeassistant | grep Version
+
+      - name: Tests suite
+        # Coverage is enforced by the main test job.
+        run: |
+          uv run pytest --no-cov tests/
