@@ -56,6 +56,7 @@ def hub_device_info(client: MyenergiClient) -> dict[str, Any]:
         "name": client.site_name,
         "model": "Hub",
         "manufacturer": "myenergi",
+        "serial_number": client.serial_number,
     }
 
 
@@ -102,6 +103,7 @@ class MyenergiEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
             name=self.device.name,
             model=self.device.kind.capitalize(),
             manufacturer="myenergi",
+            serial_number=str(self.device.serial_number),
             sw_version=self.device.firmware_version,
             **connected_via(
                 self.hass,
@@ -115,12 +117,6 @@ class MyenergiEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
     def available(self) -> bool:
         """Unavailable once the hub's replies have left the device out too long."""
         return super().available and not self.device.is_gone
-
-    @property
-    @override
-    def extra_state_attributes(self) -> dict[str, Any]:
-        """Return the state attributes."""
-        return {"integration": DOMAIN}
 
     async def send_command(
         self, command: Awaitable[Any], ignored: str | None = None
@@ -170,12 +166,6 @@ class MyenergiHubEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
     def device_info(self) -> DeviceInfo:
         return DeviceInfo(**hub_device_info(self.coordinator.client))
 
-    @property
-    @override
-    def extra_state_attributes(self) -> dict[str, Any]:
-        """Return the state attributes."""
-        return {"integration": DOMAIN}
-
 
 class MyenergiTariffEntity(CoordinatorEntity[MyenergiTariffDataUpdateCoordinator]):
     """An entity of the electricity tariff, fed by the tariff coordinator."""
@@ -218,8 +208,3 @@ class MyenergiTariffEntity(CoordinatorEntity[MyenergiTariffDataUpdateCoordinator
     def available(self) -> bool:
         """Unavailable until the tariff has been read, and after a failed read."""
         return self.coordinator.last_update_success and bool(self.coordinator.data)
-
-    @property
-    @override
-    def extra_state_attributes(self) -> dict[str, Any]:
-        return {"integration": DOMAIN}

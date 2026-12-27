@@ -101,12 +101,11 @@ class MyenergiSettingEntity(MyenergiEntity):
 
     @property
     @override
-    def extra_state_attributes(self) -> dict[str, Any]:
+    def extra_state_attributes(self) -> dict[str, Any] | None:
         """Show what the device reports while a chosen value is on its way."""
-        attributes: dict[str, Any] = super().extra_state_attributes
-        if self._chosen is not None:
-            attributes["reported_value"] = self._chosen.reported
-        return attributes
+        if self._chosen is None:
+            return None
+        return {"reported_value": self._chosen.reported}
 
     async def async_choose(self, value: Any) -> None:
         """Send a new value, and show it until the device reports it."""

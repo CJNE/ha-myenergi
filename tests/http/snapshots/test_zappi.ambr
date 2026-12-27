@@ -24,7 +24,7 @@
     'model_id': None,
     'name': 'Home',
     'name_by_user': None,
-    'serial_number': None,
+    'serial_number': 'test_username',
     'sw_version': None,
     'via_device_id': None,
   })
@@ -54,7 +54,7 @@
     'model_id': None,
     'name': 'Zappi',
     'name_by_user': None,
-    'serial_number': None,
+    'serial_number': '10000002',
     'sw_version': '3560S5.418',
     'via_device_id': <DeviceEntry identifiers=[('myenergi', 'test_username')]>,
   })

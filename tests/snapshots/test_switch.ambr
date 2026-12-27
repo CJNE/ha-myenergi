@@ -40,7 +40,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Charging from the grid',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'switch.test_libbi_1_charging_from_the_grid',

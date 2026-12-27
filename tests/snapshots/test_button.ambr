@@ -40,7 +40,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Clear last error',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'button.test_zappi_1_clear_last_error',
@@ -91,7 +90,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Clear last error',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'button.test_zappi_2_clear_last_error',

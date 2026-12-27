@@ -47,7 +47,6 @@ from pymyenergi.zappi import STATES as ZAPPI_STATES
 from pymyenergi.zappi import ZSH_STATUS
 from pymyenergi.zappi import Zappi
 
-from .const import DOMAIN
 from .const import LIBBI_USABLE_CAPACITY_FACTOR
 from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
@@ -876,7 +875,6 @@ class EnergyTariffSensor(MyenergiTariffSensor):
         """Return the state attributes."""
         provider = self._provider
         return {
-            "integration": DOMAIN,
             "tariff_type": (
                 tariff_kind(provider, self._schedules) if provider else None
             ),
@@ -927,7 +925,6 @@ class MyenergiPriceSensor(MyenergiTariffSensor):
         if price and price.end - price.start >= NEVER_CHANGES:
             price = None
         return {
-            "integration": DOMAIN,
             "start": price.start.isoformat() if price else None,
             "end": price.end.isoformat() if price else None,
         }
@@ -1153,12 +1150,9 @@ class ZappiLastErrorSensor(MyenergiEntity, SensorEntity, RestoreEntity):
 
     @property
     @override
-    def extra_state_attributes(self) -> dict[str, Any]:
-        """Add when the last error appeared."""
-        attrs: dict[str, Any] = super().extra_state_attributes
-        if self._error_time:
-            attrs["time"] = self._error_time
-        return attrs
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Tell when the last error appeared."""
+        return {"time": self._error_time} if self._error_time else None
 
     @callback
     @override

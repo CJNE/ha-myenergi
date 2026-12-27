@@ -41,7 +41,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'connectivity',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Connection',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_eddi_1_connection',
@@ -92,7 +91,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Relay 1',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_eddi_1_relay_1',
@@ -143,7 +141,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Relay 2',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_eddi_1_relay_2',
@@ -195,7 +192,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'connectivity',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Connection',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_eddi_2_connection',
@@ -246,7 +242,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Relay 1',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_eddi_2_relay_1',
@@ -297,7 +292,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Relay 2',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_eddi_2_relay_2',
@@ -349,7 +343,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'connectivity',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 1 Connection',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_harvi_1_connection',
@@ -401,7 +394,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'connectivity',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 2 Connection',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_harvi_2_connection',
@@ -453,7 +445,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'connectivity',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Cloud connection',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_site_cloud_connection',
@@ -504,7 +495,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Charge when locked',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_1_charge_when_locked',
@@ -556,7 +546,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'battery_charging',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Charging',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_1_charging',
@@ -608,7 +597,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'connectivity',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Connection',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_1_connection',
@@ -659,7 +647,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Lock when plugged in',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_1_lock_when_plugged_in',
@@ -710,7 +697,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Lock when unplugged',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_1_lock_when_unplugged',
@@ -761,7 +747,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Locked',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_1_locked',
@@ -812,7 +797,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Manual boost',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_1_manual_boost',
@@ -864,7 +848,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'plug',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Plugged in',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_1_plugged_in',
@@ -916,7 +899,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Problem',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_1_problem',
@@ -967,7 +949,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Smart boost',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_1_smart_boost',
@@ -1018,7 +999,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Timed boost',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_1_timed_boost',
@@ -1069,7 +1049,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Update available',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_1_update_available',
@@ -1120,7 +1099,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Charge when locked',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_2_charge_when_locked',
@@ -1172,7 +1150,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'battery_charging',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Charging',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_2_charging',
@@ -1224,7 +1201,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'connectivity',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Connection',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_2_connection',
@@ -1275,7 +1251,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Lock when plugged in',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_2_lock_when_plugged_in',
@@ -1326,7 +1301,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Lock when unplugged',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_2_lock_when_unplugged',
@@ -1377,7 +1351,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Locked',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_2_locked',
@@ -1428,7 +1401,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Manual boost',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_2_manual_boost',
@@ -1480,7 +1452,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'plug',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Plugged in',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_2_plugged_in',
@@ -1532,7 +1503,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'problem',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Problem',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_2_problem',
@@ -1583,7 +1553,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Smart boost',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_2_smart_boost',
@@ -1634,7 +1603,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Timed boost',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_2_timed_boost',
@@ -1685,7 +1653,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Update available',
-      'integration': 'myenergi',
     }),
     'context': <ANY>,
     'entity_id': 'binary_sensor.test_zappi_2_update_available',
