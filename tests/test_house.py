@@ -18,6 +18,7 @@ from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.core import State
 from homeassistant.helpers import entity_registry as er
+from pymyenergi.client import MyenergiClient
 from pymyenergi.exceptions import TimeoutException
 
 from custom_components.myenergi.const import CONF_SOLAR_ENERGY_SENSOR
@@ -131,6 +132,33 @@ async def test_home_energy_keeps_its_total_after_a_reload(
 
 # With a Libbi, the energy is added up from power
 @pytest.mark.parametrize("site", ["libbi1"])
+async def test_home_energy_restarts_when_a_poll_runs_past_midnight(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    home_power: PropertyMock,
+) -> None:
+    """The total and its start change together, or statistics count a drop.
+
+    The cloud totals are then still those of yesterday.
+    """
+    await _start_home_energy(hass, freezer, "2026-12-25 07:58:00+00:00")
+    refresh = MyenergiClient.refresh
+
+    async def slow_refresh(client: MyenergiClient) -> None:
+        await refresh(client)
+        freezer.move_to("2026-12-25 08:00:02+00:00")
+
+    with patch.object(MyenergiClient, "refresh", slow_refresh):
+        await next_poll(hass, freezer, timedelta(seconds=118))
+
+    energy = _home_energy(hass)
+    assert float(energy.state) == pytest.approx(0, abs=0.001)
+    assert energy.attributes["last_reset"] == "2026-12-25T08:00:00+00:00"
+
+
+# With a Libbi, the energy is added up from power
+@pytest.mark.parametrize("site", ["libbi1"])
 @pytest.mark.parametrize("key", ["energy_home", "energy_house"])
 async def test_energy_continues_from_what_an_older_version_saved(
     hass: HomeAssistant,
@@ -144,7 +172,7 @@ async def test_energy_continues_from_what_an_older_version_saved(
     er.async_get(hass).async_get_or_create(
         "sensor", DOMAIN, f"{HUB}-{key}", suggested_object_id=f"saved_{key}"
     )
-    saved = {"energy": 1.234, "last_reset": "2026-12-24T08:00:00+00:00"}
+    saved = {"energy": 1.2341, "last_reset": "2026-12-24T08:00:00+00:00"}
     mock_restore_cache_with_extra_data(hass, [(state, saved)])
 
     await _start_home_energy(hass, freezer, "2026-12-24 20:00:30+00:00")
