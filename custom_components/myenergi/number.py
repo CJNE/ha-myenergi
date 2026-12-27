@@ -76,7 +76,7 @@ async def async_setup_entry(
     async_add_devices: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Setup number platform."""
-    coordinator = entry.runtime_data
+    coordinator = entry.runtime_data.devices
     numbers: list[NumberEntity] = []
     # Don't cause a refresh when fetching devices
     for device in await coordinator.client.get_devices("all", False):

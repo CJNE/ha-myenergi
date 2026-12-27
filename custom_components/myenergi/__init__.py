@@ -31,6 +31,7 @@ from .coordinator import MAX_SCAN_INTERVAL
 from .coordinator import MIN_SCAN_INTERVAL
 from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
+from .coordinator import MyenergiRuntimeData
 from .coordinator import MyenergiTariffDataUpdateCoordinator
 from .entity import hub_device_info
 from .services import async_setup_services
@@ -100,14 +101,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: MyenergiConfigEntry) -> 
 
     # The account tariff lives behind the app (Cognito) login, not the hub
     # serial and API key, so these entities are optional.
+    tariff = None
     if app_email and app_password:
-        coordinator.tariff = MyenergiTariffDataUpdateCoordinator(
+        tariff = MyenergiTariffDataUpdateCoordinator(
             hass, conn, client.serial_number, entry
         )
         # Deliberately not a first_refresh: failing to read the tariff must not
         # stop the devices from being set up. It comes before the devices, as it
         # looks up the location a guest account needs for every app request.
-        await coordinator.tariff.async_refresh()
+        await tariff.async_refresh()
     else:
         _LOGGER.debug(
             "myenergi app credentials are not set, skipping account tariff entities"
@@ -115,7 +117,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MyenergiConfigEntry) -> 
 
     await coordinator.async_config_entry_first_refresh()
 
-    entry.runtime_data = coordinator
+    entry.runtime_data = MyenergiRuntimeData(coordinator, tariff)
 
     # The other devices are linked to the hub, so it has to be there first
     dr.async_get(hass).async_get_or_create(
@@ -168,7 +170,7 @@ async def async_remove_config_entry_device(
     # Without a loaded entry it is not known which devices are still there
     if entry.state is not ConfigEntryState.LOADED:
         raise _refuse_delete("delete_not_loaded")
-    if _is_in_use(entry.runtime_data.client, device):
+    if _is_in_use(entry.runtime_data.devices.client, device):
         raise _refuse_delete("device_in_use")
     return True
 

@@ -112,7 +112,8 @@ async def async_setup_entry(
     async_add_devices: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Setup binary sensor platform."""
-    coordinator = entry.runtime_data
+    coordinator = entry.runtime_data.devices
+    tariff = entry.runtime_data.tariff
     sensors: list[BinarySensorEntity] = [
         CloudConnectionBinarySensor(coordinator, entry)
     ]
@@ -125,10 +126,10 @@ async def async_setup_entry(
             MyenergiBinarySensor(coordinator, device, entry, description)
             for description in SENSORS_PER_KIND.get(device.kind, ())
         ]
-    if coordinator.tariff is not None:
+    if tariff is not None:
         sensors.append(
             TomorrowPricesBinarySensor(
-                coordinator.tariff,
+                tariff,
                 entry,
                 coordinator.client.serial_number,
                 coordinator.client.site_name,

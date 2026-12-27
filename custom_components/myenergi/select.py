@@ -101,7 +101,7 @@ async def async_setup_entry(
     async_add_devices: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Setup select platform."""
-    coordinator = entry.runtime_data
+    coordinator = entry.runtime_data.devices
     # Don't cause a refresh when fetching devices
     devices = await coordinator.client.get_devices("all", False)
     async_add_devices(
