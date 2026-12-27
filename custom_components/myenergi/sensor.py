@@ -122,16 +122,16 @@ def _green_energy() -> MyenergiSensorDescription:
 
 def _clamp_type(name: str) -> str:
     """A clamp type inside a name: "Internal Load" reads "internal load"."""
-    # Abbreviations keep their capitals: AC, DC, DCPV
-    return " ".join(word if word.isupper() else word.lower() for word in name.split())
+    # Clamps measure AC, so only DC is named. Abbreviations keep their capitals
+    words = [word for word in name.split() if word != "AC"]
+    return " ".join(word if word.isupper() else word.lower() for word in words)
 
 
 def _ct_group_label(key: str) -> str:
     """The start of a clamp total's name: "ct_internal_load" is "Internal load"."""
-    words = key.removeprefix("ct_").split("_")
-    label = " ".join(
-        word.upper() if word in ("ac", "dc", "dcpv") else word for word in words
-    )
+    # Clamps measure AC, so only DC is named
+    words = key.removeprefix("ct_").removeprefix("ac_").split("_")
+    label = " ".join(word.upper() if word in ("dc", "dcpv") else word for word in words)
     return label[0].upper() + label[1:]
 
 
