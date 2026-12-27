@@ -753,7 +753,7 @@ def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescr
 
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup sensor platform."""
-    coordinator = entry.runtime_data
+    coordinator = entry.runtime_data.devices
     # Don't cause a refresh when fetching sensors
     all_devices = await coordinator.client.get_devices("all", False)
     sensors: list[SensorEntity] = [
@@ -790,11 +790,11 @@ async def async_setup_entry(hass, entry, async_add_devices):
         if device.kind == ZAPPI
     ]
     # Account tariff sensors, present only when the app login is configured.
-    tariff_coordinator = getattr(coordinator, "tariff", None)
-    if tariff_coordinator is not None:
+    tariff = entry.runtime_data.tariff
+    if tariff is not None:
         site_name = coordinator.client.site_name
         hub_serial = coordinator.client.serial_number
-        account = (tariff_coordinator, entry, hub_serial, site_name)
+        account = (tariff, entry, hub_serial, site_name)
         sensors += [
             EnergySupplierSensor(*account, "energy_supplier"),
             EnergyTariffSensor(*account, "energy_tariff"),

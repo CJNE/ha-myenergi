@@ -108,7 +108,7 @@ async def test_removed_device_keeps_its_history_and_stand_in(
     await set_device_field(ZAPPI, "newfield", 7)
 
     # pymyenergi keeps missing devices today; do not depend on that
-    del init_integration.runtime_data.client.devices[ZAPPI]
+    del init_integration.runtime_data.devices.client.devices[ZAPPI]
 
     [change] = await history(hass, init_integration)
     assert change["device"] == ZAPPI_ALIAS

@@ -1,6 +1,7 @@
 """Data update coordinators for myenergi."""
 
 import logging
+from dataclasses import dataclass
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
@@ -60,7 +61,7 @@ POLL_TOLERANCE = timedelta(seconds=5)
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
-type MyenergiConfigEntry = ConfigEntry[MyenergiDataUpdateCoordinator]
+type MyenergiConfigEntry = ConfigEntry[MyenergiRuntimeData]
 
 
 class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
@@ -73,8 +74,6 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         self.client = client
         self._cancel_command_refreshes: list = []
         entry.async_on_unload(self._async_cancel_command_refreshes)
-        # Set during setup when the entry has an app login
-        self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
         # The day that the energy totals are for
         self.history_start: datetime | None = None
         self._history_read_at: datetime | None = None
@@ -347,3 +346,12 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         await self.async_sign_in()
         reply = await self.api.price_intervals(self.data["hub_id"], day)
         return self._half_hours(reply, day)
+
+
+@dataclass
+class MyenergiRuntimeData:
+    """What a loaded entry holds: a reader for the devices and one for the tariff."""
+
+    devices: MyenergiDataUpdateCoordinator
+    # None without an app login
+    tariff: MyenergiTariffDataUpdateCoordinator | None

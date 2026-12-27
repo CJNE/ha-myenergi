@@ -674,7 +674,7 @@ async def test_update_interval_is_moved_inside_the_limits(
 
     assert entry.minor_version == 4
     assert getattr(entry, stored_in)[CONF_SCAN_INTERVAL] == expected
-    assert entry.runtime_data.update_interval == timedelta(seconds=expected)
+    assert entry.runtime_data.devices.update_interval == timedelta(seconds=expected)
 
 
 @pytest.mark.parametrize(

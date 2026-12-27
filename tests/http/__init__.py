@@ -81,7 +81,7 @@ def logged_in_requests(cloud: respx.MockRouter) -> list[httpx.Request]:
 
 async def next_update(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Run the next poll of the myenergi cloud."""
-    await entry.runtime_data.async_refresh()
+    await entry.runtime_data.devices.async_refresh()
     await hass.async_block_till_done()
 
 

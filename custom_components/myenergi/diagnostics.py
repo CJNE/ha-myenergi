@@ -48,12 +48,13 @@ async def async_get_config_entry_diagnostics(
         "setup_error": _hide_serials(entry.reason),
     }
     # Only there when setup worked
-    coordinator = getattr(entry, "runtime_data", None)
-    if coordinator is None:
+    runtime_data = getattr(entry, "runtime_data", None)
+    if runtime_data is None:
         return {"status": status, "devices": [], "history": []}
 
+    coordinator = runtime_data.devices
     # None without the app login
-    tariff = coordinator.tariff
+    tariff = runtime_data.tariff
     status["last_update_success"] = coordinator.last_update_success
     status["last_error"] = _last_error(coordinator)
     status["tariff_success"] = tariff.last_update_success if tariff else None
