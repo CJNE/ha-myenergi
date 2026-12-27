@@ -269,7 +269,9 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         self.async_update_listeners()
         has_schedules = bool((self.data or {}).get("schedules"))
         if not has_schedules and current_price(self.prices, dt_util.now()) is None:
-            self.hass.async_create_task(self.async_request_refresh())
+            self.config_entry.async_create_task(
+                self.hass, self.async_request_refresh()
+            )
 
     async def async_sign_in(self) -> None:
         """Sign in or renew the app token, and find the account's location.
