@@ -18,6 +18,8 @@
 The myenergi integration connects Home Assistant to the [myenergi](https://myenergi.com) devices on your hub: the Zappi car charger, the Eddi hot water diverter, the Libbi home battery, and the Harvi clamp sensor.
 It reads them from the myenergi cloud.
 
+> **Disclaimer:** this integration is not made or supported by myenergi. It uses cloud interfaces that are not officially documented and can change without warning.
+
 With it, you can:
 
 - Follow your energy in the [Energy dashboard](https://www.home-assistant.io/docs/energy/).
@@ -86,9 +88,6 @@ The Marketplace is built into Home Assistant 2026.11 and newer.
 <!-- ha-marketplace:exclude-end -->
 
 ## Configuration
-
-This integration is not made or supported by myenergi.
-It uses cloud interfaces that are not officially documented and can change without warning.
 
 1. Go to **Settings** > **Devices & services** and select **Add integration**.
 2. Search for **myenergi** and select it.
