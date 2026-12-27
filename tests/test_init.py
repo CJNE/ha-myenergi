@@ -30,6 +30,7 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pymyenergi.exceptions import MyenergiException
@@ -832,6 +833,25 @@ async def test_replaced_hub_keeps_entities(
         unique_id.replace(old_serial, new_serial) for unique_id in unique_ids
     }
     assert find_hub_device(hass, entry, new_serial).id == hub_id
+
+
+async def test_replaced_hub_device_is_found_the_current_way(
+    hass: HomeAssistant,
+    init_integration: ConfigEntry,
+    area_registry: ar.AreaRegistry,
+    device_registry: dr.DeviceRegistry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The hub keeps its area, without a call that Home Assistant stops supporting."""
+    hub = find_hub_device(hass, init_integration, MOCK_CONFIG[CONF_USERNAME])
+    area = area_registry.async_create("Meter cupboard")
+    device_registry.async_update_device(hub.id, area_id=area.id)
+
+    await _replace_hub(hass, init_integration)
+
+    new_hub = find_hub_device(hass, init_integration, NEW_HUB[CONF_USERNAME])
+    assert new_hub.area_id == area.id
+    assert "deprecated" not in caplog.text
 
 
 async def test_replaced_hub_must_share_a_device(
