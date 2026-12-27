@@ -114,7 +114,6 @@
     '10000002-ct4.power': '144',
     '10000002-ct5.power': '349',
     '10000002-ct6.power': '527',
-    '10000002-ct_internal_load': 'unknown',
     '10000002-device_data_timestamp': '2026-12-18T19:37:58+00:00',
     '10000002-device_priority': '2',
     '10000002-energy_green': '0.0',

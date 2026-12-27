@@ -216,7 +216,6 @@ Energy and power:
 - `Charge energy session` (kWh): added to the car in the current charging session.
 - `Charge power` (W): what the Zappi uses now.
 - `CT1 internal load power` and similar (W): the same, for each built-in clamp.
-- `Internal load energy today` (kWh): the same use as `Charge energy today`, measured by the clamp.
 
 Status:
 
@@ -405,7 +404,7 @@ Select **Add device** for each one:
 ### Use each kind of energy once
 
 - Installs from before 0.4.0 can have grid and solar counters on the Zappi, Eddi or Libbi too. They measure the same as the hub's.
-- `Internal load energy today` measures the same use as `Charge energy today`.
+- `Internal load energy today` of a Zappi or Eddi, on installs from before 0.4.0, is always unknown. Use `Charge energy today`. You can disable the old sensor.
 
 ### How the energy sensors fit together
 
@@ -449,7 +448,6 @@ flowchart TB
     green["Green energy today<br/>(Zappi or Eddi, disabled by default)"] -- "part of" --> consumed["Charge energy today"]
     boost["Boosted energy<br/>(no sensor)"] -- "part of" --> consumed
     green -. "one device only, not a sum" .-> hubgreen["Green energy today<br/>(Hub)"]
-    consumed -. "same use, measured by the clamp" .- load["Internal load energy today"]
 ```
 
 **Totals from CT clamps** (only for clamps that are set up)
