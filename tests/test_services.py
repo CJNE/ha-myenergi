@@ -254,6 +254,21 @@ async def test_action_that_cannot_run(
     sent.assert_not_called()
 
 
+@pytest.mark.parametrize("site", ["libbi1"])
+@pytest.mark.usefixtures("init_integration")
+async def test_libbi_charge_target_without_app_login(hass: HomeAssistant) -> None:
+    """The library then sends nothing, so the user is told instead."""
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-10000041-operating_mode")
+
+    with pytest.raises(ServiceValidationError, match="myenergi app login"):
+        await hass.services.async_call(
+            DOMAIN,
+            "myenergi_libbi_charge_target",
+            {ATTR_ENTITY_ID: entity_id, "chargetarget": 5000},
+            blocking=True,
+        )
+
+
 @pytest.mark.usefixtures("init_integration")
 @pytest.mark.parametrize("mode", ["Fast", "Stopped"])
 async def test_boost_outside_eco_says_why(hass: HomeAssistant, mode: str) -> None:
