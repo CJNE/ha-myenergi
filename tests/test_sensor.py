@@ -1699,7 +1699,7 @@ HISTORY = {
 async def _set_up_with_history(
     hass: HomeAssistant, history: dict, options: dict | None = None
 ) -> State:
-    """Set up with this history of today; return `House energy (corrected)`."""
+    """Set up with this history of today; return `House energy today (corrected)`."""
     entry = create_mock_myenergi_config_entry(hass, options=options)
     with patch("pymyenergi.zappi.Zappi.fetch_history_data", return_value=history):
         await hass.config_entries.async_setup(entry.entry_id)
@@ -1954,3 +1954,11 @@ async def test_libbi_charge_and_discharge_power(
     states = {state.name: state.state for state in hass.states.async_all("sensor")}
     assert states["Test Libbi 1 Battery charge power"] == charge
     assert states["Test Libbi 1 Battery discharge power"] == discharge
+
+
+async def test_house_energy_name_says_today(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """House energy starts at zero every day, so its name says so like the others."""
+    names = {state.name for state in hass.states.async_all("sensor")}
+    assert "Test Site House energy today (corrected)" in names
