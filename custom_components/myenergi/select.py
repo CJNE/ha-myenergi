@@ -47,9 +47,8 @@ def _eddi_mode(eddi: Eddi) -> str | None:
     status = eddi.status
     if status == "Stopped":
         return "Stopped"
-    # A missing status or one without a name does not say which mode the
-    # Eddi is in. pymyenergi would read a missing one as "Paused".
-    if "sta" not in eddi.data or status is None or status.startswith("Unkn"):
+    # A missing status, or one without a name, does not say which mode it is in
+    if status is None or status.startswith("Unkn"):
         return None
     return "Normal"
 
