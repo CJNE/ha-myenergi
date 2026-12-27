@@ -28,34 +28,17 @@ With it, you can:
 
 ![myenergi logo][logo]
 
-```text
-                                        ┌───────────────┐
-                                        │     Solar     │
-                                        └───────┬───────┘
-                                                │ Solar generation energy today
-                                                ▼
-                                        ┌───────────────┐
-                                        │               │                              ┌───────┐
-                                        │               │── Charge energy today ──────►│ Zappi │
-┌────────┐                              │               │                              └───────┘
-│        │                              │               │
-│        │── Grid import energy today ─►│               │                              ┌───────┐
-│  Grid  │                              │               │── Charge energy today ──────►│  Eddi │
-│        │◄─ Grid export energy today ──│               │                              └───────┘
-│        │                              │               │
-└────────┘                              │               │                              ┌───────┐
-                                        │               │── House energy (corrected) ─►│ House │
-                                        │               │                              └───────┘
-                                        └───┬───────────┘
-                                            │       ▲
-                        Charge energy today │       │ Discharge energy today
-                                            ▼       │
-                                        ┌───────────┴───┐
-                                        │ Libbi battery │
-                                        └───────────────┘
+```mermaid
+flowchart LR
+    solar(["Solar"]) -- "Solar generation energy today" --> home(("Your<br/>home"))
+    grid(["Grid"]) <-- "Grid import energy today<br/>Grid export energy today" --> home
+    home -- "Charge energy today" --> zappi["Zappi"]
+    home -- "Charge energy today" --> eddi["Eddi"]
+    home -- "House energy (corrected)" --> house["Rest of<br/>the house"]
+    home <-- "Charge energy today<br/>Discharge energy today" --> libbi["Libbi battery"]
 ```
 
-*How the energy sensors fit together. All energy comes together in the empty box. "House" is everything except Zappi, Eddi, and Libbi. See [energy tracking](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md).*
+*How the energy sensors fit together. "Rest of the house" is everything except Zappi, Eddi, and Libbi. See [energy tracking](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md).*
 
 Contents: [Supported devices](#supported-devices), [Prerequisites](#prerequisites), [Installation](#installation), [Configuration](#configuration), [Entities](#supported-functionality), [Actions](#actions), [Automation examples](#myenergi-automation-examples), [Data updates](#data-updates), [Known limitations](#known-limitations), [Troubleshooting](#troubleshooting), [Removal](#removing-the-integration)
 
