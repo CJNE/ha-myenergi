@@ -152,8 +152,9 @@ async def test_a_mistake_in_the_tariff_code_is_logged_with_its_location(
 
     assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
     assert hass.states.get(status).state != STATE_UNAVAILABLE
+    # Once or twice: a read for the new half hour can come on top of the hourly one
     problems = logged_problems(caplog)
-    assert [problem.exc_info[0] for problem in problems] == [KeyError]
+    assert {problem.exc_info[0] for problem in problems} == {KeyError}
 
     await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
