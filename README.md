@@ -265,6 +265,7 @@ See [Changing a setting](#changing-a-setting) for what happens after you choose 
 - `Battery charge energy today` (kWh): went into the battery.
 - `Battery discharge energy today` (kWh): came out of the battery.
 - `Battery power` (W): positive when the battery charges, negative when it discharges. That is the opposite of the hub's `Battery power`.
+- `Battery charge power` and `Battery discharge power` (W): the same value, split into two sensors that are never negative.
 - `DCPV power` (W): solar panels connected directly to the Libbi.
 - `State of charge` (%): how full the battery is.
 - `Battery size` (kWh) and `Inverter size` (kW): the size the Libbi reports. The usable capacity is a bit smaller than `Battery size`.
