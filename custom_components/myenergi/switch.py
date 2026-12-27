@@ -19,7 +19,7 @@ PARALLEL_UPDATES = 1
 async def async_setup_entry(hass, entry, async_add_devices):
     """Setup switch platform."""
     coordinator = entry.runtime_data
-    sensors = []
+    sensors: list[SwitchEntity] = []
 
     # Don't cause a refresh when fetching sensors
     all_devices = await coordinator.client.get_devices("all", False)
