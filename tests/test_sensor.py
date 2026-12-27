@@ -1770,6 +1770,30 @@ async def test_own_power_of_a_libbi_is_called_battery_power(
     assert states["Test Libbi 1 Battery power"] == "-457"
 
 
+@pytest.mark.parametrize(
+    ("power", "charge", "discharge"),
+    [
+        pytest.param(1200, "1200", "0", id="charging"),
+        pytest.param(-457, "0", "457", id="discharging"),
+        pytest.param(None, STATE_UNKNOWN, STATE_UNKNOWN, id="no-reading"),
+    ],
+)
+async def test_libbi_charge_and_discharge_power(
+    hass: HomeAssistant,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    power: int | None,
+    charge: str,
+    discharge: str,
+) -> None:
+    """Charging and discharging each get a sensor that is never negative."""
+    await _set_up_with_libbi_power(hass, mock_config_entry, power)
+
+    states = {state.name: state.state for state in hass.states.async_all("sensor")}
+    assert states["Test Libbi 1 Battery charge power"] == charge
+    assert states["Test Libbi 1 Battery discharge power"] == discharge
+
+
 @pytest.mark.parametrize("site", ["libbi1"])
 async def test_libbi_energy_is_called_charge_and_discharge(
     hass: HomeAssistant, init_integration: ConfigEntry
