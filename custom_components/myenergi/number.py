@@ -123,10 +123,7 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
     _attr_native_unit_of_measurement = PERCENTAGE
 
     def __init__(self, coordinator, device, config_entry):
-        super().__init__(coordinator, device, config_entry)
-        self._attr_unique_id = (
-            f"{config_entry.entry_id}-{device.serial_number}-Charge-Target"
-        )
+        super().__init__(coordinator, device, config_entry, "Charge-Target")
 
     @property
     def _usable_wh(self):

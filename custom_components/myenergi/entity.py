@@ -12,7 +12,6 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from pymyenergi.eddi import BOOST_TARGETS
@@ -80,6 +79,8 @@ def connected_via(
 
 
 class MyenergiEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
+    """An entity of one device. The key makes its unique ID; never change a key."""
+
     _attr_has_entity_name = True
 
     def __init__(
@@ -88,19 +89,12 @@ class MyenergiEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
         # Any: the platforms use what only their kind of device has
         device: Any,
         config_entry: MyenergiConfigEntry,
-        meta: dict[str, Any] | None = None,
+        key: str,
     ) -> None:
         super().__init__(coordinator)
         self.device = device
-        self.coordinator = coordinator
         self.config_entry = config_entry
-        self.meta: dict[str, Any]
-        if meta is None:
-            self.meta = {"attrs": {}}
-        else:
-            self.meta = meta
-            if self.meta.get("category", None) is not None:
-                self.meta["category"] = EntityCategory(self.meta["category"])
+        self._attr_unique_id = f"{config_entry.entry_id}-{device.serial_number}-{key}"
 
     @property
     def device_info(self):
@@ -123,16 +117,9 @@ class MyenergiEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
         return super().available and not self.device.is_gone
 
     @property
-    def entity_category(self):
-        return self.meta.get("category") or super().entity_category
-
-    @property
     def extra_state_attributes(self):
         """Return the state attributes."""
-        attrs = {
-            "integration": DOMAIN,
-        }
-        return {**attrs, **self.meta["attrs"]}
+        return {"integration": DOMAIN}
 
     async def send_command(
         self, command: Awaitable[Any], ignored: str | None = None
@@ -207,7 +194,9 @@ class MyenergiEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
         await self.send_command(set_target(chargetarget), ignored="needs_app_login")
 
 
-class MyenergiHub(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
+class MyenergiHubEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
+    """An entity of the hub, fed by the same coordinator as the devices."""
+
     _attr_has_entity_name = True
 
     def __init__(self, coordinator, config_entry):
