@@ -405,11 +405,11 @@ HUB_SENSORS = (
         ),
     ),
     _power("consumption_home", "Home power"),
-    # Home power with corrections, see the coordinator
+    # Home power with corrections, see house.py
     _power(
         "house_power",
         "House power (corrected)",
-        value_fn=lambda coordinator: coordinator.house_power,
+        value_fn=lambda coordinator: coordinator.house.power,
     ),
 )
 
@@ -429,16 +429,16 @@ HOME_ENERGY = _energy(
     # Home power can be negative for a moment, so the energy can go down
     state_class=SensorStateClass.TOTAL,
     value_fn=lambda coordinator: coordinator.client.consumption_home,
-    balance_fn=lambda coordinator: coordinator.home_energy,
-    has_balance_fn=lambda coordinator: coordinator.has_home_energy_balance,
+    balance_fn=lambda coordinator: coordinator.house.home_energy,
+    has_balance_fn=lambda coordinator: coordinator.house.has_home_energy_balance,
 )
 HOUSE_ENERGY = _energy(
     "energy_house",
     "House energy today (corrected)",
     state_class=SensorStateClass.TOTAL,
-    value_fn=lambda coordinator: coordinator.house_power,
-    balance_fn=lambda coordinator: coordinator.house_energy,
-    has_balance_fn=lambda coordinator: coordinator.has_house_energy_balance,
+    value_fn=lambda coordinator: coordinator.house.power,
+    balance_fn=lambda coordinator: coordinator.house.energy,
+    has_balance_fn=lambda coordinator: coordinator.house.has_energy_balance,
 )
 
 

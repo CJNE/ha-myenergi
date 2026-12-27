@@ -595,7 +595,7 @@ async def test_house_energy_is_unknown_when_statistics_cannot_be_read(
         hass, options={CONF_SOLAR_ENERGY_SENSOR: "sensor.roof_energy"}
     )
     with patch(
-        "custom_components.myenergi.coordinator.statistic_during_period",
+        "custom_components.myenergi.house.statistic_during_period",
         side_effect=RuntimeError("database is locked"),
     ):
         await hass.config_entries.async_setup(entry.entry_id)
