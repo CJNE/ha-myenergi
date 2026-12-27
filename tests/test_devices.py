@@ -23,6 +23,7 @@ from . import get_entity_id
 from . import load_diagnostics
 from . import logged_problems
 from . import next_poll
+from . import set_up
 from .hub_api import COMMANDS
 from .hub_api import HubApi
 
@@ -493,3 +494,39 @@ async def test_libbi_command(
 
     sent = [url for url in mock_myenergi.requests if url.startswith(COMMANDS)]
     assert sent == [request_sent]
+
+
+@pytest.mark.parametrize(
+    ("site", "mode", "status", "plug", "charging"),
+    [
+        ("zappi1__zappi3_idle", "Eco+", "Paused", "EV Connected", "off"),
+        ("zappi1__zappi3_charge_now", "Fast", "Boosting", "Charging", "on"),
+        ("zappi1__zappi3_smart_charge", "Eco+", "Charging", "Charging", "on"),
+    ],
+)
+async def test_zappi_3_readings(
+    hass: HomeAssistant,
+    mock_config_entry: ConfigEntry,
+    site: str,
+    mode: str,
+    status: str,
+    plug: str,
+    charging: str,
+) -> None:
+    """Readings of a real Zappi 3 (#944) show what the car and the app did.
+
+    "Smart charge" reads as Eco+ and "Charge now" as Fast.
+    """
+    await set_up(hass, mock_config_entry, load_diagnostics(site))
+
+    def state(domain: str, key: str):
+        unique_id = f"77889900ab-10000005-{key}"
+        return hass.states.get(get_entity_id(hass, domain, unique_id))
+
+    charge_mode = state("select", "charge_mode")
+    assert charge_mode.state == mode
+    assert charge_mode.attributes["options"] == ["Fast", "Eco+"]
+    assert state("sensor", "status").state == status
+    assert state("sensor", "plug_status").state == plug
+    assert state("binary_sensor", "plugged_in").state == "on"
+    assert state("binary_sensor", "is_charging").state == charging
