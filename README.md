@@ -23,6 +23,7 @@ With it, you can:
 - Follow grid, solar, battery, and device energy in the [Energy dashboard](https://www.home-assistant.io/docs/energy/).
 - See whether your car is charging, and change the charging mode.
 - Boost charging or water heating from an automation.
+- Follow how full your Libbi battery is and change its operating mode. With the app login, also set its charge target and charging from the grid.
 - Get a message when a device reports a fault or loses its connection.
 - Use your electricity prices to decide when to charge.
 
