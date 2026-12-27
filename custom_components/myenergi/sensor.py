@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from datetime import timedelta
 from typing import Any
+from typing import cast
+from typing import override
 
 import homeassistant.util.dt as dt_util
 from homeassistant.components.sensor import SensorDeviceClass
@@ -20,27 +22,37 @@ from homeassistant.const import UnitOfEnergy
 from homeassistant.const import UnitOfFrequency
 from homeassistant.const import UnitOfPower
 from homeassistant.const import UnitOfTemperature
+from homeassistant.core import HomeAssistant
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoredExtraData
 from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.helpers.typing import StateType
 from pymyenergi import CT_BATTERY
 from pymyenergi import CT_LOAD
 from pymyenergi import EDDI
 from pymyenergi import HARVI
 from pymyenergi import LIBBI
 from pymyenergi import ZAPPI
+from pymyenergi.base_device import BaseDevice
 from pymyenergi.eddi import STATES as EDDI_STATES
+from pymyenergi.eddi import Eddi
 from pymyenergi.libbi import STATES as LIBBI_STATES
+from pymyenergi.libbi import Libbi
 from pymyenergi.tariff import Price
 from pymyenergi.zappi import PLUG_STATES
 from pymyenergi.zappi import STATES as ZAPPI_STATES
 from pymyenergi.zappi import ZSH_STATUS
+from pymyenergi.zappi import Zappi
 
 from .const import DOMAIN
 from .const import LIBBI_USABLE_CAPACITY_FACTOR
+from .coordinator import MyenergiConfigEntry
+from .coordinator import MyenergiDataUpdateCoordinator
+from .coordinator import MyenergiTariffDataUpdateCoordinator
 from .entity import MyenergiEntity
 from .entity import MyenergiHubEntity
 from .entity import MyenergiTariffEntity
@@ -111,7 +123,9 @@ PRICE_SENSORS = (
 )
 
 
-def _power(key: str, name: str | None = None, **kwargs) -> MyenergiSensorDescription:
+def _power(
+    key: str, name: str | None = None, **kwargs: Any
+) -> MyenergiSensorDescription:
     """A power sensor in watt."""
     return MyenergiSensorDescription(
         key=key,
@@ -127,7 +141,7 @@ def _energy(
     key: str,
     name: str,
     state_class: SensorStateClass = SensorStateClass.TOTAL_INCREASING,
-    **kwargs,
+    **kwargs: Any,
 ) -> MyenergiSensorDescription:
     """An energy counter in kWh."""
     return MyenergiSensorDescription(
@@ -162,7 +176,7 @@ def _ct_group_label(key: str) -> str:
     return label[0].upper() + label[1:]
 
 
-def _clamp_name(number: int, device) -> str:
+def _clamp_name(number: int, device: BaseDevice) -> str:
     """For example "CT1 internal load power"; "CT2 power" when it is not set up."""
     name = getattr(device, f"ct{number}").name
     if name == "None":
@@ -170,7 +184,7 @@ def _clamp_name(number: int, device) -> str:
     return f"CT{number} {_clamp_type(name)} power"
 
 
-def _clamp(number: int, **kwargs) -> MyenergiSensorDescription:
+def _clamp(number: int, **kwargs: Any) -> MyenergiSensorDescription:
     """The power of one clamp that is set up, named after what it measures."""
     return _power(
         f"ct{number}.power",
@@ -186,8 +200,8 @@ def _status(
     names: Iterable[str],
     key: str = "status",
     name: str = "Status",
-    read: Callable | None = None,
-    **kwargs,
+    read: Callable[[Any], str | None] | None = None,
+    **kwargs: Any,
 ) -> MyenergiSensorDescription:
     """A sensor with a fixed list of states, read from `field`.
 
@@ -200,7 +214,7 @@ def _status(
         text for text in dict.fromkeys(names) if text and not text.startswith("Unkn")
     ]
 
-    def value(device):
+    def value(device: BaseDevice) -> str | None:
         # pymyenergi reads a missing status as "Paused" or "On"
         if device.data.get(field) is None:
             return None
@@ -218,7 +232,7 @@ def _status(
     )
 
 
-def _zappi_status_detailed(zappi) -> str | None:
+def _zappi_status_detailed(zappi: Zappi) -> str | None:
     """Return the app's name for `zsh`."""
     # For zsh 6 pymyenergi takes the text from `sta` and the lock bits
     return None if zappi.zsh == 6 else zappi.app_status
@@ -228,7 +242,7 @@ def _zappi_status_detailed(zappi) -> str | None:
 ZAPPI_OVERALL_OPTIONS = ["Disconnected", "Paused", "Charging", "Completed", "Fault"]
 
 
-def _zappi_overall_status(zappi) -> str | None:
+def _zappi_overall_status(zappi: Zappi) -> str | None:
     """Sum up the plug (`pst`), the charger (`sta`) and faults (`zsh`)."""
     plug = zappi.plug_status
     if plug == "Fault" or zappi.fault:
@@ -267,7 +281,7 @@ LIBBI_OVERALL_OPTIONS = [*LIBBI_OVERALL, "Fault"]
 LIBBI_FAULTS = {58, 106, 107, *range(151, 188), *range(201, 233)}
 
 
-def _libbi_overall_status(libbi) -> str | None:
+def _libbi_overall_status(libbi: Libbi) -> str | None:
     """Sum up `sta`; None when it is missing or has no name."""
     sta = libbi.data.get("sta")
     if sta is None or (name := libbi.status) is None:
@@ -282,7 +296,7 @@ def _libbi_overall_status(libbi) -> str | None:
 def _temperature(number: int) -> MyenergiSensorDescription:
     """An Eddi temperature probe; pymyenergi gives -1 when there is none."""
 
-    def value(device) -> int | None:
+    def value(device: Eddi) -> int | None:
         temperature = getattr(device, f"temp_{number}")
         return None if temperature == -1 else temperature
 
@@ -303,7 +317,7 @@ def _temperature(number: int) -> MyenergiSensorDescription:
 def _boost_amount(key: str, name: str) -> MyenergiSensorDescription:
     """A boost amount; the cloud sends -1 when none is set."""
 
-    def value(device):
+    def value(device: BaseDevice) -> float | None:
         amount = getattr(device, key)
         return None if amount == -1 else amount
 
@@ -348,13 +362,13 @@ def _ct_group_energy(key: str) -> MyenergiSensorDescription:
     )
 
 
-def _grid_export(coordinator) -> int | None:
+def _grid_export(coordinator: MyenergiDataUpdateCoordinator) -> int | None:
     """Return the power going to the grid, or None without a reading."""
     grid = coordinator.client.power_grid
     return None if grid is None else abs(min(0, grid))
 
 
-def _grid_import(coordinator) -> int | None:
+def _grid_import(coordinator: MyenergiDataUpdateCoordinator) -> int | None:
     """Return the power coming from the grid, or None without a reading."""
     grid = coordinator.client.power_grid
     return None if grid is None else max(0, grid)
@@ -463,7 +477,7 @@ HOUSE_ENERGY = _energy(
 )
 
 
-def _smart_boost_ready_by(zappi) -> str | None:
+def _smart_boost_ready_by(zappi: Zappi) -> str | None:
     """Return the time a smart boost must be finished, as HH:MM."""
     # The library calls these the start time; the app uses them as ready-by
     hour, minute = zappi.smart_boost_start_hour, zappi.smart_boost_start_minute
@@ -582,19 +596,19 @@ EDDI_SENSORS = (
 )
 
 
-def _libbi_charge_power(libbi) -> int | None:
+def _libbi_charge_power(libbi: Libbi) -> int | None:
     """Return the power going into the battery, or None without a reading."""
     power = libbi.ct_groups.get("ct_internal_load")
     return None if power is None else max(0, power)
 
 
-def _libbi_discharge_power(libbi) -> int | None:
+def _libbi_discharge_power(libbi: Libbi) -> int | None:
     """Return the power coming out of the battery, or None without a reading."""
     power = libbi.ct_groups.get("ct_internal_load")
     return None if power is None else max(0, -power)
 
 
-def _libbi_usable_capacity(libbi) -> float | None:
+def _libbi_usable_capacity(libbi: Libbi) -> float | None:
     """Return the capacity you can use in kWh, or None without a battery size."""
     battery_size: float | None = libbi.battery_size
     if not battery_size:
@@ -602,7 +616,7 @@ def _libbi_usable_capacity(libbi) -> float | None:
     return round(battery_size * LIBBI_USABLE_CAPACITY_FACTOR, 1)
 
 
-def _has_own_clamp(device) -> bool:
+def _has_own_clamp(device: BaseDevice) -> bool:
     """Whether the device sends its own power."""
     return "ct_internal_load" in device.ct_keys
 
@@ -716,7 +730,9 @@ ON_HUB_KEYS = (
 OWN_CLAMP_TYPES = ("ct_internal_load", "ct_dcpv", "ct_none")
 
 
-def _is_external_clamp(device, description: MyenergiSensorDescription) -> bool:
+def _is_external_clamp(
+    device: BaseDevice, description: MyenergiSensorDescription
+) -> bool:
     """Whether a clamp total is about a wire elsewhere in the house.
 
     Measuring is all a Harvi does, so its clamps are its own.
@@ -727,7 +743,7 @@ def _is_external_clamp(device, description: MyenergiSensorDescription) -> bool:
 
 
 def _has_sensor(
-    device, description: MyenergiSensorDescription, existing_keys: set[str]
+    device: BaseDevice, description: MyenergiSensorDescription, existing_keys: set[str]
 ) -> bool:
     """Whether the device gets this sensor."""
     is_existing = description.key in existing_keys
@@ -739,7 +755,9 @@ def _has_sensor(
     return description.keep_existing and is_existing
 
 
-def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescription]:
+def _device_sensors(
+    device: BaseDevice, existing_keys: set[str]
+) -> list[MyenergiSensorDescription]:
     """Return the sensors of one device.
 
     existing_keys are the sensors Home Assistant already has for this device.
@@ -772,7 +790,11 @@ def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescr
     ]
 
 
-async def async_setup_entry(hass, entry, async_add_devices):
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: MyenergiConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
     """Setup sensor platform."""
     coordinator = entry.runtime_data.devices
     # Don't cause a refresh when fetching sensors
@@ -823,18 +845,18 @@ async def async_setup_entry(hass, entry, async_add_devices):
             MyenergiPriceSensor(*account, description) for description in PRICE_SENSORS
         ]
 
-    async_add_devices(sensors)
+    async_add_entities(sensors)
 
 
 class MyenergiTariffSensor(MyenergiTariffEntity, SensorEntity):
     """A sensor of the account tariff."""
 
     @property
-    def _provider(self):
+    def _provider(self) -> dict[str, Any]:
         return (self.coordinator.data or {}).get("provider") or {}
 
     @property
-    def _schedules(self):
+    def _schedules(self) -> list[dict[str, Any]]:
         return (self.coordinator.data or {}).get("schedules") or []
 
 
@@ -844,7 +866,8 @@ class EnergySupplierSensor(MyenergiTariffSensor):
     _attr_icon = "mdi:transmission-tower"
 
     @property
-    def native_value(self):
+    @override
+    def native_value(self) -> str | None:
         """Return the state of the sensor."""
         return self._provider.get("energyProvider")
 
@@ -855,12 +878,14 @@ class EnergyTariffSensor(MyenergiTariffSensor):
     _attr_icon = "mdi:cash-clock"
 
     @property
-    def native_value(self):
+    @override
+    def native_value(self) -> str | None:
         """Return the state of the sensor."""
         return self._provider.get("tariffName")
 
     @property
-    def extra_state_attributes(self):
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
         provider = self._provider
         return {
@@ -880,12 +905,12 @@ class MyenergiPriceSensor(MyenergiTariffSensor):
 
     def __init__(
         self,
-        coordinator,
-        config_entry,
-        hub_serial,
-        site_name,
+        coordinator: MyenergiTariffDataUpdateCoordinator,
+        config_entry: MyenergiConfigEntry,
+        hub_serial: str | None,
+        site_name: str,
         description: MyenergiPriceDescription,
-    ):
+    ) -> None:
         super().__init__(
             coordinator, config_entry, hub_serial, site_name, description.key
         )
@@ -896,18 +921,21 @@ class MyenergiPriceSensor(MyenergiTariffSensor):
         return self.entity_description.price_fn(self.coordinator.prices, dt_util.now())
 
     @property
-    def native_unit_of_measurement(self):
+    @override
+    def native_unit_of_measurement(self) -> str:
         """The tariff is taken to be in the currency set in Home Assistant."""
         return f"{self.hass.config.currency}/kWh"
 
     @property
-    def native_value(self):
+    @override
+    def native_value(self) -> float | None:
         """Return the state of the sensor."""
         price = self._price
         return None if price is None else main_unit(price.value)
 
     @property
-    def extra_state_attributes(self):
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
         price = self._price
         if price and price.end - price.start >= NEVER_CHANGES:
@@ -925,20 +953,29 @@ class MyenergiHubSensor(MyenergiHubEntity, SensorEntity):
     entity_description: MyenergiSensorDescription
 
     def __init__(
-        self, coordinator, config_entry, description: MyenergiSensorDescription
-    ):
+        self,
+        coordinator: MyenergiDataUpdateCoordinator,
+        config_entry: MyenergiConfigEntry,
+        description: MyenergiSensorDescription,
+    ) -> None:
         super().__init__(coordinator, config_entry)
         self.entity_description = description
         self._attr_unique_id = f"{config_entry.entry_id}-hub-{coordinator.client.serial_number}-{description.key}"
 
     @property
-    def native_value(self):
+    @override
+    def native_value(self) -> StateType:
         """Return the value of the sensor."""
-        if self.entity_description.value_fn:
-            return self.entity_description.value_fn(self.coordinator)
-        return getattr(self.coordinator.client, self.entity_description.key)
+        description = self.entity_description
+        value: StateType = (
+            description.value_fn(self.coordinator)
+            if description.value_fn
+            else getattr(self.coordinator.client, description.key)
+        )
+        return value
 
     @property
+    @override
     def last_reset(self) -> datetime | None:
         """Tell when a net total started at zero; the others never go down."""
         if self.state_class == SensorStateClass.TOTAL:
@@ -961,6 +998,7 @@ class MyenergiHouseEnergySensor(MyenergiHubSensor, RestoreEntity):
     _power: float | None = None
     _read_at: datetime | None = None
 
+    @override
     async def async_added_to_hass(self) -> None:
         """Continue with today's total after a restart."""
         await super().async_added_to_hass()
@@ -972,6 +1010,7 @@ class MyenergiHouseEnergySensor(MyenergiHubSensor, RestoreEntity):
         self._add_reading()
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         """Add the energy since the last reading."""
         if self.coordinator.last_update_success:
@@ -982,7 +1021,7 @@ class MyenergiHouseEnergySensor(MyenergiHubSensor, RestoreEntity):
         now = dt_util.utcnow()
         start_of_day = dt_util.as_utc(dt_util.start_of_local_day())
         # The hub sensor's value is the power; this class shows the energy
-        power = super().native_value
+        power = cast("float | None", super().native_value)
         if start_of_day != self._total_since:
             self._total_since = start_of_day
             self._energy = None
@@ -990,7 +1029,11 @@ class MyenergiHouseEnergySensor(MyenergiHubSensor, RestoreEntity):
             return
         if self._energy is None:
             self._energy = 0.0
-        if self._read_at is not None and now - self._read_at <= MAX_READING_GAP:
+        if (
+            self._power is not None
+            and self._read_at is not None
+            and now - self._read_at <= MAX_READING_GAP
+        ):
             # After midnight only the part of the new day counts
             hours = (now - max(self._read_at, start_of_day)) / timedelta(hours=1)
             self._energy += (self._power + power) / 2 * hours / 1000
@@ -998,6 +1041,7 @@ class MyenergiHouseEnergySensor(MyenergiHubSensor, RestoreEntity):
         self._read_at = now
 
     @property
+    @override
     def extra_restore_state_data(self) -> RestoredExtraData:
         """Save the total, also when the sensor is unavailable."""
         return RestoredExtraData(
@@ -1005,11 +1049,13 @@ class MyenergiHouseEnergySensor(MyenergiHubSensor, RestoreEntity):
         )
 
     @property
+    @override
     def last_reset(self) -> datetime:
         """Tell when the total started at zero."""
         return self._total_since
 
     @property
+    @override
     def native_value(self) -> float | None:
         """Return today's energy in kWh."""
         description = self.entity_description
@@ -1025,18 +1071,19 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
 
     def __init__(
         self,
-        coordinator,
-        device,
-        config_entry,
+        coordinator: MyenergiDataUpdateCoordinator,
+        device: BaseDevice,
+        config_entry: MyenergiConfigEntry,
         description: MyenergiSensorDescription,
-    ):
+    ) -> None:
         super().__init__(coordinator, device, config_entry, description.key)
         self.entity_description = description
         if description.name_fn:
             self._attr_name = description.name_fn(device)
 
     @property
-    def device_info(self):
+    @override
+    def device_info(self) -> DeviceInfo:
         """Give the totals of external clamps their own device, connected via this one."""
         if not _is_external_clamp(self.device, self.entity_description):
             return super().device_info
@@ -1052,6 +1099,7 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
         )
 
     @property
+    @override
     def available(self) -> bool:
         """Keep "Last seen" readable for a device that stopped reporting."""
         if self.entity_description.key == "device_data_timestamp":
@@ -1059,14 +1107,17 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
         return super().available
 
     @property
-    def native_value(self):
+    @override
+    def native_value(self) -> StateType | datetime:
         """Return the value of the sensor, or None (unknown) when it is missing."""
         value_fn = self.entity_description.value_fn or operator.attrgetter(
             self.entity_description.key
         )
-        return value_fn(self.device)
+        value: StateType | datetime = value_fn(self.device)
+        return value
 
     @property
+    @override
     def last_reset(self) -> datetime | None:
         """Tell when a net counter started at zero; the others never go down."""
         if self.state_class == SensorStateClass.TOTAL:
@@ -1086,10 +1137,16 @@ class ZappiLastErrorSensor(MyenergiEntity, SensorEntity, RestoreEntity):
     _error_time: datetime | None = None
     _active_fault: str | None = None
 
-    def __init__(self, coordinator, device, config_entry):
+    def __init__(
+        self,
+        coordinator: MyenergiDataUpdateCoordinator,
+        device: BaseDevice,
+        config_entry: MyenergiConfigEntry,
+    ) -> None:
         super().__init__(coordinator, device, config_entry, "last_error")
 
     @property
+    @override
     def extra_restore_state_data(self) -> RestoredExtraData:
         """Save what a restart needs, also while the sensor is unavailable."""
         return RestoredExtraData(
@@ -1100,6 +1157,7 @@ class ZappiLastErrorSensor(MyenergiEntity, SensorEntity, RestoreEntity):
             }
         )
 
+    @override
     async def async_added_to_hass(self) -> None:
         """Restore the last error, and listen to the clear button."""
         await super().async_added_to_hass()
@@ -1126,6 +1184,7 @@ class ZappiLastErrorSensor(MyenergiEntity, SensorEntity, RestoreEntity):
         self._active_fault = fault
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Add when the last error appeared."""
         attrs: dict[str, Any] = super().extra_state_attributes
@@ -1134,6 +1193,7 @@ class ZappiLastErrorSensor(MyenergiEntity, SensorEntity, RestoreEntity):
         return attrs
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         """Handle a new poll."""
         self._keep_current_fault()

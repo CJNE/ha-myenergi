@@ -3,6 +3,7 @@
 import datetime
 from collections.abc import Awaitable
 from typing import Any
+from typing import override
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -11,9 +12,12 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from pymyenergi.base_device import BaseDevice
+from pymyenergi.client import MyenergiClient
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from pymyenergi.exceptions import UnsupportedCommand
+from pymyenergi.zappi import Zappi
 
 from .const import DOMAIN
 from .coordinator import MyenergiConfigEntry
@@ -21,7 +25,7 @@ from .coordinator import MyenergiDataUpdateCoordinator
 from .coordinator import MyenergiTariffDataUpdateCoordinator
 
 
-def clear_last_error_signal(config_entry, device) -> str:
+def clear_last_error_signal(config_entry: MyenergiConfigEntry, device: Zappi) -> str:
     """Return the signal the "Clear last error" button sends to the sensor."""
     return f"{DOMAIN}_clear_last_error_{config_entry.entry_id}_{device.serial_number}"
 
@@ -35,7 +39,7 @@ def cannot_run(key: str, **placeholders: str) -> ServiceValidationError:
     )
 
 
-def last_seen(device) -> datetime.datetime | None:
+def last_seen(device: BaseDevice) -> datetime.datetime | None:
     """Return when the device last reported: its date (dat) and time (tim), in UTC."""
     try:
         return datetime.datetime.strptime(
@@ -45,7 +49,7 @@ def last_seen(device) -> datetime.datetime | None:
         return None
 
 
-def hub_device_info(client) -> dict[str, Any]:
+def hub_device_info(client: MyenergiClient) -> dict[str, Any]:
     """Describe the hub in the device registry, as arguments for DeviceInfo."""
     return {
         "identifiers": {(DOMAIN, client.serial_number)},
@@ -91,7 +95,8 @@ class MyenergiEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
         self._attr_unique_id = f"{config_entry.entry_id}-{device.serial_number}-{key}"
 
     @property
-    def device_info(self):
+    @override
+    def device_info(self) -> DeviceInfo:
         return DeviceInfo(
             identifiers={(DOMAIN, self.device.serial_number)},
             name=self.device.name,
@@ -106,12 +111,14 @@ class MyenergiEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
         )
 
     @property
+    @override
     def available(self) -> bool:
         """Unavailable once the hub's replies have left the device out too long."""
         return super().available and not self.device.is_gone
 
     @property
-    def extra_state_attributes(self):
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
         return {"integration": DOMAIN}
 
@@ -150,17 +157,22 @@ class MyenergiHubEntity(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator, config_entry):
+    def __init__(
+        self,
+        coordinator: MyenergiDataUpdateCoordinator,
+        config_entry: MyenergiConfigEntry,
+    ) -> None:
         super().__init__(coordinator)
         self.config_entry = config_entry
-        self.coordinator = coordinator
 
     @property
-    def device_info(self):
+    @override
+    def device_info(self) -> DeviceInfo:
         return DeviceInfo(**hub_device_info(self.coordinator.client))
 
     @property
-    def extra_state_attributes(self):
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
         """Return the state attributes."""
         return {"integration": DOMAIN}
 
@@ -170,7 +182,14 @@ class MyenergiTariffEntity(CoordinatorEntity[MyenergiTariffDataUpdateCoordinator
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator, config_entry, hub_serial, site_name, key: str):
+    def __init__(
+        self,
+        coordinator: MyenergiTariffDataUpdateCoordinator,
+        config_entry: MyenergiConfigEntry,
+        hub_serial: str | None,
+        site_name: str,
+        key: str,
+    ) -> None:
         # The key tells the coordinator that someone shows the tariff
         super().__init__(coordinator, key)
         self.config_entry = config_entry
@@ -179,7 +198,8 @@ class MyenergiTariffEntity(CoordinatorEntity[MyenergiTariffDataUpdateCoordinator
         self._attr_unique_id = f"{config_entry.entry_id}-{hub_serial}-{key}"
 
     @property
-    def device_info(self):
+    @override
+    def device_info(self) -> DeviceInfo:
         """The electricity tariff of the hub's site, a service of its own.
 
         It needs the app login. The identifier keeps its old "account" ending, so
@@ -195,9 +215,12 @@ class MyenergiTariffEntity(CoordinatorEntity[MyenergiTariffDataUpdateCoordinator
         )
 
     @property
-    def available(self):
+    @override
+    def available(self) -> bool:
+        """Unavailable until the tariff has been read, and after a failed read."""
         return self.coordinator.last_update_success and bool(self.coordinator.data)
 
     @property
-    def extra_state_attributes(self):
+    @override
+    def extra_state_attributes(self) -> dict[str, Any]:
         return {"integration": DOMAIN}

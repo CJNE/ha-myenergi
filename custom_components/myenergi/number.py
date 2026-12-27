@@ -12,9 +12,11 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from pymyenergi import EDDI
 from pymyenergi import LIBBI
 from pymyenergi import ZAPPI
+from pymyenergi.base_device import BaseDevice
 
 from .const import LIBBI_USABLE_CAPACITY_FACTOR
 from .coordinator import MyenergiConfigEntry
+from .coordinator import MyenergiDataUpdateCoordinator
 from .entity import MyenergiEntity
 from .entity import cannot_run
 from .setting import MyenergiSettingDescription
@@ -122,22 +124,29 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
     _attr_native_step = 5
     _attr_native_unit_of_measurement = PERCENTAGE
 
-    def __init__(self, coordinator, device, config_entry):
+    def __init__(
+        self,
+        coordinator: MyenergiDataUpdateCoordinator,
+        device: BaseDevice,
+        config_entry: MyenergiConfigEntry,
+    ) -> None:
         super().__init__(coordinator, device, config_entry, "Charge-Target")
 
     @property
-    def _usable_wh(self):
+    def _usable_wh(self) -> float:
         """Return the usable battery capacity in Wh, or 0 when unknown."""
         return (self.device.battery_size or 0) * 1000 * LIBBI_USABLE_CAPACITY_FACTOR
 
     @property
-    def native_value(self):
+    @override
+    def native_value(self) -> int | None:
         """Return the current charge target as a percentage of usable capacity."""
-        charge_target = self.device.charge_target
+        charge_target: float | None = self.device.charge_target
         if not self._usable_wh or charge_target is None:
             return None
         return round(charge_target * 1000 / self._usable_wh * 100)
 
+    @override
     async def async_set_native_value(self, value: float) -> None:
         """Set a new charge target percentage (converted to Wh of usable capacity)."""
         if not self._usable_wh:

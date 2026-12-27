@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
+from typing import Any
+from typing import override
 
 import homeassistant.util.dt as dt_util
 from homeassistant.config_entries import SOURCE_REAUTH
@@ -76,12 +78,14 @@ def _update_failed(key: str, err: MyenergiException) -> UpdateFailed:
     )
 
 
-class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
+class MyenergiDataUpdateCoordinator(DataUpdateCoordinator[None]):
     """Class to manage fetching data from the API."""
 
     config_entry: MyenergiConfigEntry
 
-    def __init__(self, hass: HomeAssistant, client: MyenergiClient, entry) -> None:
+    def __init__(
+        self, hass: HomeAssistant, client: MyenergiClient, entry: MyenergiConfigEntry
+    ) -> None:
         """Initialize."""
         self.client = client
         self._cancel_command_refreshes: list = []
@@ -142,7 +146,9 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
                 interval = BUSY_HISTORY_INTERVAL
         return now - self._history_read_at >= interval - POLL_TOLERANCE
 
-    async def _async_refresh_history(self, now: datetime, start_of_day: datetime):
+    async def _async_refresh_history(
+        self, now: datetime, start_of_day: datetime
+    ) -> None:
         """Read today's energy totals. A failure keeps the totals read before."""
         _LOGGER.debug("Refresh history, start of day in UTC %s", start_of_day)
         # When the clock goes back, the day has a 25th hour
@@ -170,7 +176,8 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             await self.house.async_read_solar_energy(start_of_day)
         self._history_read_at = now
 
-    async def _async_update_data(self):
+    @override
+    async def _async_update_data(self) -> None:
         """Update data via library."""
         utc_today = dt_util.as_utc(dt_util.start_of_local_day())
         now = self.poll_started_at = dt_util.utcnow()
@@ -222,7 +229,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             cancel()
         self._cancel_command_refreshes = []
 
-    async def _async_refresh_after_delay(self, now) -> None:
+    async def _async_refresh_after_delay(self, now: datetime) -> None:
         await self.async_refresh()
 
 
@@ -268,7 +275,6 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
     def _async_start_half_hour(self, _now: datetime) -> None:
         """Show the prices of the new half hour, and read them when they are missing.
 
-
         They are after midnight, when the prices of the new day were not out yet at
         the last read. A saved schedule holds every day, so it is not read again.
         Nothing is read while every tariff entity is disabled.
@@ -291,7 +297,8 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             await self._connection.discoverLocations()
             self._location_known = True
 
-    async def _async_update_data(self):
+    @override
+    async def _async_update_data(self) -> dict[str, Any]:
         """Read the current supplier, tariff and price schedule."""
         try:
             await self.async_sign_in()
@@ -333,7 +340,9 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             _LOGGER.debug("myenergi tariff refresh failed: %s", err)
             raise _update_failed("tariff_failed", err) from err
 
-    async def _async_half_hour_prices(self, hub_id) -> dict:
+    async def _async_half_hour_prices(
+        self, hub_id: int | str
+    ) -> dict[date, dict[str, Any]]:
         """Today's and tomorrow's prices, for a tariff without a saved schedule.
 
         Tomorrow is included so the price is there right after midnight. It is
@@ -358,7 +367,7 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         return prices
 
     @staticmethod
-    def _half_hours(reply, day: date) -> list[Price]:
+    def _half_hours(reply: dict[str, Any], day: date) -> list[Price]:
         """The half hours of a price reply, in the time of this Home Assistant."""
         return prices_from_intervals(reply, day, dt_util.get_default_time_zone())
 
