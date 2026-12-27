@@ -59,7 +59,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'Before any work in this repository, load the ha-integration-knowledge skill and follow CLAUDE.md, including its GitHub workflow section.'"
+            "command": "echo 'Before any work in this repository, load the ha-integration-knowledge and myenergi-change skills and follow CLAUDE.md, including its GitHub workflow section.'"
           }
         ]
       }
