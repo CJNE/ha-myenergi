@@ -82,6 +82,7 @@ test tools find them:
 | HTTP tests | `http/` |
 | Integration tests | Everything except `diagnostics/` and `http/` |
 | Run tests (minimum Home Assistant) | All of `tests/` on the oldest supported Home Assistant; skips the snapshot tests |
+| Tests on Home Assistant beta | All of `tests/` on the newest Home Assistant, betas included. Every Friday, not on pull requests; you can also start it by hand |
 
 The "Integration tests" job runs the Home Assistant tests of every module, and
 also `unit/`: it runs every test that is not in the two folders above.
