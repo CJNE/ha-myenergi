@@ -3,9 +3,6 @@
     "error": {
       "cannot_connect": "Kunde inte ansluta till myenergi, vänligen försök lite senare.",
       "timeout_connect": "Anslutningen tappades, servern kan vara upptagen, vänligen försök lite senare."
-    },
-    "abort": {
-      "single_instance_allowed": "Endast en anslutning är tillåten."
     }
   },
   "options": {

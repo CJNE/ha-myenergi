@@ -3,20 +3,6 @@
     "error": {
       "cannot_connect": "Could not connect to myenergi, please try again in a while.",
       "timeout_connect": "Connection timed out, servers might be busy, please try again in a while."
-    },
-    "abort": {
-      "single_instance_allowed": "Une seule instance est autorisée."
-    }
-  },
-  "options": {
-    "step": {
-      "user": {
-        "data": {
-          "binary_sensor": "Capteur binaire activé",
-          "sensor": "Capteur activé",
-          "switch": "Interrupteur activé"
-        }
-      }
     }
   }
 }

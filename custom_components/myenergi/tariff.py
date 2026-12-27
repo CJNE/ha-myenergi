@@ -14,7 +14,6 @@ The price calculations (current, next, lowest, highest and average) are here too
 without Home Assistant.
 """
 
-import logging
 from collections.abc import Callable
 from datetime import date
 from datetime import datetime
@@ -23,9 +22,6 @@ from datetime import timedelta
 from typing import Any
 
 from pymyenergi.tariff import Price
-
-_LOGGER: logging.Logger = logging.getLogger(__package__)
-
 
 TARIFF_TIME_OF_USE = "time_of_use"
 TARIFF_DYNAMIC = "dynamic"

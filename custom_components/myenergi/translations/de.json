@@ -3,9 +3,6 @@
     "error": {
       "cannot_connect": "Konnte keine Verbidnung zu  myenergi aufbauen, versuchen Sie es bitte später erneut.",
       "timeout_connect": "Zeitüberschreitung bei der Verbindung, Server könnten überlastet sein. Versuchen Sie es bitte später erneut."
-    },
-    "abort": {
-      "single_instance_allowed": "Sie können nur eine Instanz verwenden."
     }
   },
   "options": {

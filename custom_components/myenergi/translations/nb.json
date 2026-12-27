@@ -3,20 +3,6 @@
     "error": {
       "cannot_connect": "Could not connect to myenergi, please try again in a while.",
       "timeout_connect": "Connection timed out, servers might be busy, please try again in a while."
-    },
-    "abort": {
-      "single_instance_allowed": "Denne integrasjonen kan kun konfigureres en gang."
-    }
-  },
-  "options": {
-    "step": {
-      "user": {
-        "data": {
-          "binary_sensor": "Binær sensor aktivert",
-          "sensor": "Sensor aktivert",
-          "switch": "Bryter aktivert"
-        }
-      }
     }
   }
 }

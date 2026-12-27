@@ -119,7 +119,9 @@ async def async_setup_entry(
     ]
     # Don't cause a refresh when fetching sensors
     for device in await coordinator.client.get_devices("all", False):
-        sensors.append(DeviceConnectionBinarySensor(coordinator, device, entry))
+        sensors.append(
+            DeviceConnectionBinarySensor(coordinator, device, entry, CONNECTION)
+        )
         sensors += [
             MyenergiBinarySensor(coordinator, device, entry, description)
             for description in SENSORS_PER_KIND.get(device.kind, ())
@@ -211,14 +213,6 @@ class MyenergiBinarySensor(MyenergiEntity, BinarySensorEntity):
 
 class DeviceConnectionBinarySensor(MyenergiBinarySensor):
     """On while the device keeps reporting to the myenergi cloud."""
-
-    def __init__(
-        self,
-        coordinator: MyenergiDataUpdateCoordinator,
-        device: BaseDevice,
-        config_entry: MyenergiConfigEntry,
-    ) -> None:
-        super().__init__(coordinator, device, config_entry, CONNECTION)
 
     @property
     @override

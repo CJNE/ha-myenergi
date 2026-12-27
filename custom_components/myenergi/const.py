@@ -1,19 +1,20 @@
 """Constants for myenergi."""
 
+from homeassistant.const import Platform
+
 # Base component constants
 DOMAIN = "myenergi"
 
 DOCS_URL = "https://github.com/CJNE/ha-myenergi#configuration"
 
-# Platforms
-SENSOR = "sensor"
-BINARY_SENSOR = "binary_sensor"
-SELECT = "select"
-NUMBER = "number"
-SWITCH = "switch"
-BUTTON = "button"
-PLATFORMS = [SENSOR, BINARY_SENSOR, SELECT, NUMBER, SWITCH, BUTTON]
-
+PLATFORMS = [
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
+    Platform.SELECT,
+    Platform.NUMBER,
+    Platform.SWITCH,
+    Platform.BUTTON,
+]
 
 # Configuration and options
 CONF_SCAN_INTERVAL = "scan_interval"
