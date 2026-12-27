@@ -914,19 +914,22 @@ async def test_missing_prices_are_asked_for_without_the_import_price(
     assert _price_reads(account_api) == reads + 2
 
 
-async def test_prices_are_not_asked_for_after_unloading(
+async def test_a_saved_schedule_is_not_read_again_at_the_half_hour(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
-    """The half-hour timer stops with the entry."""
-    freezer.move_to(datetime.combine(TODAY, time(23, 40), dt_util.DEFAULT_TIME_ZONE))
-    entry = await set_up_with_app_login(hass)
-    await hass.config_entries.async_unload(entry.entry_id)
+    """A schedule holds every day, so the half hour needs no request."""
+    account_api.schedules = _every_day((0, 7, 7))
+    freezer.move_to(datetime.combine(TODAY, time(12, 10), dt_util.DEFAULT_TIME_ZONE))
+    await set_up_with_app_login(hass)
     account_api.requests.clear()
 
-    await _pass_midnight(hass, freezer)
+    # 07:00 to midnight has no price in this schedule
+    freezer.move_to(datetime.combine(TODAY, time(12, 30, 6), dt_util.DEFAULT_TIME_ZONE))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     assert account_api.requests == []
 
