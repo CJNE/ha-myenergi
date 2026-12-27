@@ -109,6 +109,7 @@
 # ---
 # name: test_values[zappi]
   dict({
+    '10000321-battery_discharge_enabled': 'off',
     '10000321-boost_amount': 'unknown',
     '10000321-bsm': 'off',
     '10000321-bss': 'off',

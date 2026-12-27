@@ -5,8 +5,10 @@ import operator
 
 from homeassistant.components.switch import SwitchEntity
 from pymyenergi import LIBBI
+from pymyenergi import ZAPPI
 
 from .entity import MyenergiEntity
+from .setting import MyenergiSettingEntity
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
@@ -21,7 +23,10 @@ async def async_setup_entry(hass, entry, async_add_devices):
 
     # Don't cause a refresh when fetching sensors
     all_devices = await coordinator.client.get_devices("all", False)
+    has_libbi = any(device.kind == LIBBI for device in all_devices)
     for device in all_devices:
+        if device.kind == ZAPPI and device.battery_discharge_enabled is not None:
+            sensors.append(ZappiLibbiSwitch(coordinator, device, entry, has_libbi))
         if device.kind == LIBBI:
             sensors.append(
                 MyenergiSwitch(
@@ -72,3 +77,40 @@ class MyenergiSwitch(MyenergiEntity, SwitchEntity):
             operator.methodcaller(self.meta["update_func"], False)(self.device),
             ignored="needs_app_login",
         )
+
+
+class ZappiLibbiSwitch(MyenergiSettingEntity, SwitchEntity):
+    """Whether a Libbi may supply this Zappi."""
+
+    _attr_name = "Powered by Libbi"
+    _attr_icon = "mdi:home-battery"
+
+    def __init__(self, coordinator, device, config_entry, has_libbi):
+        super().__init__(coordinator, device, config_entry)
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}-{device.serial_number}-battery_discharge_enabled"
+        )
+        # Of no use without a Libbi, so it starts disabled then
+        self._attr_entity_registry_enabled_default = has_libbi
+
+    @property
+    def reported_value(self):
+        """Return what the Zappi reports."""
+        return self.device.battery_discharge_enabled
+
+    def set_command(self, value):
+        """Return the command that turns it on or off."""
+        return self.device.set_battery_discharge(value)
+
+    @property
+    def is_on(self):
+        """Return the chosen value while it is on its way, else the reported one."""
+        return self.shown_value
+
+    async def async_turn_on(self, **kwargs):
+        """Let the Libbi supply the Zappi."""
+        await self.async_choose(True)
+
+    async def async_turn_off(self, **kwargs):
+        """Do not let the Libbi supply the Zappi."""
+        await self.async_choose(False)

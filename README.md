@@ -39,7 +39,7 @@ This Home Assistant integration talks to the myenergi API using the [pymyenergi 
 | `binary_sensor` | Plug, charging, boost, lock, relay, fault, and connection states |
 | `select`        | Configure devices                                   |
 | `number`        | Configure devices                                   |
-| `switch`        | Charge the Libbi from the grid                      |
+| `switch`        | Libbi grid charging, and Libbi power for a Zappi    |
 | `button`        | Clear the last error of a Zappi                     |
 
 ![example][logo]
@@ -242,6 +242,7 @@ Controls:
 - `Phase switching`: Automatic, 1 or 3 phases. Used in Eco+ mode.
 - `Minimum green level` (%): how much of the power must be green before the Zappi charges.
 - `Device priority`: which device gets surplus power first.
+- `Powered by Libbi`: whether a Libbi may supply the Zappi (`Powered devices` in the myenergi app). Disabled if you have no Libbi.
 
 See [Changing a setting](#changing-a-setting) for what happens after you choose a value.
 
@@ -295,7 +296,7 @@ To start or stop a boost, unlock a Zappi or set the Libbi charge target from an 
 
 ### Changing a setting
 
-This is about `Charging mode`, `Phase switching`, `Minimum green level` and `Device priority` of the Zappi, `Operating mode`, `Heater priority` and `Device priority` of the Eddi, and `Operating mode` and `Device priority` of the Libbi.
+This is about `Charging mode`, `Phase switching`, `Minimum green level`, `Device priority` and `Powered by Libbi` of the Zappi, `Operating mode`, `Heater priority` and `Device priority` of the Eddi, and `Operating mode` and `Device priority` of the Libbi.
 
 myenergi passes a new value on to the device, which takes seconds and sometimes minutes. Until the device reports it, Home Assistant shows the value you chose. The attribute `reported_value` is there during that time and holds what the device still reports.
 
