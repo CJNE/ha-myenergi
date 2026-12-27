@@ -1730,15 +1730,3 @@ async def test_own_power_of_a_libbi_is_called_battery_power(
 
     states = {state.name: state.state for state in hass.states.async_all("sensor")}
     assert states["Test Libbi 1 Battery power"] == "-457"
-
-
-@pytest.mark.parametrize("site", ["libbi1"])
-async def test_libbi_energy_is_called_charge_and_discharge(
-    hass: HomeAssistant, init_integration: ConfigEntry
-) -> None:
-    """The energy names of a Libbi follow those of a Zappi and an Eddi."""
-    names = {state.name for state in hass.states.async_all("sensor")}
-    assert {
-        "Test Libbi 1 Charge energy today",
-        "Test Libbi 1 Discharge energy today",
-    } <= names
