@@ -1707,6 +1707,14 @@ async def _set_up_with_history(
     return hass.states.get(get_entity_id(hass, "sensor", f"{HUB}-energy_house"))
 
 
+async def test_house_energy_name_says_today(
+    hass: HomeAssistant, init_integration: ConfigEntry
+) -> None:
+    """House energy starts at zero every day, so its name says so like the others."""
+    names = {state.name for state in hass.states.async_all("sensor")}
+    assert "Test Site House energy today (corrected)" in names
+
+
 @pytest.mark.parametrize("site", ["zappi1"])
 async def test_house_energy_is_the_balance_of_the_cloud_totals(
     hass: HomeAssistant,
@@ -1954,11 +1962,3 @@ async def test_libbi_charge_and_discharge_power(
     states = {state.name: state.state for state in hass.states.async_all("sensor")}
     assert states["Test Libbi 1 Battery charge power"] == charge
     assert states["Test Libbi 1 Battery discharge power"] == discharge
-
-
-async def test_house_energy_name_says_today(
-    hass: HomeAssistant, init_integration: ConfigEntry
-) -> None:
-    """House energy starts at zero every day, so its name says so like the others."""
-    names = {state.name for state in hass.states.async_all("sensor")}
-    assert "Test Site House energy today (corrected)" in names
