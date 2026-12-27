@@ -51,7 +51,7 @@ Contents: [Supported devices](#supported-devices), [Prerequisites](#prerequisite
 
 - Home Assistant 2025.10 or newer.
 - Your devices are online in the myenergi app.
-- Your hub serial number and an API key, see below.
+- Your hub serial number and an API key, see below. myenergi explains [how to get an API key](https://support.myenergi.com/hc/en-gb/articles/5069627351185-How-do-I-get-an-API-key-).
 - Optional: the email and password of the myenergi app (the same as for [myaccount](https://myaccount.myenergi.com)). You need them for electricity prices, and for the Libbi charge target and charging from the grid.
 
 ### Finding your hub serial number
