@@ -29,17 +29,16 @@ With it, you can:
 
 ![myenergi logo][logo]
 
-```mermaid
-flowchart LR
-    solar(["Solar"]) -- "Solar generation energy today" --> home(("Your<br/>home"))
-    grid(["Grid"]) <-- "Grid import energy today<br/>Grid export energy today" --> home
-    home -- "Charge energy today" --> zappi["Zappi"]
-    home -- "Charge energy today" --> eddi["Eddi"]
-    home -- "House energy (corrected)" --> house["Rest of<br/>the house"]
-    home <-- "Charge energy today<br/>Discharge energy today" --> libbi["Libbi battery"]
-```
+![Power and energy entities per flow, between grid, solar, Libbi battery, Zappi, Eddi and House](images/power-and-energy.svg)
 
-*How the energy sensors fit together. "Rest of the house" is everything except Zappi, Eddi, and Libbi. See [energy tracking](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md).*
+The empty box is the point where everything comes together. "House" is everything except Zappi, Eddi and Libbi.
+
+The picture uses short names. `Charge (p/e)` stands for `Charge power` and `Charge energy today`. Two names differ a little:
+
+- `Grid (p/e)`: `Grid power` and `Grid net energy today`.
+- `House (p/e)`: `House power (corrected)` and `House energy (corrected)`.
+
+See [energy tracking](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md).
 
 Contents: [Supported devices](#supported-devices), [Prerequisites](#prerequisites), [Installation](#installation), [Configuration](#configuration), [Entities](#supported-functionality), [Actions](#actions), [Automation examples](#myenergi-automation-examples), [Data updates](#data-updates), [Known limitations](#known-limitations), [Troubleshooting](#troubleshooting), [Removal](#removing-the-integration)
 
