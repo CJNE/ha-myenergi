@@ -135,8 +135,9 @@ select entities, and status sensors with English state texts.
   per kind. Include the limit values, a missing field and a device that is gone.
 - Find entities with `get_entity_id(hass, domain, unique_id)`, not a fixed
   entity_id: installs have different ones.
-- One behaviour per test, with a docstring that says what it proves. No test that
-  repeats what a snapshot already covers. Look at each changed snapshot line.
+- One behaviour per test, with type hints, a docstring that says what it proves and
+  no `if`. No test that repeats what a snapshot already covers. Look at each changed
+  snapshot line.
 - For a payload bug, add the user's diagnostics download (`tests/diagnostics/`) or
   a captured reply (`tests/http/`), without serials, emails or other personal data.
 - Never skip, delete or loosen a test to get CI green.
