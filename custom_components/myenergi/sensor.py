@@ -40,13 +40,13 @@ from pymyenergi.zappi import STATES as ZAPPI_STATES
 from pymyenergi.zappi import ZSH_STATUS
 
 from .const import DOMAIN
-from .entity import MyenergiAccountEntity
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
+from .entity import MyenergiTariffEntity
 from .entity import clear_last_error_signal
 from .entity import connected_via
 from .entity import last_seen
-from .tariff import describe_schedules
+from .tariff import join_periods
 from .tariff import main_unit
 from .tariff import tariff_kind
 
@@ -74,7 +74,7 @@ class MyenergiSensorDescription(SensorEntityDescription):
     exists_fn: Callable[[Any], bool] = lambda _: True
     # Keep a sensor an older version created, even if exists_fn now says no
     keep_existing: bool = False
-    # The type of the clamp that measures this, such as "ct_grid"
+    # The type of the clamps that a total adds up, such as "ct_grid"
     clamp_type_fn: Callable[[Any], str] | None = None
     # For names that include a clamp or probe name from the device
     name_fn: Callable[[Any], str] | None = None
@@ -147,7 +147,7 @@ def _clamp(number: int, **kwargs) -> MyenergiSensorDescription:
     return _power(
         f"ct{number}.power",
         name_fn=lambda device: _clamp_name(number, device),
-        clamp_type_fn=lambda device: getattr(device, f"ct{number}").name_as_key,
+        entity_category=EntityCategory.DIAGNOSTIC,
         exists_fn=lambda device: getattr(device, f"ct{number}").name != "None",
         **kwargs,
     )
@@ -683,7 +683,7 @@ OWN_CLAMP_TYPES = ("ct_internal_load", "ct_dcpv", "ct_none")
 
 
 def _is_external_clamp(device, description: MyenergiSensorDescription) -> bool:
-    """Whether a clamp measures a wire elsewhere in the house.
+    """Whether a clamp total is about a wire elsewhere in the house.
 
     Measuring is all a Harvi does, so its clamps are its own.
     """
@@ -784,16 +784,16 @@ async def async_setup_entry(hass, entry, async_add_devices):
             EnergySupplierSensor(*account, "energy_supplier"),
             EnergyTariffSensor(*account, "energy_tariff"),
             ImportPriceSensor(*account),
-            HalfHourPriceSensor(*account, "next_price", _next_price),
-            HalfHourPriceSensor(*account, "lowest_price_today", _lowest_price),
-            HalfHourPriceSensor(*account, "highest_price_today", _highest_price),
+            PeriodPriceSensor(*account, "next_price", _next_price),
+            PeriodPriceSensor(*account, "lowest_price_today", _lowest_price),
+            PeriodPriceSensor(*account, "highest_price_today", _highest_price),
             AveragePriceSensor(*account, "average_price_today"),
         ]
 
     async_add_devices(sensors)
 
 
-class MyenergiTariffSensor(MyenergiAccountEntity, SensorEntity):
+class MyenergiTariffSensor(MyenergiTariffEntity, SensorEntity):
     """A sensor of the account tariff."""
 
     @property
@@ -830,46 +830,70 @@ class EnergyTariffSensor(MyenergiTariffSensor):
     def extra_state_attributes(self):
         """Return the state attributes."""
         provider = self._provider
-        schedules = self._schedules
         return {
             "integration": DOMAIN,
-            "tariff_type": tariff_kind(provider) if provider else None,
-            "is_economy": provider.get("isEconomy"),
-            "is_flexible": provider.get("isFlexible"),
+            "tariff_type": (
+                tariff_kind(provider, self._schedules) if provider else None
+            ),
             "country": provider.get("country"),
-            "schedule_count": len(schedules),
-            "schedules": describe_schedules(schedules),
         }
 
 
-def _current_price(coordinator, now: datetime) -> Price | None:
-    """The price of this half hour."""
-    today = coordinator.prices(now.date())
-    return next((price for price in today if price.start <= now < price.end), None)
+# Days of prices read around today, so that a period has its real start and end
+DAYS_BEFORE = 7
+DAYS_AFTER = 8
+# A period this long never changes price: every schedule repeats each week
+NEVER_CHANGES = timedelta(days=8)
 
 
-def _next_price(coordinator, now: datetime) -> Price | None:
-    """The price of the next half hour with a price, today or tomorrow."""
-    days = (now.date(), now.date() + timedelta(days=1))
-    return next(
-        (
+def _periods(coordinator, now: datetime) -> list[Price]:
+    """The price periods around today."""
+    return join_periods(
+        [
             price
-            for day in days
-            for price in coordinator.prices(day)
-            if price.start > now
-        ),
-        None,
+            for offset in range(-DAYS_BEFORE, DAYS_AFTER + 1)
+            for price in coordinator.prices(now.date() + timedelta(days=offset))
+        ]
     )
 
 
+def _periods_today(coordinator, now: datetime) -> list[Price]:
+    """The price periods of which any part is today."""
+    start = dt_util.start_of_local_day(now)
+    end = dt_util.start_of_local_day(now.date() + timedelta(days=1))
+    return [p for p in _periods(coordinator, now) if p.start < end and p.end > start]
+
+
+def _current_price(coordinator, now: datetime) -> Price | None:
+    """The price period of now."""
+    periods = _periods(coordinator, now)
+    return next((p for p in periods if p.start <= now < p.end), None)
+
+
+def _next_price(coordinator, now: datetime) -> Price | None:
+    """The first price period that has not started yet."""
+    return next((p for p in _periods(coordinator, now) if p.start > now), None)
+
+
+def _current_or_next(periods: list[Price], now: datetime) -> Price | None:
+    """The first period that has not ended, else the last one of the day."""
+    if not periods:
+        return None
+    return next((p for p in periods if p.end > now), periods[-1])
+
+
 def _lowest_price(coordinator, now: datetime) -> Price | None:
-    """Today's cheapest half hour; the first one when there are more."""
-    return min(coordinator.prices(now.date()), key=lambda p: p.value, default=None)
+    """Today's cheapest price period."""
+    periods = _periods_today(coordinator, now)
+    lowest = min((p.value for p in periods), default=None)
+    return _current_or_next([p for p in periods if p.value == lowest], now)
 
 
 def _highest_price(coordinator, now: datetime) -> Price | None:
-    """Today's most expensive half hour; the first one when there are more."""
-    return max(coordinator.prices(now.date()), key=lambda p: p.value, default=None)
+    """Today's most expensive price period."""
+    periods = _periods_today(coordinator, now)
+    highest = max((p.value for p in periods), default=None)
+    return _current_or_next([p for p in periods if p.value == highest], now)
 
 
 class MyenergiPriceSensor(MyenergiTariffSensor):
@@ -883,8 +907,8 @@ class MyenergiPriceSensor(MyenergiTariffSensor):
         return f"{self.hass.config.currency}/kWh"
 
 
-class HalfHourPriceSensor(MyenergiPriceSensor):
-    """The price of one half hour, with its start and end as attributes."""
+class PeriodPriceSensor(MyenergiPriceSensor):
+    """The price of one period, with its start and end as attributes."""
 
     def __init__(
         self,
@@ -912,6 +936,8 @@ class HalfHourPriceSensor(MyenergiPriceSensor):
     def extra_state_attributes(self):
         """Return the state attributes."""
         price = self._price
+        if price and price.end - price.start >= NEVER_CHANGES:
+            price = None
         return {
             "integration": DOMAIN,
             "start": price.start.isoformat() if price else None,
@@ -923,15 +949,32 @@ class AveragePriceSensor(MyenergiPriceSensor):
     """The average price of today's half hours."""
 
     @property
+    def _prices(self) -> list[Price]:
+        return self.coordinator.prices(dt_util.now().date())
+
+    @property
     def native_value(self):
         """Return the state of the sensor."""
-        prices = self.coordinator.prices(dt_util.now().date())
+        prices = self._prices
         if not prices:
             return None
         return main_unit(sum(price.value for price in prices) / len(prices))
 
+    @property
+    def extra_state_attributes(self):
+        """Return the day the average is of."""
+        today = dt_util.now().date()
+        start = dt_util.start_of_local_day(today)
+        end = dt_util.start_of_local_day(today + timedelta(days=1))
+        known = bool(self._prices)
+        return {
+            "integration": DOMAIN,
+            "start": start.isoformat() if known else None,
+            "end": end.isoformat() if known else None,
+        }
 
-class ImportPriceSensor(HalfHourPriceSensor):
+
+class ImportPriceSensor(PeriodPriceSensor):
     """The import price in effect now."""
 
     _attr_state_class = SensorStateClass.MEASUREMENT
@@ -945,16 +988,6 @@ class ImportPriceSensor(HalfHourPriceSensor):
             "import_price",
             _current_price,
         )
-
-    @property
-    def extra_state_attributes(self):
-        """Return the state attributes."""
-        provider = self._provider
-        return {
-            **super().extra_state_attributes,
-            "tariff_type": tariff_kind(provider) if provider else None,
-            "schedules": describe_schedules(self._schedules),
-        }
 
     @callback
     def _handle_slot_boundary(self, _now):
@@ -1097,7 +1130,7 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
 
     @property
     def device_info(self):
-        """Give the external clamps their own device, connected via this one."""
+        """Give the totals of external clamps their own device, connected via this one."""
         if not _is_external_clamp(self.device, self.entity_description):
             return super().device_info
         serial = self.device.serial_number

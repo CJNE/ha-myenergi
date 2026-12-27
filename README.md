@@ -234,7 +234,8 @@ See [Changing a setting](#changing-a-setting) for what happens after you select 
 ### Harvi and external CT clamps
 
 - A Harvi has a power sensor (W) for each clamp and a total for each kind of clamp.
-- External clamps wired to a Zappi, Eddi or Libbi are on their own device, for example "Zappi clamps", with sensors such as `CT4 grid power` (W). An Eddi+ can have clamps up to CT6.
+- Each clamp of a Zappi, Eddi or Libbi has a diagnostic sensor on that device, such as `CT4 grid power` (W). An Eddi+ can have clamps up to CT6.
+- Totals of external clamps are on their own device, for example "Zappi clamps".
 
 ### Tariffs
 

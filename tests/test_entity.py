@@ -49,7 +49,7 @@ async def test_existing_entity_id_is_kept(
 async def test_tariff_sensor_names(
     hass: HomeAssistant, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
-    """Tariff sensors are named after the account device: site name, account, what."""
+    """Tariff sensors are named after the tariff device: site name, tariff, what."""
     await set_up_with_app_login(hass)
 
     names = {
@@ -66,13 +66,13 @@ async def test_tariff_sensor_names(
     }
 
     assert names == {
-        "energy_supplier": "Test Site account Energy supplier",
-        "energy_tariff": "Test Site account Energy tariff",
-        "import_price": "Test Site account Import price",
-        "next_price": "Test Site account Next import price",
-        "lowest_price_today": "Test Site account Lowest import price today",
-        "highest_price_today": "Test Site account Highest import price today",
-        "average_price_today": "Test Site account Average import price today",
+        "energy_supplier": "Test Site electricity tariff Energy supplier",
+        "energy_tariff": "Test Site electricity tariff Energy tariff",
+        "import_price": "Test Site electricity tariff Import price",
+        "next_price": "Test Site electricity tariff Next import price",
+        "lowest_price_today": "Test Site electricity tariff Lowest import price today",
+        "highest_price_today": "Test Site electricity tariff Highest import price today",
+        "average_price_today": "Test Site electricity tariff Average import price today",
     }
 
 

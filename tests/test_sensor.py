@@ -598,6 +598,147 @@ ALL_DAYS_AT_36_PENCE = [
 ]
 
 
+def _every_day(*bands: tuple[int, int, int]) -> list[dict]:
+    """A schedule for every day: (from hour, to hour, price in cents) bands."""
+    return [
+        {
+            "days": [0, 1, 2, 3, 4, 5, 6],
+            "energySetupId": "es-1",
+            "tariffs": [
+                {"fromMinutes": start * 60, "toMinutes": end * 60, "price": price}
+                for start, end, price in bands
+            ],
+        }
+    ]
+
+
+async def _set_up_schedule(hass, freezer, account_api, schedules, when) -> None:
+    """Set up with a saved schedule, at a time in December 2026."""
+    account_api.schedules = schedules
+    freezer.move_to(datetime(2026, 12, *when, tzinfo=dt_util.DEFAULT_TIME_ZONE))
+    await set_up_with_app_login(hass)
+
+
+NIGHT_RATE = _every_day((0, 7, 7), (7, 23, 25), (23, 24, 7))
+
+
+@pytest.mark.parametrize(
+    ("key", "state", "start", "end"),
+    [
+        ("import_price", "0.25", "27T07:00", "27T23:00"),
+        ("next_price", "0.07", "27T23:00", "28T07:00"),
+        ("lowest_price_today", "0.07", "27T23:00", "28T07:00"),
+        ("highest_price_today", "0.25", "27T07:00", "27T23:00"),
+        ("average_price_today", "0.19", "27T00:00", "28T00:00"),
+    ],
+)
+async def test_price_periods_of_a_time_of_use_tariff(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    account_api: AccountApi,
+    key: str,
+    state: str,
+    start: str,
+    end: str,
+) -> None:
+    """Price sensors show whole price periods, also across midnight."""
+    await _set_up_schedule(hass, freezer, account_api, NIGHT_RATE, (27, 12))
+
+    sensor = tariff_state(hass, key)
+
+    assert sensor.state == state
+    assert sensor.attributes["start"] == f"2026-12-{start}:00-08:00"
+    assert sensor.attributes["end"] == f"2026-12-{end}:00-08:00"
+
+
+@pytest.mark.parametrize(
+    ("hour", "start"),
+    [
+        pytest.param(3, "02:00", id="current"),
+        pytest.param(10, "12:00", id="next"),
+        pytest.param(15, "12:00", id="last-when-all-passed"),
+    ],
+)
+async def test_lowest_price_that_occurs_twice_a_day(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    account_api: AccountApi,
+    hour: int,
+    start: str,
+) -> None:
+    """The cheapest period shown is the current or next one, else the last."""
+    schedules = _every_day(
+        (0, 2, 25), (2, 4, 7), (4, 12, 25), (12, 14, 7), (14, 24, 25)
+    )
+    await _set_up_schedule(hass, freezer, account_api, schedules, (27, hour))
+
+    sensor = tariff_state(hass, "lowest_price_today")
+
+    assert sensor.attributes["start"] == f"2026-12-27T{start}:00-08:00"
+
+
+@pytest.mark.parametrize(
+    ("key", "state"),
+    [
+        ("import_price", "0.36"),
+        ("next_price", STATE_UNKNOWN),
+        ("lowest_price_today", "0.36"),
+        ("highest_price_today", "0.36"),
+    ],
+)
+async def test_price_that_never_changes(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    account_api: AccountApi,
+    key: str,
+    state: str,
+) -> None:
+    """A single rate has no start or end, and no next price."""
+    await _set_up_schedule(hass, freezer, account_api, ALL_DAYS_AT_36_PENCE, (27, 12))
+
+    sensor = tariff_state(hass, key)
+
+    assert sensor.state == state
+    assert sensor.attributes["start"] is None
+    assert sensor.attributes["end"] is None
+
+
+@pytest.mark.parametrize(
+    ("flexible", "schedules", "kind"),
+    [
+        pytest.param("False", ALL_DAYS_AT_36_PENCE, "single", id="one-price"),
+        pytest.param("False", NIGHT_RATE, "time_of_use", id="two-prices"),
+        pytest.param("True", [], "dynamic", id="flexible"),
+    ],
+)
+async def test_tariff_type(
+    hass: HomeAssistant,
+    mock_myenergi: HubApi,
+    account_api: AccountApi,
+    flexible: str,
+    schedules: list,
+    kind: str,
+) -> None:
+    """Energy tariff says which of the three contract types the account has."""
+    account_api.current_provider = {
+        **account_api.current_provider,
+        "isFlexible": flexible,
+    }
+    account_api.schedules = schedules
+
+    await set_up_with_app_login(hass)
+
+    attributes = tariff_state(hass, "energy_tariff").attributes
+    assert attributes["tariff_type"] == kind
+    removed = {"schedules", "schedule_count", "is_economy", "is_flexible"}
+    assert not removed & set(attributes)
+    price = tariff_state(hass, "import_price").attributes
+    assert not {"schedules", "tariff_type"} & set(price)
+
+
 @pytest.mark.parametrize(
     ("currency", "options", "unit"),
     [
@@ -630,7 +771,6 @@ async def test_import_price_unit(
     price = tariff_state(hass, "import_price")
     assert price.state == "0.36"
     assert price.attributes["unit_of_measurement"] == unit
-    assert price.attributes["schedules"][0]["bands"][0]["price"] == 0.36
 
 
 async def test_import_price_of_a_dynamic_tariff(
@@ -814,7 +954,7 @@ async def _set_up_at(hass, freezer, account_api, moment: time) -> None:
         ("next_price", "0.14026", "2026-12-23T12:30:00-08:00"),
         ("lowest_price_today", "0.14001", "2026-12-23T00:00:00-08:00"),
         ("highest_price_today", "0.14048", "2026-12-23T23:30:00-08:00"),
-        ("average_price_today", "0.140245", None),
+        ("average_price_today", "0.140245", "2026-12-23T00:00:00-08:00"),
     ],
 )
 async def test_price_forecast_sensors(
@@ -824,7 +964,7 @@ async def test_price_forecast_sensors(
     account_api: AccountApi,
     key: str,
     state: str,
-    start: str | None,
+    start: str,
 ) -> None:
     """Next, lowest, highest and average price come from myenergi's half hours."""
     await _set_up_at(hass, freezer, account_api, time(12, 10))
@@ -916,7 +1056,7 @@ async def test_eddi_plus_external_clamps(
         )
         state = hass.states.get(entity_id)
         assert state.state == power
-        assert state.name == f"Test Eddi 1 clamps CT{clamp} grid power"
+        assert state.name == f"Test Eddi 1 CT{clamp} grid power"
     assert "77889900ab-10000001-ct6.power" not in unique_ids(hass, mock_config_entry)
 
 
@@ -1505,7 +1645,7 @@ async def test_power_and_energy_sensors_are_not_diagnostic(
     hass: HomeAssistant,
     mock_myenergi: None,
 ) -> None:
-    """Every power and energy sensor is a regular sensor."""
+    """Every power and energy sensor is a regular sensor, except one per clamp."""
     entry = create_mock_myenergi_config_entry(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -1517,6 +1657,8 @@ async def test_power_and_energy_sensors_are_not_diagnostic(
             er.async_get(hass), entry.entry_id
         )
         if entity.original_device_class in measured
+        # The sensor of one clamp is diagnostic
+        and not entity.unique_id.endswith(".power")
     ]
     assert entities
     assert [e.entity_id for e in entities if e.entity_category is not None] == []
