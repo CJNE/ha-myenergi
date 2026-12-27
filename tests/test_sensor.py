@@ -1229,6 +1229,40 @@ async def test_clamp_energy_is_not_created(
 
 
 @pytest.mark.parametrize(
+    ("clamp_type", "name"),
+    [("AC Battery", "CT2 battery power"), ("DCPV", "CT2 DCPV power")],
+)
+async def test_clamp_name_mentions_dc_but_not_ac(
+    hass: HomeAssistant,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    clamp_type: str,
+    name: str,
+) -> None:
+    """Clamps measure AC unless the name says DC, so "AC" adds nothing."""
+    site = load_diagnostics("eddi2_harvi2_zappi2")
+    find_device(site, "zappi", 10000321)["ectt2"] = clamp_type
+
+    await set_up(hass, mock_config_entry, site)
+
+    names = {state.name for state in hass.states.async_all("sensor")}
+    assert f"Test Zappi 2 {name}" in names
+
+
+async def test_battery_total_of_a_harvi_is_called_battery_power(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
+) -> None:
+    """The total of the battery clamps has the same name as on the hub."""
+    site = load_diagnostics("harvi1_zappi1")
+    find_device(site, "harvi", 10000111)["ectt2"] = "AC Battery"
+
+    await set_up(hass, mock_config_entry, site)
+
+    names = {state.name for state in hass.states.async_all("sensor")}
+    assert "Test Harvi 1 Battery power" in names
+
+
+@pytest.mark.parametrize(
     ("pst", "sta", "zsh", "state"),
     [
         pytest.param("A", 1, 1, "Disconnected", id="no-car"),
@@ -1979,37 +2013,3 @@ async def test_libbi_charge_and_discharge_power(
     states = {state.name: state.state for state in hass.states.async_all("sensor")}
     assert states["Test Libbi 1 Battery charge power"] == charge
     assert states["Test Libbi 1 Battery discharge power"] == discharge
-
-
-@pytest.mark.parametrize(
-    ("clamp_type", "name"),
-    [("AC Battery", "CT2 battery power"), ("DCPV", "CT2 DCPV power")],
-)
-async def test_clamp_name_mentions_dc_but_not_ac(
-    hass: HomeAssistant,
-    mock_config_entry: ConfigEntry,
-    mock_myenergi: HubApi,
-    clamp_type: str,
-    name: str,
-) -> None:
-    """Clamps measure AC unless the name says DC, so "AC" adds nothing."""
-    site = load_diagnostics("eddi2_harvi2_zappi2")
-    find_device(site, "zappi", 10000321)["ectt2"] = clamp_type
-
-    await set_up(hass, mock_config_entry, site)
-
-    names = {state.name for state in hass.states.async_all("sensor")}
-    assert f"Test Zappi 2 {name}" in names
-
-
-async def test_battery_total_of_a_harvi_is_called_battery_power(
-    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
-) -> None:
-    """The total of the battery clamps has the same name as on the hub."""
-    site = load_diagnostics("harvi1_zappi1")
-    find_device(site, "harvi", 10000111)["ectt2"] = "AC Battery"
-
-    await set_up(hass, mock_config_entry, site)
-
-    names = {state.name for state in hass.states.async_all("sensor")}
-    assert "Test Harvi 1 Battery power" in names
