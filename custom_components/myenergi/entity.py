@@ -225,28 +225,36 @@ class MyenergiHub(CoordinatorEntity[MyenergiDataUpdateCoordinator]):
         return {"integration": DOMAIN}
 
 
-class MyenergiAccountEntity(CoordinatorEntity[MyenergiTariffDataUpdateCoordinator]):
-    """An entity of the myenergi account, fed by the tariff coordinator."""
+class MyenergiTariffEntity(CoordinatorEntity[MyenergiTariffDataUpdateCoordinator]):
+    """An entity of the electricity tariff, fed by the tariff coordinator."""
 
     _attr_has_entity_name = True
 
     def __init__(self, coordinator, config_entry, hub_serial, site_name, key: str):
         super().__init__(coordinator)
         self.config_entry = config_entry
+        self._hub_serial = hub_serial
         self._site_name = site_name
         self._attr_translation_key = key
         self._attr_unique_id = f"{config_entry.entry_id}-{hub_serial}-{key}"
 
     @property
     def device_info(self):
-        """The myenergi account: its data needs the app login, not the hub."""
+        """The electricity tariff of the hub's site, a service of its own.
+
+        It needs the app login. The identifier keeps its old "account" ending, so
+        that the device of earlier versions stays the same device.
+        """
         return DeviceInfo(
             identifiers={(DOMAIN, f"{self.config_entry.entry_id}-account")},
-            translation_key="account",
+            translation_key="tariff",
             translation_placeholders={"site": self._site_name},
-            model="Account",
+            model="Electricity tariff",
             manufacturer="myenergi",
             entry_type=DeviceEntryType.SERVICE,
+            **connected_via(
+                self.hass, self.config_entry.entry_id, (DOMAIN, self._hub_serial)
+            ),
         )
 
     @property

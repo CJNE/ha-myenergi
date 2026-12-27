@@ -289,7 +289,7 @@ async def test_empty_clamps_device_can_be_deleted(
     assert await async_remove_config_entry_device(hass, init_integration, clamps)
 
 
-async def test_tariff_sensors_move_to_the_account_device(
+async def test_tariff_sensors_move_to_the_tariff_device(
     hass: HomeAssistant, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
     """A tariff sensor from an older version moves and keeps its entity id."""
@@ -312,18 +312,42 @@ async def test_tariff_sensors_move_to_the_account_device(
     await hass.async_block_till_done()
 
     assert hass.states.get("sensor.my_old_supplier").state == "British Gas"
-    account = devices.async_get(er.async_get(hass).async_get(old.entity_id).device_id)
-    assert account.identifiers == {(DOMAIN, f"{entry.entry_id}-account")}
-    assert account.name.endswith(" account")
-    assert account.entry_type is dr.DeviceEntryType.SERVICE
+    tariff = devices.async_get(er.async_get(hass).async_get(old.entity_id).device_id)
+    assert tariff.identifiers == {(DOMAIN, f"{entry.entry_id}-account")}
+    assert tariff.name == f"{devices.async_get(hub.id).name} electricity tariff"
+    assert tariff.model == "Electricity tariff"
+    assert tariff.entry_type is dr.DeviceEntryType.SERVICE
+    assert tariff.via_device_id == hub.id
 
 
-async def test_account_device_can_be_deleted_once_the_app_login_is_removed(
+async def test_account_device_becomes_the_tariff_device(
+    hass: HomeAssistant, mock_myenergi: HubApi, account_api: AccountApi
+) -> None:
+    """The "account" device of 0.3.0 is kept, renamed and linked to the hub."""
+    entry = create_mock_myenergi_config_entry(hass, data=MOCK_APP_CONFIG)
+    devices = dr.async_get(hass)
+    old = devices.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, f"{entry.entry_id}-account")},
+        name="Home account",
+        model="Account",
+    )
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    tariff = devices.async_get(old.id)
+    hub = devices.async_get(tariff.via_device_id)
+    assert hub.identifiers == {(DOMAIN, MOCK_APP_CONFIG[CONF_USERNAME])}
+    assert tariff.name == f"{hub.name} electricity tariff"
+
+
+async def test_tariff_device_can_be_deleted_once_the_app_login_is_removed(
     hass: HomeAssistant,
     mock_myenergi: HubApi,
     account_api: AccountApi,
 ) -> None:
-    """Only the leftover account device can be deleted, not a device in use."""
+    """Only the leftover tariff device can be deleted, not a device in use."""
     entry = await set_up_with_app_login(hass)
     devices = dr.async_get(hass)
     found = {
@@ -336,7 +360,7 @@ async def test_account_device_can_be_deleted_once_the_app_login_is_removed(
 
     # Home Assistant asks this before it deletes a device. Its websocket command
     # is not used here, as it leaves a thread behind on older Home Assistant.
-    await assert_delete_refused(hass, entry, account, "account_in_use")
+    await assert_delete_refused(hass, entry, account, "tariff_in_use")
 
     hass.config_entries.async_update_entry(
         entry, data={**entry.data, CONF_APP_EMAIL: "", CONF_APP_PASSWORD: ""}

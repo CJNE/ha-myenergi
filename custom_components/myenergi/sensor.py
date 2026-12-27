@@ -40,9 +40,9 @@ from pymyenergi.zappi import STATES as ZAPPI_STATES
 from pymyenergi.zappi import ZSH_STATUS
 
 from .const import DOMAIN
-from .entity import MyenergiAccountEntity
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
+from .entity import MyenergiTariffEntity
 from .entity import clear_last_error_signal
 from .entity import connected_via
 from .entity import last_seen
@@ -726,7 +726,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
     async_add_devices(sensors)
 
 
-class MyenergiTariffSensor(MyenergiAccountEntity, SensorEntity):
+class MyenergiTariffSensor(MyenergiTariffEntity, SensorEntity):
     """A sensor of the account tariff."""
 
     @property

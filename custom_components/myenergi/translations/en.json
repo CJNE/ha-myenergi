@@ -1,7 +1,7 @@
 {
   "device": {
-    "account": {
-      "name": "{site} account"
+    "tariff": {
+      "name": "{site} electricity tariff"
     },
     "clamps": {
       "name": "{device} clamps"
@@ -193,8 +193,8 @@
     "device_in_use": {
       "message": "myenergi still reports this device, so it cannot be deleted on its own. To remove everything, delete the myenergi integration entry"
     },
-    "account_in_use": {
-      "message": "The account device is used by the myenergi app login. To delete it, first clear the app login with Reconfigure"
+    "tariff_in_use": {
+      "message": "The electricity tariff device is used by the myenergi app login. To delete it, first clear the app login with Reconfigure"
     },
     "delete_not_loaded": {
       "message": "myenergi is not loaded, so it is unknown which devices are still in use. Try again once it is loaded"

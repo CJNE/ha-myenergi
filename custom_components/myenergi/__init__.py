@@ -132,13 +132,13 @@ async def async_remove_config_entry_device(
 ) -> bool:
     """Let the user delete a device that is no longer in use.
 
-    That is the account device once the app login is removed, a device that the
+    That is the tariff device once the app login is removed, a device that the
     cloud no longer reports with its clamps device, and a clamps device without
     sensors. A refusal is raised, so that the user reads why.
     """
     if (DOMAIN, f"{entry.entry_id}-account") in device.identifiers:
         if entry.data.get(CONF_APP_EMAIL):
-            raise _refuse_delete("account_in_use")
+            raise _refuse_delete("tariff_in_use")
         return True
     if any(str(identifier).endswith("-clamps") for _, identifier in device.identifiers):
         if not er.async_entries_for_device(
