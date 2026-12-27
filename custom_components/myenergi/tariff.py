@@ -9,6 +9,9 @@ director/hub API used for device polling. Authentication is reused from
 pymyenergi's ``Connection``, which already signs in to the myenergi Cognito
 user pool when app credentials (``app_email`` / ``app_password``) are set, and
 which appends the guest ``invitationId`` to OAuth URLs by itself.
+
+The price calculations (current, next, lowest, highest and average) are here too,
+without Home Assistant.
 """
 
 import logging
