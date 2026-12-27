@@ -1812,4 +1812,3 @@ async def test_libbi_charge_and_discharge_power(
     states = {state.name: state.state for state in hass.states.async_all("sensor")}
     assert states["Test Libbi 1 Battery charge power"] == charge
     assert states["Test Libbi 1 Battery discharge power"] == discharge
-
