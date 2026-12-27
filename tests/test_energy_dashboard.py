@@ -272,7 +272,7 @@ async def test_solar_and_two_power_sensors_are_accepted(
     freezer: FrozenDateTimeFactory,
     mock_myenergi: HubApi,
 ) -> None:
-    """The solar, "Two sensors" grid and device power setup the README lists.
+    """The solar, "Two sensors" grid and device power setup docs/energy.md lists.
 
     Releases without these power settings only check the energy sensors.
     """
