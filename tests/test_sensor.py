@@ -42,6 +42,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.core import State
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
+from pymyenergi.client import MyenergiClient
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from syrupy.assertion import SnapshotAssertion
@@ -58,6 +59,7 @@ from . import find_device
 from . import get_entity_id
 from . import load_diagnostics
 from . import logged_problems
+from . import mock_restore_cache_with_extra_data
 from . import next_poll
 from . import poll_changed_site
 from . import set_up
@@ -1424,6 +1426,56 @@ async def test_home_energy_keeps_its_total_after_a_reload(
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert float(_home_energy(hass).state) == 0
+
+
+# With a Libbi, the energy is added up from power
+@pytest.mark.parametrize("site", ["libbi1"])
+async def test_home_energy_restarts_when_a_poll_runs_past_midnight(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    home_power: PropertyMock,
+) -> None:
+    """The total and its start change together, or statistics count a drop.
+
+    The cloud totals are then still those of yesterday.
+    """
+    await _start_home_energy(hass, freezer, "2026-12-25 07:58:00+00:00")
+    refresh = MyenergiClient.refresh
+
+    async def slow_refresh(client: MyenergiClient) -> None:
+        await refresh(client)
+        freezer.move_to("2026-12-25 08:00:02+00:00")
+
+    with patch.object(MyenergiClient, "refresh", slow_refresh):
+        await next_poll(hass, freezer, timedelta(seconds=118))
+
+    energy = _home_energy(hass)
+    assert float(energy.state) == pytest.approx(0, abs=0.001)
+    assert energy.attributes["last_reset"] == "2026-12-25T08:00:00+00:00"
+
+
+# With a Libbi, the energy is added up from power
+@pytest.mark.parametrize("site", ["libbi1"])
+@pytest.mark.parametrize("key", ["energy_home", "energy_house"])
+async def test_energy_continues_from_what_an_older_version_saved(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    home_power: PropertyMock,
+    key: str,
+) -> None:
+    """An update in the middle of the day does not lose the total of version 0.4.0."""
+    state = State(f"sensor.saved_{key}", "1.234")
+    er.async_get(hass).async_get_or_create(
+        "sensor", DOMAIN, f"{HUB}-{key}", suggested_object_id=f"saved_{key}"
+    )
+    saved = {"energy": 1.2341, "last_reset": "2026-12-24T08:00:00+00:00"}
+    mock_restore_cache_with_extra_data(hass, [(state, saved)])
+
+    await _start_home_energy(hass, freezer, "2026-12-24 20:00:30+00:00")
+
+    assert hass.states.get(state.entity_id).state == "1.234"
 
 
 # With a Libbi, the energy is added up from power

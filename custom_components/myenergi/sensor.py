@@ -333,14 +333,9 @@ def _grid_import(coordinator) -> int | None:
     return None if grid is None else max(0, grid)
 
 
-def _grid_net_energy(coordinator) -> float | None:
-    """Return import minus export of today, or None when one is missing."""
-    imported = coordinator.client.energy_imported
-    exported = coordinator.client.energy_exported
-    if imported is None or exported is None:
-        return None
-    net: float = round(imported - exported, 3)
-    return net
+def _rounded(energy: float | None) -> float | None:
+    """Return a calculated energy to the watt-hour."""
+    return None if energy is None else round(energy, 3)
 
 
 HUB_SENSORS = (
@@ -411,14 +406,13 @@ HUB_SENSORS = (
         "House power (corrected)",
         value_fn=lambda coordinator: coordinator.house.power,
     ),
-)
-
-GRID_NET_ENERGY = _energy(
-    "energy_grid",
-    "Grid net energy today",
-    # Goes down while you export
-    state_class=SensorStateClass.TOTAL,
-    value_fn=_grid_net_energy,
+    _energy(
+        "energy_grid",
+        "Grid net energy today",
+        # Goes down while you export
+        state_class=SensorStateClass.TOTAL,
+        value_fn=lambda coordinator: _rounded(coordinator.house.grid_net_energy),
+    ),
 )
 
 # Energy that myenergi does not count: the balance of the totals it does count,
@@ -762,9 +756,8 @@ async def async_setup_entry(hass, entry, async_add_devices):
         if description.exists_fn(coordinator)
     ]
     sensors += [
-        MyenergiHubNetEnergySensor(coordinator, entry, GRID_NET_ENERGY),
-        MyenergiBalanceEnergySensor(coordinator, entry, HOME_ENERGY),
-        MyenergiBalanceEnergySensor(coordinator, entry, HOUSE_ENERGY),
+        MyenergiHouseEnergySensor(coordinator, entry, HOME_ENERGY),
+        MyenergiHouseEnergySensor(coordinator, entry, HOUSE_ENERGY),
     ]
     registry = er.async_get(hass)
     registered = {
@@ -1032,25 +1025,24 @@ class MyenergiHubSensor(MyenergiHubEntity, SensorEntity):
             return self.entity_description.value_fn(self.coordinator)
         return getattr(self.coordinator.client, self.entity_description.key)
 
-
-class MyenergiHubNetEnergySensor(MyenergiHubSensor):
-    """An energy total of the site that can go down, such as import - export."""
-
     @property
     def last_reset(self) -> datetime | None:
-        """Tell when the total started at zero."""
-        start: datetime | None = self.coordinator.history_start
-        return start
+        """Tell when a net total started at zero; the others never go down."""
+        if self.state_class == SensorStateClass.TOTAL:
+            start: datetime | None = self.coordinator.history_start
+            return start
+        return None
 
 
-class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
-    """Today's energy, estimated by adding up power over time (a Riemann sum).
+class MyenergiHouseEnergySensor(MyenergiHubSensor, RestoreEntity):
+    """Today's energy of the home or the house, which myenergi does not count.
 
-    Each update adds the average of the last two power readings times the time
-    between them.
+    It is the balance of the cloud totals. Where those miss a part, it is estimated
+    by adding up power over time (a Riemann sum): each update adds the average of
+    the last two power readings times the time between them.
     """
 
-    _attr_last_reset: datetime
+    _total_since: datetime
     # Unknown until the first power reading of the day
     _energy: float | None = None
     _power: float | None = None
@@ -1059,10 +1051,10 @@ class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         """Continue with today's total after a restart."""
         await super().async_added_to_hass()
-        self._attr_last_reset = dt_util.as_utc(dt_util.start_of_local_day())
+        self._total_since = dt_util.as_utc(dt_util.start_of_local_day())
         last_data = await self.async_get_last_extra_data()
         saved = last_data.as_dict() if last_data else {}
-        if saved.get("last_reset") == self._attr_last_reset.isoformat():
+        if saved.get("last_reset") == self._total_since.isoformat():
             self._energy = saved.get("energy")
         self._add_reading()
 
@@ -1078,8 +1070,8 @@ class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
         start_of_day = dt_util.as_utc(dt_util.start_of_local_day())
         # The hub sensor's value is the power; this class shows the energy
         power = super().native_value
-        if start_of_day != self._attr_last_reset:
-            self._attr_last_reset = start_of_day
+        if start_of_day != self._total_since:
+            self._total_since = start_of_day
             self._energy = None
         if power is None:
             return
@@ -1096,31 +1088,21 @@ class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
     def extra_restore_state_data(self) -> RestoredExtraData:
         """Save the total, also when the sensor is unavailable."""
         return RestoredExtraData(
-            {"energy": self._energy, "last_reset": self._attr_last_reset.isoformat()}
+            {"energy": self._energy, "last_reset": self._total_since.isoformat()}
         )
 
     @property
-    def native_value(self) -> float | None:
-        """Return today's energy in kWh."""
-        return None if self._energy is None else round(self._energy, 3)
-
-
-class MyenergiBalanceEnergySensor(MyenergiEnergyFromPowerSensor):
-    """Today's energy as the balance of the cloud totals.
-
-    Where the totals miss a part, the power is added up instead.
-    """
+    def last_reset(self) -> datetime:
+        """Tell when the total started at zero."""
+        return self._total_since
 
     @property
     def native_value(self) -> float | None:
         """Return today's energy in kWh."""
         description = self.entity_description
-        if description.balance_fn is None or not description.has_balance_fn(
-            self.coordinator
-        ):
-            return super().native_value
-        energy = description.balance_fn(self.coordinator)
-        return None if energy is None else round(energy, 3)
+        if description.balance_fn and description.has_balance_fn(self.coordinator):
+            return _rounded(description.balance_fn(self.coordinator))
+        return _rounded(self._energy)
 
 
 class MyenergiSensor(MyenergiEntity, SensorEntity):
