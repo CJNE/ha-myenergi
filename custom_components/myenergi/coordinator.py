@@ -93,6 +93,8 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         entry.async_on_unload(self._async_cancel_command_refreshes)
         # Set during setup when the entry has an app login
         self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
+        # The day that the energy totals are for
+        self.history_start: datetime | None = None
         self._history_read_at: datetime | None = None
         self._history_failed = False
         self._history_interval = timedelta(
@@ -282,6 +284,8 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         _LOGGER.debug("Refresh history, start of day in UTC %s", start_of_day)
         # When the clock goes back, the day has a 25th hour
         hours = 25 if now - start_of_day >= timedelta(hours=24) else 24
+        # Also before a read that fails: the client then drops yesterday's totals
+        self.history_start = start_of_day
         try:
             await self.client.refresh_history(start_of_day, hours, "hour")
         except WrongCredentials:

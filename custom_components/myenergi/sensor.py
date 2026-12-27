@@ -325,6 +325,16 @@ def _grid_import(coordinator) -> int | None:
     return None if grid is None else max(0, grid)
 
 
+def _grid_net_energy(coordinator) -> float | None:
+    """Return import minus export of today, or None when one is missing."""
+    imported = coordinator.client.energy_imported
+    exported = coordinator.client.energy_exported
+    if imported is None or exported is None:
+        return None
+    net: float = round(imported - exported, 3)
+    return net
+
+
 HUB_SENSORS = (
     MyenergiSensorDescription(
         key="firmware_version",
@@ -393,6 +403,14 @@ HUB_SENSORS = (
         "House power (corrected)",
         value_fn=lambda coordinator: coordinator.house_power,
     ),
+)
+
+GRID_NET_ENERGY = _energy(
+    "energy_grid",
+    "Grid net energy today",
+    # Goes down while you export
+    state_class=SensorStateClass.TOTAL,
+    value_fn=_grid_net_energy,
 )
 
 # Energy that myenergi does not count; the value is the power it is made from
@@ -681,6 +699,7 @@ async def async_setup_entry(hass, entry, async_add_devices):
         if description.exists_fn(coordinator)
     ]
     sensors += [
+        MyenergiHubNetEnergySensor(coordinator, entry, GRID_NET_ENERGY),
         MyenergiEnergyFromPowerSensor(coordinator, entry, HOME_ENERGY),
         MyenergiHouseEnergySensor(coordinator, entry, HOUSE_ENERGY),
     ]
@@ -916,6 +935,16 @@ class MyenergiHubSensor(MyenergiHub, SensorEntity):
         if self.entity_description.value_fn:
             return self.entity_description.value_fn(self.coordinator)
         return getattr(self.coordinator.client, self.entity_description.key)
+
+
+class MyenergiHubNetEnergySensor(MyenergiHubSensor):
+    """An energy total of the site that can go down, such as import - export."""
+
+    @property
+    def last_reset(self) -> datetime | None:
+        """Tell when the total started at zero."""
+        start: datetime | None = self.coordinator.history_start
+        return start
 
 
 class MyenergiEnergyFromPowerSensor(MyenergiHubSensor, RestoreEntity):
