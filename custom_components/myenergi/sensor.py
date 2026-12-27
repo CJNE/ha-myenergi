@@ -434,7 +434,7 @@ HOME_ENERGY = _energy(
 )
 HOUSE_ENERGY = _energy(
     "energy_house",
-    "House energy (corrected)",
+    "House energy today (corrected)",
     state_class=SensorStateClass.TOTAL,
     value_fn=lambda coordinator: coordinator.house_power,
     balance_fn=lambda coordinator: coordinator.house_energy,
