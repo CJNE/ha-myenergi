@@ -57,6 +57,7 @@ def hub_device_info(client: MyenergiClient) -> dict[str, Any]:
         "model": "Hub",
         "manufacturer": "myenergi",
         "serial_number": client.serial_number,
+        "sw_version": client.firmware_version,
     }
 
 
