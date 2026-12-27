@@ -14,10 +14,12 @@ which appends the guest ``invitationId`` to OAuth URLs by itself.
 import logging
 from typing import Any
 
+from pymyenergi.tariff import Price
+
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 
-TARIFF_DUAL = "dual"
+TARIFF_TIME_OF_USE = "time_of_use"
 TARIFF_DYNAMIC = "dynamic"
 TARIFF_SINGLE = "single"
 
@@ -70,21 +72,21 @@ def redact(value: Any) -> Any:
     return value
 
 
-def tariff_kind(row: dict) -> str:
-    """Return 'dual', 'dynamic' or 'single' for a GetEnergyProviders row.
+def tariff_kind(row: dict, schedules: list[dict[str, Any]]) -> str:
+    """Return 'single', 'time_of_use' or 'dynamic' for the tariff of an account.
 
     isEconomy and isFlexible arrive as the text "True"/"False", not booleans.
     """
-    if str(row.get("isEconomy")) == "True":
-        return TARIFF_DUAL
     if str(row.get("isFlexible")) == "True":
         return TARIFF_DYNAMIC
+    prices = {
+        band.get("price")
+        for schedule in schedules
+        for band in schedule.get("tariffs") or []
+    }
+    if str(row.get("isEconomy")) == "True" or len(prices) > 1:
+        return TARIFF_TIME_OF_USE
     return TARIFF_SINGLE
-
-
-def minutes_to_text(minutes: float | str) -> str:
-    """1410 -> '23:30'. 1440 is shown as '24:00'."""
-    return f"{int(minutes) // 60:02d}:{int(minutes) % 60:02d}"
 
 
 def main_unit(price: float | None) -> float | None:
@@ -92,27 +94,16 @@ def main_unit(price: float | None) -> float | None:
     return None if price is None else round(price / 100, 6)
 
 
-def describe_schedules(schedules: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """A readable copy of the schedules, for entity attributes."""
-    described = []
-    for schedule in schedules:
-        described.append(
-            {
-                "days": schedule.get("days"),
-                "bands": [
-                    {
-                        "from": minutes_to_text(band.get("fromMinutes")),
-                        "to": minutes_to_text(band.get("toMinutes")),
-                        "price": main_unit(band.get("price")),
-                    }
-                    for band in sorted(
-                        schedule.get("tariffs") or [],
-                        key=lambda band: band.get("fromMinutes", 0),
-                    )
-                ],
-            }
-        )
-    return described
+def join_periods(prices: list[Price]) -> list[Price]:
+    """Join half hours that touch and have the same price into one period."""
+    periods: list[Price] = []
+    for price in prices:
+        last = periods[-1] if periods else None
+        if last and last.end == price.start and last.value == price.value:
+            periods[-1] = Price(last.start, price.end, last.value)
+        else:
+            periods.append(price)
+    return periods
 
 
 def pick_hub(
