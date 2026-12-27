@@ -184,3 +184,25 @@ async def test_every_icon_belongs_to_a_named_entity(hass: HomeAssistant) -> None
 
     assert icons
     assert without_name == []
+
+
+@pytest.mark.parametrize("language", ["de", "fr", "it"])
+async def test_names_are_english_where_a_language_lacks_them(
+    hass: HomeAssistant,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    language: str,
+) -> None:
+    """Names and entity IDs are complete in a language without entity names."""
+    hass.config.language = language
+
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    entries = er.async_entries_for_config_entry(
+        er.async_get(hass), mock_config_entry.entry_id
+    )
+    names = {entry.entity_id: entry.original_name for entry in entries}
+    assert None not in names.values()
+    assert names["sensor.test_zappi_1_ct4_grid_power"] == "CT4 grid power"
+    assert names["select.test_zappi_1_charging_mode"] == "Charging mode"
