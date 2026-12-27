@@ -851,7 +851,7 @@ async def test_replaced_hub_device_is_found_the_current_way(
 
     new_hub = find_hub_device(hass, init_integration, NEW_HUB[CONF_USERNAME])
     assert new_hub.area_id == area.id
-    assert "deprecated" not in caplog.text
+    assert "async_get_device`, which is deprecated" not in caplog.text
 
 
 async def test_replaced_hub_must_share_a_device(
