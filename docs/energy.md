@@ -165,8 +165,8 @@ For this reason the `Green energy today` sensors are disabled by default. To use
 
 ## Electricity prices
 
-The integration shows what electricity costs you: the price now, the next half
-hour, and today's lowest, highest, and average price. You can use these prices
+The integration shows what electricity costs you: the price now, the next
+price, and today's lowest, highest, and average price. You can use these prices
 in the Energy dashboard, in graphs, and in automations.
 
 The prices come from your myenergi account, based on your tariff. With a saved
@@ -191,9 +191,17 @@ period, myenergi advises **Dual rate economy 7**. See
 
 The integration reads the tariff once an hour and never changes it. It needs the [myenergi app login](../README.md#changing-a-login).
 
-The price sensors have the `start` and `end` of their half hour as attributes.
-The average has none. The integration reads the times as the local time of Home
-Assistant, because myenergi sends no time zone.
+The price sensors work the same for a single, time of use, and dynamic tariff.
+Their `start` and `end` attributes give the whole period with that price, such
+as a night rate from 23:00 to 07:00. When a lowest or highest price occurs more
+than once a day, they show the current or next period. The average has today's
+start and end. If a price never changes, `start` and `end` are empty and
+`Next import price` is unknown. With a dynamic tariff, the integration reads
+prices for today and tomorrow only, so a period can start or end where they do.
+
+The `tariff_type` attribute of `Energy tariff` is `single`, `time_of_use`, or
+`dynamic`. The integration reads the times as the local time of Home Assistant,
+because myenergi sends no time zone.
 
 Prices are per kWh in the currency set in Home Assistant, for example `GBP/kWh`
 or `EUR/kWh`. The integration does not convert currencies.

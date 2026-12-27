@@ -241,11 +241,11 @@ See [Changing a setting](#changing-a-setting) for what happens after you select 
 With the app login, a separate device named after your site with "electricity tariff" added has:
 
 - `Energy supplier`: The supplier set on the account
-- `Energy tariff`: The tariff set on the account, with the schedule in its attributes
+- `Energy tariff`: The tariff set on the account, with its type and country
 - `Import price`: The import price in effect now, per kWh
-- `Next import price`: The price of the next half hour
-- `Lowest import price today`: Today's cheapest half hour
-- `Highest import price today`: Today's most expensive half hour
+- `Next import price`: The price after the next price change
+- `Lowest import price today`: Today's cheapest price
+- `Highest import price today`: Today's most expensive price
 - `Average import price today`: The average of today's half hours
 - `Import prices for tomorrow`: On when tomorrow's prices are known
 
