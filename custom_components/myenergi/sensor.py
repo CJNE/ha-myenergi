@@ -667,16 +667,10 @@ ON_HUB_KEYS = (
     "power-ct_grid",
     "power-ct_generation",
     "power-ct_ac_battery",
-    "ct_grid",
-    "ct_generation",
     "grid_import",
     "grid_export",
     "generated",
 )
-
-# Always unknown: the hourly history has no energy per clamp. Existing ones are
-# kept; "Charge energy today" has the value.
-NO_DATA_KEYS = ("ct_internal_load",)
 
 # Clamps that measure the device itself, or nothing
 OWN_CLAMP_TYPES = ("ct_internal_load", "ct_dcpv", "ct_none")
@@ -697,8 +691,6 @@ def _has_sensor(
 ) -> bool:
     """Whether the device gets this sensor."""
     is_existing = description.key in existing_keys
-    if description.key in NO_DATA_KEYS:
-        return is_existing
     # Measuring is all a Harvi does, so it keeps its totals
     if description.key in ON_HUB_KEYS and device.kind != HARVI:
         return is_existing
@@ -718,7 +710,11 @@ def _device_sensors(device, existing_keys: set[str]) -> list[MyenergiSensorDescr
     ]
     if device.kind in (ZAPPI, EDDI):
         descriptions += ZAPPI_EDDI_SENSORS
-        descriptions += [_ct_group_energy(key) for key in device.ct_keys]
+        # Existing ones only: the hourly history has no energy per clamp, so they
+        # are unknown, except for the grid, which the hub has too
+        descriptions += [
+            _ct_group_energy(key) for key in device.ct_keys if key in existing_keys
+        ]
     if device.kind in (ZAPPI, EDDI, HARVI):
         descriptions.append(_clamp(3, keep_existing=True))
     if device.kind in (ZAPPI, EDDI, LIBBI):
