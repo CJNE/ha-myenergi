@@ -102,7 +102,7 @@ MISSING = {
         "sta": ["overall_status", "status"],
         "lmo": ["operating_mode"],
         "soc": ["state_of_charge"],
-        "mbc": ["battery_size"],
+        "mbc": ["battery_size", "usable_battery_capacity"],
         "mic": ["inverter_size"],
         "pri": ["device_priority"],
         "vol": ["supply_voltage", "hub-voltage_grid"],

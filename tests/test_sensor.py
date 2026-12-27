@@ -1954,3 +1954,44 @@ async def test_libbi_charge_and_discharge_power(
     states = {state.name: state.state for state in hass.states.async_all("sensor")}
     assert states["Test Libbi 1 Battery charge power"] == charge
     assert states["Test Libbi 1 Battery discharge power"] == discharge
+
+
+@pytest.mark.parametrize(("size_wh", "usable"), [(20400, "18.4"), (10200, "9.2")])
+async def test_libbi_usable_battery_capacity(
+    hass: HomeAssistant,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    size_wh: int,
+    usable: str,
+) -> None:
+    """The capacity you can use, 4.6 kWh per module as in the myenergi datasheet.
+
+    The Energy dashboard asks for this, not for the full battery size.
+    """
+    site = load_diagnostics("libbi1")
+    find_device(site, "libbi", 10000041)["mbc"] = size_wh
+
+    await set_up(hass, mock_config_entry, site)
+
+    entity_id = get_entity_id(
+        hass, "sensor", "77889900ab-10000041-usable_battery_capacity"
+    )
+    state = hass.states.get(entity_id)
+    assert state.name == "Test Libbi 1 Usable battery capacity"
+    assert state.state == usable
+    assert state.attributes["unit_of_measurement"] == "kWh"
+
+
+async def test_libbi_usable_battery_capacity_unknown_without_size(
+    hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
+) -> None:
+    """Without the battery size the usable capacity is unknown, not 0."""
+    site = load_diagnostics("libbi1")
+    del find_device(site, "libbi", 10000041)["mbc"]
+
+    await set_up(hass, mock_config_entry, site)
+
+    entity_id = get_entity_id(
+        hass, "sensor", "77889900ab-10000041-usable_battery_capacity"
+    )
+    assert hass.states.get(entity_id).state == STATE_UNKNOWN

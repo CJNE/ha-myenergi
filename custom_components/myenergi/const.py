@@ -31,3 +31,8 @@ CONF_APP_EMAIL = "app_email"
 CONF_APP_PASSWORD = "app_password"
 # Tells a re-authentication flow that the app login failed, not the API key
 REAUTH_APP_LOGIN = "app_login_refused"
+
+# A Libbi reports its full battery size (mbc), 5.1 kWh per module. The myenergi
+# datasheet gives 4.6 kWh usable per module, and the app shows the charge target
+# as a percentage of that.
+LIBBI_USABLE_CAPACITY_FACTOR = 92 / 102

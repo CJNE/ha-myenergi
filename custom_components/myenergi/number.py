@@ -4,15 +4,10 @@ from homeassistant.components.number import NumberEntity
 from homeassistant.const import PERCENTAGE
 from homeassistant.helpers.entity import EntityCategory
 
+from .const import LIBBI_USABLE_CAPACITY_FACTOR
 from .entity import MyenergiEntity
 from .entity import cannot_run
 from .setting import MyenergiSettingEntity
-
-# The myenergi app shows the charge target as a percentage of the usable
-# capacity, which is less than the battery size (mbc) the Libbi reports.
-# A 20 kWh Libbi (mbc 20400) has 18400 Wh usable. Not yet confirmed on a 10 kWh
-# Libbi; the factor is assumed to be the same.
-LIBBI_USABLE_CAPACITY_FACTOR = 92 / 102
 
 # Send one command at a time to the myenergi cloud.
 PARALLEL_UPDATES = 1
