@@ -303,9 +303,11 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 )
 
         devices = dr.async_get(self.hass)
-        hub = devices.async_get_device(identifiers={(DOMAIN, old_serial)})
-        if hub:
-            devices.async_update_device(hub.id, new_identifiers={(DOMAIN, new_serial)})
+        for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
+            if (DOMAIN, old_serial) in device.identifiers:
+                devices.async_update_device(
+                    device.id, new_identifiers={(DOMAIN, new_serial)}
+                )
 
     async def _check_app_login(
         self, hub_data: Mapping[str, Any], app_email: str, app_password: str
