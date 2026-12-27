@@ -13,6 +13,9 @@ from custom_components.myenergi.diagnostics import async_get_config_entry_diagno
 
 from .. import load_diagnostics
 from .. import next_poll
+from .. import set_up_with_app_login
+from ..account_api import AccountApi
+from ..hub_api import HubApi
 
 SITE = "eddi2_harvi2_zappi2"
 
@@ -123,3 +126,34 @@ async def test_diagnostics_after_a_failed_setup(
     assert diagnostics["history"] == []
     assert diagnostics["status"]["entry_state"] == "setup_retry"
     assert "CONNECTION_ERROR" in diagnostics["status"]["setup_error"]
+
+
+@pytest.mark.parametrize(
+    ("read_error", "is_success", "error"),
+    [
+        (None, True, None),
+        (
+            MyenergiException("No tariff for hub 10000000"),
+            False,
+            "Could not read the myenergi account tariff: No tariff for hub ***",
+        ),
+    ],
+)
+async def test_diagnostics_show_whether_the_tariff_was_read(
+    hass: HomeAssistant,
+    mock_myenergi: HubApi,
+    account_api: AccountApi,
+    read_error: MyenergiException | None,
+    is_success: bool,
+    error: str | None,
+) -> None:
+    """The tariff has a status of its own, apart from the devices."""
+    account_api.read_error = read_error
+    entry = await set_up_with_app_login(hass)
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+
+    status = diagnostics["status"]
+    assert status["last_update_success"] is True
+    assert status["tariff_success"] is is_success
+    assert status["tariff_error"] == error
