@@ -13,6 +13,9 @@ One file is one combination of devices (for example two Eddis, and a Zappi).
 | `harvi1_zappi1` | Issue #611, Jan 2025 | 1 Harvi, 1 Zappi | Single phase, Zappi stopped | Nothing yet |
 | `libbi1` | Hand-made from the test data of PR #749 (issue #727) | 1 Libbi | 20 kWh battery (`mbc` 20400) | `test_number.py` |
 | `zappi1` | Maintainer's own Zappi, Dec 2026 | 1 Zappi | Fast mode, charging on one phase, grid on three | Nothing yet |
+| `zappi1__zappi3_charge_now` | Issue #944, Dec 2026 | 1 Zappi 3 | "Charge now" from the myenergi app, three phases | `test_devices.py` |
+| `zappi1__zappi3_idle` | Issue #944, Dec 2026 | 1 Zappi 3 | "Smart charge", car connected and waiting | `test_devices.py` |
+| `zappi1__zappi3_smart_charge` | Issue #944, Dec 2026 | 1 Zappi 3 | "Smart charge" from solar and a Libbi, one phase | `test_devices.py` |
 | `zappi1__ct6_missing` | Issue #786, Aug 2026 | 1 Zappi | Three-phase setting; the cloud leaves out clamp 6 (`ectp6`) | `test_sensor.py` |
 
 In `eddi2_harvi2_zappi2`: Eddi 2 has heater 2 active with priority 2 and real
