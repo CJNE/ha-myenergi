@@ -878,7 +878,7 @@ async def test_replaced_hub_with_a_refused_key_says_why(
     with patch("pymyenergi.connection.Connection.get", side_effect=WrongCredentials()):
         result = await _replace_hub(hass, init_integration)
 
-    assert result["errors"] == {"base": "auth"}
+    assert result["errors"] == {"base": "invalid_auth"}
     assert init_integration.data == MOCK_CONFIG
 
 
