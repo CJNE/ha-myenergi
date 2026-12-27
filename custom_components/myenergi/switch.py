@@ -1,13 +1,23 @@
 """Switch platform for myenergi."""
 
 import logging
-import operator
+from dataclasses import dataclass
+from dataclasses import replace
+from typing import Any
+from typing import override
 
 from homeassistant.components.switch import SwitchEntity
+from homeassistant.components.switch import SwitchEntityDescription
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from pymyenergi import LIBBI
 from pymyenergi import ZAPPI
+from pymyenergi.base_device import BaseDevice
 
+from .coordinator import MyenergiConfigEntry
+from .coordinator import MyenergiDataUpdateCoordinator
 from .entity import MyenergiEntity
+from .setting import MyenergiSettingDescription
 from .setting import MyenergiSettingEntity
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
@@ -16,101 +26,109 @@ _LOGGER: logging.Logger = logging.getLogger(__package__)
 PARALLEL_UPDATES = 1
 
 
-async def async_setup_entry(hass, entry, async_add_devices):
+@dataclass(frozen=True, kw_only=True)
+class MyenergiSwitchDescription(MyenergiSettingDescription, SwitchEntityDescription):
+    """Describe a setting that is on or off."""
+
+
+POWERED_BY_LIBBI = MyenergiSwitchDescription(
+    key="battery_discharge_enabled",
+    name="Powered by Libbi",
+    icon="mdi:home-battery",
+    value_fn=lambda zappi: zappi.battery_discharge_enabled,
+    set_fn=lambda zappi, enabled: zappi.set_battery_discharge(enabled),
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: MyenergiConfigEntry,
+    async_add_devices: AddConfigEntryEntitiesCallback,
+) -> None:
     """Setup switch platform."""
-    coordinator = entry.runtime_data
-    sensors: list[SwitchEntity] = []
-
-    # Don't cause a refresh when fetching sensors
+    coordinator = entry.runtime_data.devices
+    # Don't cause a refresh when fetching devices
     all_devices = await coordinator.client.get_devices("all", False)
-    has_libbi = any(device.kind == LIBBI for device in all_devices)
+    # Of no use without a Libbi, so it starts disabled then
+    powered_by_libbi = replace(
+        POWERED_BY_LIBBI,
+        entity_registry_enabled_default=any(
+            device.kind == LIBBI for device in all_devices
+        ),
+    )
+    switches: list[SwitchEntity] = []
     for device in all_devices:
-        if device.kind == ZAPPI and device.battery_discharge_enabled is not None:
-            sensors.append(ZappiLibbiSwitch(coordinator, device, entry, has_libbi))
         if device.kind == LIBBI:
-            sensors.append(
-                MyenergiSwitch(
-                    coordinator,
-                    device,
-                    entry,
-                    {
-                        "name": "Charging from the grid",
-                        "prop_name": "charge_from_grid",
-                        "icon": "mdi:transmission-tower-import",
-                        "update_func": "set_charge_from_grid",
-                        "attrs": {},
-                    },
-                )
+            switches.append(ChargeFromGridSwitch(coordinator, device, entry))
+        elif device.kind == ZAPPI and powered_by_libbi.value_fn(device) is not None:
+            switches.append(
+                MyenergiSettingSwitch(coordinator, device, entry, powered_by_libbi)
             )
-    async_add_devices(sensors)
+    async_add_devices(switches)
 
 
-class MyenergiSwitch(MyenergiEntity, SwitchEntity):
-    """myenergi Switch class."""
+class MyenergiSettingSwitch(MyenergiSettingEntity, SwitchEntity):
+    """A switch that shows the choice until the device reports it."""
 
-    def __init__(self, coordinator, device, config_entry, meta):
-        super().__init__(coordinator, device, config_entry, meta)
-        self._attr_name = meta["name"]
-        self._attr_icon = meta["icon"]
-        self._attr_unique_id = (
-            f"{config_entry.entry_id}-{device.serial_number}-{meta['prop_name']}"
-        )
+    entity_description: MyenergiSwitchDescription
 
     @property
-    def is_on(self):
-        """Return the state of the sensor."""
-        value = operator.attrgetter(self.meta["prop_name"])(self.device)
+    @override
+    def is_on(self) -> bool | None:
+        """Return whether the setting is on."""
+        value: bool | None = self.shown_value
         return value
 
-    async def async_turn_on(self, **kwargs):
-        """Turn the entity on."""
-        _LOGGER.debug("libbi charging from grid is now ON")
-        await self.send_command(
-            operator.methodcaller(self.meta["update_func"], True)(self.device),
-            ignored="needs_app_login",
-        )
-
-    async def async_turn_off(self, **kwargs):
-        """Turn the entity off."""
-        _LOGGER.debug("libbi charging from grid is now OFF")
-        await self.send_command(
-            operator.methodcaller(self.meta["update_func"], False)(self.device),
-            ignored="needs_app_login",
-        )
-
-
-class ZappiLibbiSwitch(MyenergiSettingEntity, SwitchEntity):
-    """Whether a Libbi may supply this Zappi."""
-
-    _attr_name = "Powered by Libbi"
-    _attr_icon = "mdi:home-battery"
-
-    def __init__(self, coordinator, device, config_entry, has_libbi):
-        super().__init__(coordinator, device, config_entry)
-        self._attr_unique_id = (
-            f"{config_entry.entry_id}-{device.serial_number}-battery_discharge_enabled"
-        )
-        # Of no use without a Libbi, so it starts disabled then
-        self._attr_entity_registry_enabled_default = has_libbi
-
-    @property
-    def reported_value(self):
-        """Return what the Zappi reports."""
-        return self.device.battery_discharge_enabled
-
-    def set_command(self, value):
-        """Return the command that turns it on or off."""
-        return self.device.set_battery_discharge(value)
-
-    @property
-    def is_on(self):
-        """Return the chosen value while it is on its way, else the reported one."""
-        return self.shown_value
-
-    async def async_turn_on(self, **kwargs):
-        """Let the Libbi supply the Zappi."""
+    @override
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn the setting on."""
         await self.async_choose(True)
 
-    async def async_turn_off(self, **kwargs):
-        """Do not let the Libbi supply the Zappi."""
+    @override
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn the setting off."""
         await self.async_choose(False)
+
+
+class ChargeFromGridSwitch(MyenergiEntity, SwitchEntity):
+    """Lets a Libbi charge from the grid.
+
+    Not a setting like the others: it goes through the app server, which does not
+    tell what became of a command.
+    """
+
+    _attr_name = "Charging from the grid"
+    _attr_icon = "mdi:transmission-tower-import"
+
+    def __init__(
+        self,
+        coordinator: MyenergiDataUpdateCoordinator,
+        device: BaseDevice,
+        config_entry: MyenergiConfigEntry,
+    ) -> None:
+        super().__init__(coordinator, device, config_entry, "charge_from_grid")
+
+    @property
+    @override
+    def is_on(self) -> bool | None:
+        """Return whether the Libbi may charge from the grid."""
+        value: bool | None = self.device.charge_from_grid
+        return value
+
+    @override
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Let the Libbi charge from the grid."""
+        await self._async_set(True)
+
+    @override
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Stop the Libbi from charging from the grid."""
+        await self._async_set(False)
+
+    async def _async_set(self, charge_from_grid: bool) -> None:
+        """Send the choice to the Libbi."""
+        _LOGGER.debug("Setting charging from the grid to %s", charge_from_grid)
+        await self.send_command(
+            self.device.set_charge_from_grid(charge_from_grid),
+            ignored="needs_app_login",
+        )

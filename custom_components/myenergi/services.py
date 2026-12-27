@@ -27,7 +27,7 @@ from .const import CONF_APP_EMAIL
 from .const import CONF_APP_PASSWORD
 from .const import DOMAIN
 from .coordinator import MyenergiTariffDataUpdateCoordinator
-from .entity import MyenergiEntity
+from .select import MyenergiSettingSelect
 from .tariff import main_unit
 
 ATTR_BOOST_AMOUNT = "amount"
@@ -96,7 +96,7 @@ _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 def _once_per_device(
     method: str, fields: list[str]
-) -> Callable[[MyenergiEntity, ServiceCall], Awaitable[None]]:
+) -> Callable[[MyenergiSettingSelect, ServiceCall], Awaitable[None]]:
     """Return the handler of a device action.
 
     A Zappi has two selects, so an action on the whole device reaches both.
@@ -104,7 +104,7 @@ def _once_per_device(
     """
     last_call: dict[int, ServiceCall] = {}
 
-    async def handle(entity: MyenergiEntity, call: ServiceCall) -> None:
+    async def handle(entity: MyenergiSettingSelect, call: ServiceCall) -> None:
         serial = entity.device.serial_number
         if last_call.get(serial) is call:
             return
@@ -152,6 +152,7 @@ async def _async_get_prices(call: ServiceCall) -> ServiceResponse:
     try:
         prices = await coordinator.async_prices(day)
     except Exception as exception:
+        # Everything: the user gets one readable error, the debug log has the cause
         _LOGGER.debug("myenergi prices for %s failed: %s", day, exception)
         raise _error(HomeAssistantError, "prices_not_read") from exception
     return {

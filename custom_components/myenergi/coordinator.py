@@ -1,35 +1,29 @@
 """Data update coordinators for myenergi."""
 
 import logging
-import math
+from dataclasses import dataclass
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
 
 import homeassistant.util.dt as dt_util
-from homeassistant.components.recorder import get_instance
-from homeassistant.components.recorder.statistics import statistic_during_period
 from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
-from homeassistant.const import UnitOfEnergy
-from homeassistant.const import UnitOfPower
 from homeassistant.core import HomeAssistant
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers import sun
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.update_coordinator import UpdateFailed
-from homeassistant.util.unit_conversion import PowerConverter
 from pymyenergi import EDDI
 from pymyenergi import LIBBI
 from pymyenergi import ZAPPI
-from pymyenergi.base_device import MeteredDevice
 from pymyenergi.client import MyenergiClient
+from pymyenergi.connection import Connection
+from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
-from pymyenergi.hub import Hub
 from pymyenergi.tariff import Price
 from pymyenergi.tariff import prices_from_intervals
 from pymyenergi.tariff import prices_from_schedules
@@ -37,21 +31,13 @@ from pymyenergi.tariff import prices_from_schedules
 from .const import CONF_FAST_HISTORY
 from .const import CONF_HISTORY_INTERVAL
 from .const import CONF_SCAN_INTERVAL
-from .const import CONF_SOLAR_ENERGY_SENSOR
-from .const import CONF_SOLAR_POWER_SENSOR
 from .const import DOMAIN
 from .const import REAUTH_APP_LOGIN
 from .history import ChangeHistory
+from .house import House
+from .tariff import current_price
 from .tariff import pick_hub
 from .tariff import redact
-
-# Clamp types that the library does not count in home power. The myenergi app does.
-CT_STORAGE = "Storage"
-# The AC cable of a hybrid inverter: solar and battery together
-CT_GENERATION_BATTERY = "Generation & Battery"
-
-# Around sunrise and sunset an inverter may be off while the sun is up
-INVERTER_START_TIME = timedelta(hours=1)
 
 # The cloud takes a moment to report the result of a command
 REFRESH_AFTER_COMMAND = (
@@ -78,7 +64,16 @@ POLL_TOLERANCE = timedelta(seconds=5)
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
-type MyenergiConfigEntry = ConfigEntry[MyenergiDataUpdateCoordinator]
+type MyenergiConfigEntry = ConfigEntry[MyenergiRuntimeData]
+
+
+def _update_failed(key: str, err: MyenergiException) -> UpdateFailed:
+    """Return the error of a failed read, with the reason that myenergi gives."""
+    return UpdateFailed(
+        translation_domain=DOMAIN,
+        translation_key=key,
+        translation_placeholders={"reason": str(err)},
+    )
 
 
 class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
@@ -91,8 +86,6 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         self.client = client
         self._cancel_command_refreshes: list = []
         entry.async_on_unload(self._async_cancel_command_refreshes)
-        # Set during setup when the entry has an app login
-        self.tariff: MyenergiTariffDataUpdateCoordinator | None = None
         # The day that the energy totals are for
         self.history_start: datetime | None = None
         self._history_read_at: datetime | None = None
@@ -103,9 +96,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             )
         )
         self._fast_history = entry.options.get(CONF_FAST_HISTORY, True)
-        # Today's energy of the solar sensor, and the start of that day
-        self._solar_energy: tuple[datetime, float | None] | None = None
-        self._solar_energy_failed = False
+        self.house = House(hass, client, entry.options)
         # When the latest poll began, so entities can tell if it saw a command
         self.poll_started_at = dt_util.utcnow()
         self.changes = ChangeHistory()
@@ -123,160 +114,6 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             config_entry=entry,
             name=DOMAIN,
             update_interval=scan_interval,
-        )
-
-    @property
-    def house_power(self) -> int | None:
-        """Home power, corrected for what the library's value leaves out.
-
-        It always adds "Storage" and "Generation & Battery" clamps. A solar sensor
-        from the options only replaces the solar of "Generation" clamps.
-        Its value stays in Home Assistant: it is never sent to myenergi.
-        """
-        home_power = self.client.consumption_home
-        if home_power is None:
-            return None
-        clamps = self.client.get_power_totals()
-        house_power = (
-            home_power
-            + (clamps.get(CT_STORAGE) or 0)
-            + (clamps.get(CT_GENERATION_BATTERY) or 0)
-        )
-        solar_sensor = self.config_entry.options.get(CONF_SOLAR_POWER_SENSOR)
-        if solar_sensor is None:
-            return house_power
-        solar_power = self._read_solar_power(solar_sensor)
-        if solar_power is None:
-            return None
-        # Home power already holds myenergi's own solar: take that out first
-        return round(house_power - (self.client.power_generation or 0) + solar_power)
-
-    def _totals_hold_all(self, *clamp_types: str) -> bool:
-        """Whether the cloud totals miss nothing: no Libbi and no such clamps.
-
-        They have no energy for battery clamps, and a balance with a Libbi is
-        not tested.
-        """
-        devices = self.client.get_devices_sync()
-        if any(device.kind == LIBBI for device in devices):
-            return False
-        # Also the clamps of a device that dropped out, or the method would switch
-        return not any(
-            clamp.name in clamp_types for device in devices for clamp in device.clamps
-        )
-
-    @property
-    def has_home_energy_balance(self) -> bool:
-        """Whether the cloud totals hold everything that Home energy needs.
-
-        Home power leaves out "Storage" and "Generation & Battery" clamps, so
-        Home energy does too.
-        """
-        return self._totals_hold_all("AC Battery")
-
-    @property
-    def has_house_energy_balance(self) -> bool:
-        """Whether the cloud totals hold everything that House energy needs.
-
-        A solar power sensor needs its energy sensor too, or its panels would be
-        left out.
-        """
-        options = self.config_entry.options
-        return self._totals_hold_all(
-            "AC Battery", "Storage", "Generation & Battery"
-        ) and bool(
-            options.get(CONF_SOLAR_ENERGY_SENSOR)
-            or not options.get(CONF_SOLAR_POWER_SENSOR)
-        )
-
-    @property
-    def home_energy(self) -> float | None:
-        """Today's Home energy, with the solar that myenergi measures, in kWh."""
-        return self._energy_balance(self.client.energy_generated)
-
-    @property
-    def house_energy(self) -> float | None:
-        """Today's House energy, with the chosen solar sensor if any, in kWh."""
-        if not self.config_entry.options.get(CONF_SOLAR_ENERGY_SENSOR):
-            return self.home_energy
-        read_for, solar = self._solar_energy or (None, None)
-        if read_for != dt_util.as_utc(dt_util.start_of_local_day()):
-            return None
-        return self._energy_balance(solar)
-
-    def _energy_balance(self, solar: float | None) -> float | None:
-        """Return import - export + solar - Zappi - Eddi of today, in kWh."""
-        start_of_day = dt_util.as_utc(dt_util.start_of_local_day())
-        imported = self.client.energy_imported
-        exported = self.client.energy_exported
-        if imported is None or exported is None or solar is None:
-            return None
-        house = imported - exported + solar
-        for device in self.client.get_devices_sync():
-            if not isinstance(device, MeteredDevice) or device.kind == LIBBI:
-                continue
-            if device.history_start != start_of_day:
-                # A device that is gone used nothing that can still be read
-                if device.is_gone:
-                    continue
-                return None
-            if device.energy_total is None:
-                return None
-            house -= device.energy_total
-        return house
-
-    async def _read_solar_energy(
-        self, entity_id: str, start_of_day: datetime
-    ) -> float | None:
-        """Today's change of the solar energy sensor in kWh, from its statistics."""
-        if "recorder" not in self.hass.config.components:
-            return None
-        try:
-            statistics = await get_instance(self.hass).async_add_executor_job(
-                statistic_during_period,
-                self.hass,
-                start_of_day,
-                None,
-                entity_id,
-                {"change"},
-                {"energy": UnitOfEnergy.KILO_WATT_HOUR},
-            )
-        except Exception as exception:
-            if not self._solar_energy_failed:
-                _LOGGER.warning(
-                    "Could not read the statistics of %s: %s", entity_id, exception
-                )
-            self._solar_energy_failed = True
-            return None
-        self._solar_energy_failed = False
-        change = statistics.get("change")
-        # No statistics yet today, unless the sensor itself is gone
-        if change is None and self.hass.states.get(entity_id):
-            return 0.0
-        return change
-
-    def _read_solar_power(self, entity_id: str) -> float | None:
-        """Read the solar sensor in W, None when it has no usable value."""
-        state = self.hass.states.get(entity_id)
-        if state is None:
-            return None
-        try:
-            power = float(state.state)
-        except ValueError:
-            # Many inverters switch off when there is no solar power
-            return None if self._is_full_daylight() else 0
-        if not math.isfinite(power):
-            return None
-        unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
-        if unit not in PowerConverter.VALID_UNITS:
-            return None
-        return PowerConverter.convert(power, unit, UnitOfPower.WATT)
-
-    def _is_full_daylight(self) -> bool:
-        """Whether an inverter should be running: not close to sunrise or sunset."""
-        now = dt_util.utcnow()
-        return sun.is_up(self.hass, now - INVERTER_START_TIME) and sun.is_up(
-            self.hass, now + INVERTER_START_TIME
         )
 
     def _is_busy(self) -> bool:
@@ -317,7 +154,8 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         except WrongCredentials:
             raise
         except Exception as exception:
-            # Without any totals yet, fail the update so setup is retried
+            # Everything: the totals are extra, and may not take the live values
+            # down. But without any totals yet, fail the update so setup is retried
             if self._history_read_at is None:
                 raise
             if not self._history_failed:
@@ -329,11 +167,7 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         else:
             self._history_failed = False
             # Read with the cloud totals, so that both are from the same moment
-            if entity_id := self.config_entry.options.get(CONF_SOLAR_ENERGY_SENSOR):
-                self._solar_energy = (
-                    start_of_day,
-                    await self._read_solar_energy(entity_id, start_of_day),
-                )
+            await self.house.async_read_solar_energy(start_of_day)
         self._history_read_at = now
 
     async def _async_update_data(self):
@@ -346,25 +180,19 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             self.changes.record(await self.client.get_devices("all", False))
             if self._history_is_due(now, utc_today):
                 await self._async_refresh_history(now, utc_today)
-        except Exception as exception:
-            # Name the cause (timeout, HTTP error, auth failure) in the HA log.
-            # pymyenergi raises its exceptions without a message, so fall back
-            # to their HTTP status text or the exception's type name.
-            reason = (
-                str(exception)
-                or getattr(exception, "message", "")
-                or type(exception).__name__
-            )
+        except MyenergiException as err:
             # A refused API key needs the user (reauth). A refused app login is
             # also a WrongCredentials, but says nothing about the API key.
-            if isinstance(exception, WrongCredentials) and not isinstance(
-                exception, WrongAppCredentials
+            if isinstance(err, WrongCredentials) and not isinstance(
+                err, WrongAppCredentials
             ):
                 self._async_abort_app_reauth()
                 raise ConfigEntryAuthFailed(
-                    f"myenergi refused the API key: {reason}"
-                ) from exception
-            raise UpdateFailed(f"myenergi update failed: {reason}") from exception
+                    translation_domain=DOMAIN,
+                    translation_key="api_key_refused",
+                    translation_placeholders={"reason": str(err)},
+                ) from err
+            raise _update_failed("update_failed", err) from err
 
     @callback
     def _async_abort_app_reauth(self) -> None:
@@ -407,11 +235,17 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
 
     config_entry: MyenergiConfigEntry
 
-    def __init__(self, hass: HomeAssistant, connection, hub_serial, entry) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        client: MyenergiClient,
+        connection: Connection,
+        entry: MyenergiConfigEntry,
+    ) -> None:
         """Initialize."""
-        self.api = Hub(connection)
+        self.api = client.hub
         self._connection = connection
-        self._hub_serial = hub_serial
+        self._hub_serial = client.serial_number
         self._location_known = False
         # Half-hour price replies last read, per day, and the tariff they belong to
         self._prices: dict = {}
@@ -424,6 +258,27 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             name=f"{DOMAIN}_tariff",
             update_interval=TARIFF_SCAN_INTERVAL,
         )
+        entry.async_on_unload(
+            async_track_time_change(
+                hass, self._async_start_half_hour, minute=[0, 30], second=5
+            )
+        )
+
+    @callback
+    def _async_start_half_hour(self, _now: datetime) -> None:
+        """Show the prices of the new half hour, and read them when they are missing.
+
+
+        They are after midnight, when the prices of the new day were not out yet at
+        the last read. A saved schedule holds every day, so it is not read again.
+        Nothing is read while every tariff entity is disabled.
+        """
+        if next(self.async_contexts(), None) is None:
+            return
+        self.async_update_listeners()
+        has_schedules = bool((self.data or {}).get("schedules"))
+        if not has_schedules and current_price(self.prices, dt_util.now()) is None:
+            self.config_entry.async_create_task(self.hass, self.async_request_refresh())
 
     async def async_sign_in(self) -> None:
         """Sign in or renew the app token, and find the account's location.
@@ -443,7 +298,7 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             hubs = await self.api.account_hubs()
             hub = pick_hub(hubs, self._hub_serial)
             if hub is None:
-                raise UpdateFailed("The myenergi account returned no hubs")
+                raise UpdateFailed(translation_domain=DOMAIN, translation_key="no_hubs")
             provider = await self.api.current_provider(hub["hubId"]) or {}
             schedules = await self.api.price_schedules(hub["hubId"])
             prices = {}
@@ -466,19 +321,17 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             }
             _LOGGER.debug("myenergi tariff read: %s", redact(data))
             return data
-        except UpdateFailed:
-            raise
-        except WrongCredentials as exception:
+        except WrongCredentials as err:
             # Not ConfigEntryAuthFailed: that would ask for the API key
             self.config_entry.async_start_reauth(
                 self.hass, data={REAUTH_APP_LOGIN: True}
             )
-            raise UpdateFailed("myenergi refused the app login") from exception
-        except Exception as exception:
-            _LOGGER.debug("myenergi tariff refresh failed: %s", exception)
             raise UpdateFailed(
-                f"Could not read the myenergi account tariff: {exception}"
-            ) from exception
+                translation_domain=DOMAIN, translation_key="app_login_refused"
+            ) from err
+        except MyenergiException as err:
+            _LOGGER.debug("myenergi tariff refresh failed: %s", err)
+            raise _update_failed("tariff_failed", err) from err
 
     async def _async_half_hour_prices(self, hub_id) -> dict:
         """Today's and tomorrow's prices, for a tariff without a saved schedule.
@@ -494,6 +347,7 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
                 reply = await self.api.price_intervals(hub_id, day)
                 found = self._half_hours(reply, day)
             except Exception as exception:
+                # Everything: one day of prices may not take the tariff down
                 _LOGGER.debug("myenergi prices for %s failed: %s", day, exception)
                 found = []
             if found:
@@ -525,3 +379,12 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
         await self.async_sign_in()
         reply = await self.api.price_intervals(self.data["hub_id"], day)
         return self._half_hours(reply, day)
+
+
+@dataclass
+class MyenergiRuntimeData:
+    """What a loaded entry holds: a reader for the devices and one for the tariff."""
+
+    devices: MyenergiDataUpdateCoordinator
+    # None without an app login
+    tariff: MyenergiTariffDataUpdateCoordinator | None

@@ -9,9 +9,17 @@ director/hub API used for device polling. Authentication is reused from
 pymyenergi's ``Connection``, which already signs in to the myenergi Cognito
 user pool when app credentials (``app_email`` / ``app_password``) are set, and
 which appends the guest ``invitationId`` to OAuth URLs by itself.
+
+The price calculations (current, next, lowest, highest and average) are here too,
+without Home Assistant.
 """
 
 import logging
+from collections.abc import Callable
+from datetime import date
+from datetime import datetime
+from datetime import time
+from datetime import timedelta
 from typing import Any
 
 from pymyenergi.tariff import Price
@@ -22,6 +30,15 @@ _LOGGER: logging.Logger = logging.getLogger(__package__)
 TARIFF_TIME_OF_USE = "time_of_use"
 TARIFF_DYNAMIC = "dynamic"
 TARIFF_SINGLE = "single"
+
+# Days of prices read around today, so that a period has its real start and end
+DAYS_BEFORE = 7
+DAYS_AFTER = 8
+# A period this long never changes price: every schedule repeats each week
+NEVER_CHANGES = timedelta(days=8)
+
+# Gives the half-hour prices of a day
+type PricesOfDay = Callable[[date], list[Price]]
 
 # Keys never written to the log, to an attribute or to diagnostics.
 # hubPassword is a hub secret; the rest is the account holder's address.
@@ -104,6 +121,71 @@ def join_periods(prices: list[Price]) -> list[Price]:
         else:
             periods.append(price)
     return periods
+
+
+def _start_of_day(now: datetime, days_later: int = 0) -> datetime:
+    """Return midnight of today, or of a later day, in the time zone of now."""
+    day = now.date() + timedelta(days=days_later)
+    return datetime.combine(day, time(), now.tzinfo)
+
+
+def _periods(prices_of: PricesOfDay, now: datetime) -> list[Price]:
+    """Return the price periods around today."""
+    return join_periods(
+        [
+            price
+            for offset in range(-DAYS_BEFORE, DAYS_AFTER + 1)
+            for price in prices_of(now.date() + timedelta(days=offset))
+        ]
+    )
+
+
+def _periods_today(prices_of: PricesOfDay, now: datetime) -> list[Price]:
+    """Return the price periods of which any part is today."""
+    start = _start_of_day(now)
+    end = _start_of_day(now, days_later=1)
+    return [p for p in _periods(prices_of, now) if p.start < end and p.end > start]
+
+
+def _current_or_next(periods: list[Price], now: datetime) -> Price | None:
+    """Return the first period that has not ended, else the last one of the day."""
+    if not periods:
+        return None
+    return next((p for p in periods if p.end > now), periods[-1])
+
+
+def current_price(prices_of: PricesOfDay, now: datetime) -> Price | None:
+    """Return the price period of now."""
+    periods = _periods(prices_of, now)
+    return next((p for p in periods if p.start <= now < p.end), None)
+
+
+def next_price(prices_of: PricesOfDay, now: datetime) -> Price | None:
+    """Return the first price period that has not started yet."""
+    return next((p for p in _periods(prices_of, now) if p.start > now), None)
+
+
+def lowest_price(prices_of: PricesOfDay, now: datetime) -> Price | None:
+    """Return today's cheapest price period."""
+    periods = _periods_today(prices_of, now)
+    lowest = min((p.value for p in periods), default=None)
+    return _current_or_next([p for p in periods if p.value == lowest], now)
+
+
+def highest_price(prices_of: PricesOfDay, now: datetime) -> Price | None:
+    """Return today's most expensive price period."""
+    periods = _periods_today(prices_of, now)
+    highest = max((p.value for p in periods), default=None)
+    return _current_or_next([p for p in periods if p.value == highest], now)
+
+
+def average_price(prices_of: PricesOfDay, now: datetime) -> Price | None:
+    """Return the average of today's half hours, as a price that lasts all day."""
+    prices = prices_of(now.date())
+    if not prices:
+        return None
+    average = sum(price.value for price in prices) / len(prices)
+    return Price(_start_of_day(now), _start_of_day(now, days_later=1), average)
 
 
 def pick_hub(

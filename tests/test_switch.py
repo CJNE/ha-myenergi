@@ -22,6 +22,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 from syrupy.assertion import SnapshotAssertion
 
@@ -87,19 +88,26 @@ async def test_switch_sends_command(
 
 
 @pytest.mark.usefixtures("init_integration")
-async def test_failed_command(hass: HomeAssistant) -> None:
+@pytest.mark.parametrize("service", [SERVICE_TURN_ON, SERVICE_TURN_OFF])
+@pytest.mark.parametrize(
+    ("error", "message"),
+    [
+        (TimeoutException(), "did not answer in time"),
+        (MyenergiException("Refused"), "Refused"),
+    ],
+)
+async def test_failed_command(
+    hass: HomeAssistant, service: str, error: MyenergiException, message: str
+) -> None:
     """A failed command shows a clear error and leaves the state alone."""
     entity_id = get_entity_id(hass, SWITCH_DOMAIN, CHARGE_FROM_GRID)
 
     with (
-        patch(SET_CHARGE_FROM_GRID, AsyncMock(side_effect=TimeoutException())),
-        pytest.raises(HomeAssistantError, match="did not answer in time"),
+        patch(SET_CHARGE_FROM_GRID, AsyncMock(side_effect=error)),
+        pytest.raises(HomeAssistantError, match=message),
     ):
         await hass.services.async_call(
-            SWITCH_DOMAIN,
-            SERVICE_TURN_OFF,
-            {ATTR_ENTITY_ID: entity_id},
-            blocking=True,
+            SWITCH_DOMAIN, service, {ATTR_ENTITY_ID: entity_id}, blocking=True
         )
 
     assert hass.states.get(entity_id).state == STATE_ON

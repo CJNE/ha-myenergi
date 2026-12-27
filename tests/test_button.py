@@ -165,7 +165,7 @@ async def test_last_error_time_survives_a_restart_while_unavailable(
     freezer.move_to("2026-03-01 12:00:00+00:00")
     await set_device_field(ZAPPI, "zsh", RCD_TRIPPED)
     await set_device_field(ZAPPI, "zsh", DISCONNECTED)
-    coordinator = init_integration.runtime_data
+    coordinator = init_integration.runtime_data.devices
     coordinator.async_set_update_error(UpdateFailed("cloud down"))
     assert last_error(hass) == STATE_UNAVAILABLE
 

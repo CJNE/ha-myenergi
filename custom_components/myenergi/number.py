@@ -1,133 +1,118 @@
-"""Sensor platform for myenergi."""
+"""Number platform for myenergi."""
+
+from dataclasses import dataclass
+from typing import override
 
 from homeassistant.components.number import NumberEntity
+from homeassistant.components.number import NumberEntityDescription
 from homeassistant.const import PERCENTAGE
-from homeassistant.helpers.entity import EntityCategory
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from pymyenergi import EDDI
+from pymyenergi import LIBBI
+from pymyenergi import ZAPPI
 
 from .const import LIBBI_USABLE_CAPACITY_FACTOR
+from .coordinator import MyenergiConfigEntry
 from .entity import MyenergiEntity
 from .entity import cannot_run
+from .setting import MyenergiSettingDescription
 from .setting import MyenergiSettingEntity
 
 # Send one command at a time to the myenergi cloud.
 PARALLEL_UPDATES = 1
 
 
-async def async_setup_entry(hass, entry, async_add_devices):
+@dataclass(frozen=True, kw_only=True)
+class MyenergiNumberDescription(MyenergiSettingDescription, NumberEntityDescription):
+    """Describe a setting that is a whole number."""
+
+
+DEVICE_PRIORITY = MyenergiNumberDescription(
+    key="device_priority",
+    name="Device priority",
+    icon="mdi:sort-numeric-variant",
+    entity_category=EntityCategory.CONFIG,
+    native_min_value=1,
+    native_max_value=10,
+    native_step=1,
+    value_fn=lambda device: device.priority,
+    set_fn=lambda device, value: device.set_priority(value),
+)
+MINIMUM_GREEN_LEVEL = MyenergiNumberDescription(
+    key="minimum_green_level",
+    name="Minimum green level",
+    icon="mdi:leaf",
+    entity_category=EntityCategory.CONFIG,
+    native_min_value=0,
+    native_max_value=100,
+    native_step=1,
+    value_fn=lambda zappi: zappi.minimum_green_level,
+    set_fn=lambda zappi, value: zappi.set_minimum_green_level(value),
+)
+HEATER_PRIORITY = MyenergiNumberDescription(
+    key="heater_priority",
+    name="Heater priority",
+    entity_category=EntityCategory.CONFIG,
+    native_min_value=1,
+    native_max_value=2,
+    native_step=1,
+    value_fn=lambda eddi: eddi.heater_priority,
+    set_fn=lambda eddi, value: eddi.set_heater_priority(f"heater{value}"),
+)
+
+# A Harvi has no settings
+NUMBERS = {
+    ZAPPI: (MINIMUM_GREEN_LEVEL, DEVICE_PRIORITY),
+    EDDI: (HEATER_PRIORITY, DEVICE_PRIORITY),
+    LIBBI: (DEVICE_PRIORITY,),
+}
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: MyenergiConfigEntry,
+    async_add_devices: AddConfigEntryEntitiesCallback,
+) -> None:
     """Setup number platform."""
-    coordinator = entry.runtime_data
-    devices: list[NumberEntity] = []
+    coordinator = entry.runtime_data.devices
+    numbers: list[NumberEntity] = []
     # Don't cause a refresh when fetching devices
-    all_devices = await coordinator.client.get_devices("all", False)
-    for device in all_devices:
-        # Zappi only numbers
-        if device.kind == "zappi":
-            devices.append(MinimumGreenLevelNumber(coordinator, device, entry))
-            devices.append(DevicePriorityNumber(coordinator, device, entry))
-        elif device.kind == "eddi":
-            devices.append(HeaterPriorityNumber(coordinator, device, entry))
-            devices.append(DevicePriorityNumber(coordinator, device, entry))
-        elif device.kind == "libbi":
-            devices.append(DevicePriorityNumber(coordinator, device, entry))
-            devices.append(TargetChargePercentSlider(coordinator, device, entry))
-    async_add_devices(devices)
+    for device in await coordinator.client.get_devices("all", False):
+        numbers += [
+            MyenergiSettingNumber(coordinator, device, entry, description)
+            for description in NUMBERS.get(device.kind, ())
+        ]
+        if device.kind == LIBBI:
+            numbers.append(TargetChargePercentSlider(coordinator, device, entry))
+    async_add_devices(numbers)
 
 
 class MyenergiSettingNumber(MyenergiSettingEntity, NumberEntity):
     """A number that shows the chosen value until the device reports it."""
 
+    entity_description: MyenergiNumberDescription
+
     @property
+    @override
     def native_value(self) -> int | None:
         """Return the state of the number."""
         value: int | None = self.shown_value
         return value
 
+    @override
     async def async_set_native_value(self, value: float) -> None:
         """Change the value."""
         await self.async_choose(int(value))
 
 
-class HeaterPriorityNumber(MyenergiSettingNumber):
-    """myenergi Sensor class."""
-
-    _attr_entity_category = EntityCategory.CONFIG
-    _attr_name = "Heater priority"
-    _attr_native_min_value = 1
-    _attr_native_max_value = 2
-    _attr_native_step = 1
-
-    def __init__(self, coordinator, device, config_entry):
-        super().__init__(coordinator, device, config_entry)
-        self._attr_unique_id = (
-            f"{config_entry.entry_id}-{device.serial_number}-heater_priority"
-        )
-
-    @property
-    def reported_value(self):
-        """Return the value the device reports."""
-        return self.device.heater_priority
-
-    def set_command(self, value):
-        """Return the command that sets the value."""
-        return self.device.set_heater_priority(f"heater{value}")
-
-
-class DevicePriorityNumber(MyenergiSettingNumber):
-    """myenergi number class."""
-
-    _attr_entity_category = EntityCategory.CONFIG
-    _attr_name = "Device priority"
-    _attr_icon = "mdi:sort-numeric-variant"
-    _attr_native_min_value = 1
-    _attr_native_max_value = 10
-    _attr_native_step = 1
-
-    def __init__(self, coordinator, device, config_entry):
-        super().__init__(coordinator, device, config_entry)
-        self._attr_unique_id = (
-            f"{config_entry.entry_id}-{device.serial_number}-device_priority"
-        )
-
-    @property
-    def reported_value(self):
-        """Return the value the device reports."""
-        return self.device.priority
-
-    def set_command(self, value):
-        """Return the command that sets the value."""
-        return self.device.set_priority(value)
-
-
-class MinimumGreenLevelNumber(MyenergiSettingNumber):
-    """myenergi Sensor class."""
-
-    _attr_entity_category = EntityCategory.CONFIG
-    _attr_name = "Minimum green level"
-    _attr_icon = "mdi:leaf"
-    _attr_native_min_value = 0
-    _attr_native_max_value = 100
-    _attr_native_step = 1
-
-    def __init__(self, coordinator, device, config_entry):
-        super().__init__(coordinator, device, config_entry)
-        self._attr_unique_id = (
-            f"{config_entry.entry_id}-{device.serial_number}-minimum_green_level"
-        )
-
-    @property
-    def reported_value(self):
-        """Return the value the device reports."""
-        level = self.device.minimum_green_level
-        # pymyenergi gives -1 when the Zappi sends no level
-        return None if level == -1 else level
-
-    def set_command(self, value):
-        """Return the command that sets the value."""
-        return self.device.set_minimum_green_level(value)
-
-
 class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
-    """Charge target of the Libbi battery"""
+    """Charge target of the Libbi battery.
+
+    Not a setting like the others: it goes through the app server, which does not
+    tell what became of a command.
+    """
 
     _attr_entity_category = EntityCategory.CONFIG
     _attr_name = "Charge target"
@@ -138,10 +123,7 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
     _attr_native_unit_of_measurement = PERCENTAGE
 
     def __init__(self, coordinator, device, config_entry):
-        super().__init__(coordinator, device, config_entry)
-        self._attr_unique_id = (
-            f"{config_entry.entry_id}-{device.serial_number}-Charge-Target"
-        )
+        super().__init__(coordinator, device, config_entry, "Charge-Target")
 
     @property
     def _usable_wh(self):

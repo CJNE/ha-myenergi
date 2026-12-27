@@ -16,10 +16,14 @@ import pytest
 import voluptuous as vol
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
+from homeassistant.const import ATTR_AREA_ID
+from homeassistant.const import ATTR_DEVICE_ID
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -125,25 +129,56 @@ async def test_action_sends_command(
 
 
 @pytest.mark.usefixtures("init_integration")
+@pytest.mark.parametrize("target_type", [ATTR_DEVICE_ID, ATTR_AREA_ID])
 @pytest.mark.parametrize(
-    ("action", "data", "target"),
+    ("site", "select", "action", "data", "target"),
     [
-        (action, data, target)
-        for serials, _, action, data, target, _ in ACTIONS
-        if serials is ZAPPIS
+        pytest.param(
+            "eddi2_harvi2_zappi2",
+            f"{serials[0]}-{select}",
+            action,
+            data,
+            target,
+            id=action,
+        )
+        for serials, select, action, data, target, _ in ACTIONS
+    ]
+    + [
+        pytest.param(
+            "libbi1",
+            "10000041-operating_mode",
+            "myenergi_libbi_charge_target",
+            {"chargetarget": 5000},
+            "pymyenergi.libbi.Libbi.set_charge_target",
+            id="myenergi_libbi_charge_target",
+        )
     ],
 )
-async def test_action_on_a_whole_zappi_sends_one_command(
-    hass: HomeAssistant, action: str, data: dict, target: str
+async def test_action_on_a_device_or_area_sends_one_command(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+    target_type: str,
+    select: str,
+    action: str,
+    data: dict,
+    target: str,
 ) -> None:
-    """A Zappi has two selects, but an action on the device is sent once each time."""
-    entity_id = get_entity_id(hass, "select", f"{ENTRY}-{ZAPPIS[0]}-charge_mode")
-    device_id = er.async_get(hass).async_get(entity_id).device_id
+    """The command is sent once each time, though a Zappi has two selects."""
+    entity_id = get_entity_id(hass, SELECT_DOMAIN, f"{ENTRY}-{select}")
+    device_id = entity_registry.async_get(entity_id).device_id
+    area_id = area_registry.async_create("Garage").id
+    device_registry.async_update_device(device_id, area_id=area_id)
+    targets = {ATTR_DEVICE_ID: device_id, ATTR_AREA_ID: area_id}
 
     with patch(target, autospec=True) as sent:
         for times in (1, 2):
             await hass.services.async_call(
-                DOMAIN, action, {"device_id": device_id, **data}, blocking=True
+                DOMAIN,
+                action,
+                {target_type: targets[target_type], **data},
+                blocking=True,
             )
             assert sent.call_count == times
 
@@ -217,6 +252,21 @@ async def test_action_that_cannot_run(
 
     assert str(raised.value) == message
     sent.assert_not_called()
+
+
+@pytest.mark.parametrize("site", ["libbi1"])
+@pytest.mark.usefixtures("init_integration")
+async def test_libbi_charge_target_without_app_login(hass: HomeAssistant) -> None:
+    """The library then sends nothing, so the user is told instead."""
+    entity_id = get_entity_id(hass, "select", f"{ENTRY}-10000041-operating_mode")
+
+    with pytest.raises(ServiceValidationError, match="myenergi app login"):
+        await hass.services.async_call(
+            DOMAIN,
+            "myenergi_libbi_charge_target",
+            {ATTR_ENTITY_ID: entity_id, "chargetarget": 5000},
+            blocking=True,
+        )
 
 
 @pytest.mark.usefixtures("init_integration")
@@ -496,13 +546,14 @@ async def test_get_prices_needs_the_app_login(hass: HomeAssistant) -> None:
 async def test_get_prices_of_one_of_two_accounts(
     hass: HomeAssistant, noon: None, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
-    """With two accounts the call has to say which one."""
+    """With two accounts the call has to say which one, and gets its prices."""
     account_api.prices = {TODAY.isoformat(): half_hour_prices(TODAY, 14.001)}
     first = await set_up_with_app_login(hass)
     second = MockConfigEntry(
         entry_id="second", domain=DOMAIN, data=MOCK_APP_CONFIG, title=""
     )
     second.add_to_hass(hass)
+    account_api.prices = {TODAY.isoformat(): half_hour_prices(TODAY, 30.001)}
     await hass.config_entries.async_setup(second.entry_id)
     await hass.async_block_till_done()
 
@@ -510,7 +561,10 @@ async def test_get_prices_of_one_of_two_accounts(
         await _get_prices(hass)
     assert error.value.translation_key == "which_tariff_account"
 
-    assert len(await _get_prices(hass, config_entry_id=first.entry_id)) == 48
+    for entry, price in ((first, 0.14001), (second, 0.30001)):
+        prices = await _get_prices(hass, config_entry_id=entry.entry_id)
+        assert len(prices) == 48
+        assert prices[0]["price"] == price
 
 
 async def test_get_prices_before_the_tariff_was_read(
