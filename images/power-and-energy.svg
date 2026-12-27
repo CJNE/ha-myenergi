@@ -50,10 +50,8 @@
     <text x="520" y="359">House (p/e)</text>
   </g>
   <text x="382" y="128">Solar generation (p/e)</text>
-  <text x="328" y="423" text-anchor="end">Charge (e)</text>
-  <text x="328" y="443" text-anchor="end">Battery charge (p)</text>
-  <text x="412" y="423">Discharge (e)</text>
-  <text x="412" y="443">Battery discharge (p)</text>
+  <text x="328" y="433" text-anchor="end">Battery charge (p/e)</text>
+  <text x="412" y="433">Battery discharge (p/e)</text>
 
-  <text x="24" y="548" font-size="11.5" fill="#5c5c57">(p/e) = a power and an energy sensor · (p) = power only · (e) = energy only</text>
+  <text x="24" y="548" font-size="11.5" fill="#5c5c57">(p/e) = a power and an energy sensor · (p) = power only</text>
 </svg>

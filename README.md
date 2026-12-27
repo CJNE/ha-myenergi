@@ -228,8 +228,8 @@ See [Changing a setting](#changing-a-setting) for what happens after you select 
 
 ### Libbi
 
-- `Charge energy today` (kWh): went into the battery.
-- `Discharge energy today` (kWh): came out of the battery.
+- `Battery charge energy today` (kWh): went into the battery.
+- `Battery discharge energy today` (kWh): came out of the battery.
 - `Battery power` (W): positive when the battery charges, negative when it discharges. That is the opposite of the hub's `Battery power`.
 - `Battery charge power` and `Battery discharge power` (W): the same value, split into two sensors that are never negative.
 - `DCPV power` (W): solar panels connected directly to the Libbi.
