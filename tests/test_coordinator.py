@@ -146,7 +146,7 @@ async def test_a_mistake_in_the_tariff_code_is_logged_with_its_location(
 ) -> None:
     """It stops the tariff until the next read, and leaves the devices alone."""
     await set_up_with_app_login(hass)
-    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-overall_status")
     with patch("pymyenergi.hub.Hub.account_hubs", side_effect=KeyError("hubs")):
         await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
 
@@ -241,7 +241,7 @@ async def test_app_token_refresh_fails_while_polling(
 ) -> None:
     """A token that cannot be renewed stops the tariff, not the devices."""
     await set_up_with_app_login(hass)
-    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-overall_status")
     before = hass.states.get(status).state
 
     account_api.cognito.check_token.side_effect = EndpointConnectionError(
@@ -298,7 +298,7 @@ async def test_refused_app_password_while_running_asks_for_a_new_one(
 ) -> None:
     """Only the app login is asked for, the devices go on, and the tariff returns."""
     entry = await set_up_with_app_login(hass)
-    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-overall_status")
     before = hass.states.get(status).state
 
     _refuse_app_login(account_api)
@@ -340,7 +340,7 @@ async def test_app_login_can_be_removed_when_it_is_refused(
     assert result["reason"] == "reauth_successful"
     assert entry.data[CONF_APP_EMAIL] == ""
     assert entry.data[CONF_APP_PASSWORD] == ""
-    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-overall_status")
     assert hass.states.get(status).state != STATE_UNAVAILABLE
 
 
@@ -409,7 +409,7 @@ async def test_account_tariff_unavailable_at_setup(
 
     entry = await set_up_with_app_login(hass)
 
-    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-overall_status")
     assert hass.states.get(status).state != STATE_UNAVAILABLE
     assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
 
@@ -459,7 +459,7 @@ async def test_account_tariff_outage_while_polling_is_logged_once(
     account API answers again.
     """
     await set_up_with_app_login(hass)
-    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-overall_status")
 
     account_api.read_error = TimeoutException()
     for _ in range(2):
@@ -597,7 +597,7 @@ async def test_device_gone_from_the_reply_is_unavailable_after_five_minutes(
     last_seen = get_entity_id(
         hass, "sensor", "77889900ab-10000001-device_data_timestamp"
     )
-    zappi = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    zappi = get_entity_id(hass, "sensor", "77889900ab-10000021-overall_status")
     mode_before = hass.states.get(eddi_mode).state
     seen_before = hass.states.get(last_seen).state
 

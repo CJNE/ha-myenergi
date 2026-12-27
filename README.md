@@ -140,7 +140,7 @@ The hub device has the name of your myenergi site. It has the figures of the who
 - `Grid net energy today`: import minus export, like `Grid power`. Negative when you exported more than you imported. Do not use it in the Energy dashboard, which needs import and export apart.
 - `Grid power`: positive when you import, negative when you export.
 - `Grid import power` and `Grid export power`: the same value, split into two sensors that are never negative.
-- `Grid voltage` and `Grid frequency`.
+- `Grid voltage` and `Grid frequency`. Disabled by default.
 
 #### House
 
@@ -176,14 +176,14 @@ Status:
 
 - `Status`: Disconnected, Paused, Charging, Completed or Fault, from the plug and the charger together.
 - `EV status`: what the plug reports, such as EV Connected, Waiting for EV or EV Disconnected.
-- `Charger status`: Paused, Charging, Boosting or Completed.
-- `Status detailed`: the myenergi app's name for the detailed status code (`zsh`), such as Waiting for surplus or EV is full.
+- `Charger status`: Paused, Charging, Boosting or Completed. Disabled by default.
+- `Status detailed`: the myenergi app's name for the detailed status code (`zsh`), such as Waiting for surplus or EV is full. Disabled by default.
 - `Plugged in` and `Charging`: on or off.
 - `Manual boost`, `Smart boost` and `Timed boost`: on while that boost runs.
 - `Boost amount` and `Smart boost amount` (kWh): the amount set for the boost. These are settings, not meters.
 - `Smart boost ready by`: the time a smart boost must be finished.
 - `Number of phases`: the phase setting of the Zappi.
-- `PWM` (%): the charge signal from the Zappi to the car.
+- `PWM` (%): the charge signal from the Zappi to the car. Disabled by default.
 - `Problem`: on while the Zappi reports a fault, such as a tripped RCD, a wrong cable or a lost grid CT.
 - `Last error`: the last fault and when it appeared, kept until you press `Clear last error`. A fault that starts and ends between two updates is missed.
 - `Locked`: whether the Zappi is locked now.
@@ -225,8 +225,8 @@ See [Changing a setting](#changing-a-setting) for what happens after you select 
 - `Battery size` (kWh) and `Inverter size` (kW): the size the Libbi reports.
 - `Usable battery capacity` (kWh): the part of `Battery size` that you can use. Use it in the Energy dashboard. A diagnostic sensor.
 - `Status`: Charging, Discharging, Idle, Stopped, Full, Empty, Maintenance or Fault.
-- `Status detailed`: the Libbi's own status, such as Duration Charging or Grid CT Lost.
-- `Voltage` (V) and `Frequency` (Hz).
+- `Status detailed`: the Libbi's own status, such as Duration Charging or Grid CT Lost. Disabled by default.
+- `Voltage` (V) and `Frequency` (Hz). Disabled by default.
 - `Charge target energy` (kWh): the charge target. A setting, not a meter. Needs the app login.
 - `Operating mode` (control): the mode of the Libbi.
 - `Charge target` (control, %): the charge target as a percentage of the usable capacity. Needs the app login.
@@ -234,7 +234,7 @@ See [Changing a setting](#changing-a-setting) for what happens after you select 
 
 ### Harvi and external CT clamps
 
-- Each clamp has a power sensor (W) on the device it is wired to, such as `CT4 grid power`. You find it under **Diagnostic** on the device page. An Eddi+ can have clamps up to CT6.
+- Each clamp has a power sensor (W) on the device it is wired to, such as `CT4 grid power`. You find it under **Diagnostic** on the device page. Disabled by default. An Eddi+ can have clamps up to CT6.
 - Each kind of clamp on a Harvi also has a total, on the Harvi.
 - For clamps of a Zappi, Eddi or Libbi, the grid, solar and battery totals are on the hub. Other kinds have a total on the device itself, under **Diagnostic**, such as `CT total storage power`.
 
@@ -255,7 +255,7 @@ Set up your tariff at myenergi first, see [electricity prices](https://github.co
 
 ### Status and connectivity
 
-- `Serial number` and `Firmware`, on the hub and every device.
+- `Serial number` and `Firmware`, on the hub and every device. Disabled by default: the device page shows both.
 - `Cloud connection` (hub only): whether the myenergi cloud answers Home Assistant.
 - `Last seen`: when the myenergi cloud last received data from the device. If it stops moving, the device has stopped reporting.
 - `Connection`: disconnected when `Last seen` is 10 minutes old or more. Use it to get a message when a device loses contact. It is unavailable while the cloud does not answer, as nobody then knows.
@@ -479,7 +479,8 @@ If you removed the device for good, delete it from its device page. If it comes 
 <summary>A sensor is missing or unknown</summary>
 
 You only get entities that fit your devices and CT clamps, and myenergi must send the value.
-`Green energy today` is disabled by default: enable it on the device page.
+Some sensors are disabled by default, such as `CT4 grid power` and `Status detailed`. To use one, select it on the device page and enable it.
+An update does not disable sensors you already have.
 
 </details>
 

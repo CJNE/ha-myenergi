@@ -201,6 +201,7 @@ def _clamp(number: int, **kwargs: Any) -> MyenergiSensorDescription:
         "clamp_power",
         placeholders_fn=lambda device: {"clamp": _clamp_name(number, device)},
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
         exists_fn=lambda device: getattr(device, f"ct{number}").name != "None",
         **kwargs,
     )
@@ -406,11 +407,13 @@ HUB_SENSORS = (
         key="firmware_version",
         translation_key="firmware",
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     MyenergiSensorDescription(
         key="serial_number",
         translation_key="serial_number",
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     _power("power_grid", "grid_power"),
     _power(
@@ -431,6 +434,7 @@ HUB_SENSORS = (
         suggested_display_precision=1,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     MyenergiSensorDescription(
         key="frequency_grid",
@@ -440,6 +444,7 @@ HUB_SENSORS = (
         suggested_display_precision=2,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     _energy("energy_imported", "grid_import_energy_today"),
     _energy("energy_exported", "grid_export_energy_today"),
@@ -517,11 +522,13 @@ COMMON_SENSORS = (
         key="firmware_version",
         translation_key="firmware",
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     MyenergiSensorDescription(
         key="serial_number",
         translation_key="serial_number",
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     # Older versions also created sensors for unused clamps 1 to 3
     _clamp(1, keep_existing=True),
@@ -561,6 +568,7 @@ ZAPPI_SENSORS = (
         ZAPPI_STATES,
         "charger_status",
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     _status(
         "zsh",
@@ -569,9 +577,13 @@ ZAPPI_SENSORS = (
         key="status_detailed",
         read=_zappi_status_detailed,
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     MyenergiSensorDescription(
-        key="pwm", translation_key="pwm", native_unit_of_measurement=PERCENTAGE
+        key="pwm",
+        translation_key="pwm",
+        native_unit_of_measurement=PERCENTAGE,
+        entity_registry_enabled_default=False,
     ),
     _energy("charge_added", "charge_energy_session"),
     _status(
@@ -646,6 +658,7 @@ LIBBI_SENSORS = (
         suggested_display_precision=1,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     MyenergiSensorDescription(
         key="supply_frequency",
@@ -655,6 +668,7 @@ LIBBI_SENSORS = (
         suggested_display_precision=2,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     MyenergiSensorDescription(
         key="inverter_size",
@@ -690,6 +704,7 @@ LIBBI_SENSORS = (
         LIBBI_STATES.values(),
         "libbi_status_detailed",
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
     ),
     _energy("grid_import", "grid_import_energy_today"),
     _energy("grid_export", "grid_export_energy_today"),

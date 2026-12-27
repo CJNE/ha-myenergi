@@ -327,7 +327,7 @@ async def test_validation_reports_a_sensor_that_is_not_energy(
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    status = _sensor(hass, "77889900ab-10000021-status")
+    status = _sensor(hass, "77889900ab-10000021-overall_status")
 
     assert await _validation_issues(hass, [], [status]) != []
 

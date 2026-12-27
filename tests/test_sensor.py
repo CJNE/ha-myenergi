@@ -179,6 +179,7 @@ async def test_no_hub_battery_power_without_a_battery_clamp(
         pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
     ],
 )
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_zappi_status(
     hass: HomeAssistant, caplog, set_device_field, sta, expected: str
 ) -> None:
@@ -200,6 +201,7 @@ async def test_zappi_status(
         pytest.param(REMOVED, STATE_UNKNOWN, id="missing"),
     ],
 )
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_zappi_status_detailed(
     hass: HomeAssistant, set_device_field, zsh: int, state: str
 ) -> None:
@@ -302,6 +304,7 @@ async def test_eddi_status(
         pytest.param(EDDI, "status", "sta", 21, STATE_UNKNOWN, id="eddi-sta-21"),
     ],
 )
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_unknown_code_shows_as_unknown(
     hass: HomeAssistant, set_device_field, serial, key, field, value, expected: str
 ) -> None:
@@ -313,6 +316,7 @@ async def test_unknown_code_shows_as_unknown(
 
 
 @pytest.mark.parametrize("site", ["libbi1"])
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_unknown_libbi_status_shows_as_unknown(
     hass: HomeAssistant, set_device_field
 ) -> None:
@@ -324,6 +328,7 @@ async def test_unknown_libbi_status_shows_as_unknown(
 
 
 @pytest.mark.parametrize("site", ["libbi1"])
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_missing_libbi_status_is_unknown(
     hass: HomeAssistant, set_device_field
 ) -> None:
@@ -1087,6 +1092,7 @@ async def test_zappi_smart_boost_ready_by(
     assert hass.states.get(entity_id).state == state
 
 
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_eddi_plus_external_clamps(
     hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
 ) -> None:
@@ -1142,6 +1148,7 @@ async def test_clamp_without_a_reading_gets_a_sensor(
     assert "77889900ab-10000321-ct2.power" in unique_ids(hass, mock_config_entry)
 
 
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_clamp_set_up_later_gets_a_sensor_after_a_reload(
     hass: HomeAssistant, mock_config_entry: ConfigEntry, mock_myenergi: HubApi
 ) -> None:
@@ -1280,6 +1287,7 @@ async def test_clamp_energy_is_not_created(
     ("clamp_type", "name"),
     [("AC Battery", "CT2 battery power"), ("DCPV", "CT2 DCPV power")],
 )
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_clamp_name_mentions_dc_but_not_ac(
     hass: HomeAssistant,
     mock_config_entry: ConfigEntry,
@@ -1426,28 +1434,75 @@ async def test_existing_diagnostic_power_sensor_becomes_regular(
     assert updated.entity_category is None
 
 
-@pytest.mark.parametrize("site", ["eddi2_harvi2_zappi2", "zappi1"])
-async def test_green_energy_sensors_start_disabled(
-    hass: HomeAssistant,
-    init_integration: ConfigEntry,
-) -> None:
-    """New installs do not get green energy: it is no proof of green energy."""
-    registry = er.async_get(hass)
-    green = [
-        entry
-        for entry in er.async_entries_for_config_entry(
-            registry, init_integration.entry_id
-        )
-        if entry.unique_id.endswith("-energy_green")
-    ]
+EVERY_DEVICE_OFF = {"firmware_version", "serial_number"}
+ZAPPI_OFF = {"status", "status_detailed", "pwm", "energy_green"}
+# What is off on a new install, by site and the number in the unique ID
+OFF_ON_A_NEW_INSTALL = [
+    (
+        "eddi2_harvi2_zappi2",
+        "hub-test_username",
+        {"voltage_grid", "frequency_grid", "energy_green"},
+    ),
+    (
+        "eddi2_harvi2_zappi2",
+        "10000021",
+        ZAPPI_OFF | {f"ct{number}.power" for number in range(1, 7)},
+    ),
+    ("eddi2_harvi2_zappi2", "10000001", {"ct1.power", "energy_green"}),
+    ("eddi2_harvi2_zappi2", "10000111", {"ct1.power", "ct2.power"}),
+    ("libbi1", "10000041", {"status", "supply_voltage", "supply_frequency"}),
+]
 
-    assert len(green) > 1
-    assert {entry.disabled_by for entry in green} == {
-        er.RegistryEntryDisabler.INTEGRATION
+
+@pytest.mark.parametrize(("site", "serial", "keys"), OFF_ON_A_NEW_INSTALL)
+async def test_sensors_that_start_disabled(
+    hass: HomeAssistant, init_integration: ConfigEntry, serial: str, keys: set[str]
+) -> None:
+    """A new install starts without the details that few people need."""
+    prefix = f"77889900ab-{serial}-"
+    off = {
+        entry.unique_id.removeprefix(prefix)
+        for entry in er.async_entries_for_config_entry(
+            er.async_get(hass), init_integration.entry_id
+        )
+        if entry.unique_id.startswith(prefix)
+        and entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    }
+
+    assert off == EVERY_DEVICE_OFF | keys
+
+
+@pytest.mark.parametrize(("site", "serial", "keys"), OFF_ON_A_NEW_INSTALL)
+async def test_sensors_of_an_older_version_stay_on(
+    hass: HomeAssistant,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    serial: str,
+    keys: set[str],
+) -> None:
+    """An update turns nothing off: version 0.4.0 created these sensors enabled."""
+    registry = er.async_get(hass)
+    entity_ids = {
+        registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"77889900ab-{serial}-{key}",
+            config_entry=mock_config_entry,
+        ).entity_id
+        for key in EVERY_DEVICE_OFF | keys
+    }
+
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entity_ids <= set(hass.states.async_entity_ids("sensor"))
+    assert not {
+        entity_id for entity_id in entity_ids if registry.async_get(entity_id).disabled
     }
 
 
 @pytest.mark.parametrize("name", ["power", "energy today", "energy session"])
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_own_use_of_a_zappi_and_eddi_is_called_charge(
     hass: HomeAssistant,
     mock_config_entry: ConfigEntry,

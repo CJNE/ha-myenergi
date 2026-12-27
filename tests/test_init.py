@@ -527,7 +527,7 @@ async def test_failed_app_login_does_not_block_the_hub(
     ):
         entry = await set_up_with_app_login(hass)
 
-    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-overall_status")
     assert hass.states.get(status).state != STATE_UNAVAILABLE
     assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
 
