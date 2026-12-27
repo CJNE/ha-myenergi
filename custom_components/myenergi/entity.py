@@ -171,7 +171,8 @@ class MyenergiTariffEntity(CoordinatorEntity[MyenergiTariffDataUpdateCoordinator
     _attr_has_entity_name = True
 
     def __init__(self, coordinator, config_entry, hub_serial, site_name, key: str):
-        super().__init__(coordinator)
+        # The key tells the coordinator that someone shows the tariff
+        super().__init__(coordinator, key)
         self.config_entry = config_entry
         self._site_name = site_name
         self._attr_translation_key = key
