@@ -123,28 +123,34 @@ async def async_setup_entry(hass: HomeAssistant, entry: MyenergiConfigEntry) -> 
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    _remove_empty_clamps_devices(hass, entry)
+    _remove_clamps_devices(hass, entry)
 
     return True
 
 
-def _remove_empty_clamps_devices(
-    hass: HomeAssistant, entry: MyenergiConfigEntry
-) -> None:
-    """Remove clamps devices that the clamp sensors have moved away from."""
-    devices = dr.async_get(hass)
-    entities = er.async_get(hass)
-    for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
-        if _is_clamps_device(device) and not er.async_entries_for_device(
-            entities, device.id, include_disabled_entities=True
+def _remove_clamps_devices(hass: HomeAssistant, entry: MyenergiConfigEntry) -> None:
+    """Move what is on a "Zappi clamps" device to the Zappi, and remove it.
+
+    Up to 0.4.0 the totals of external clamps had a device of their own. The
+    platforms move the sensors they still create; this moves the other ones.
+    """
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+    devices = {
+        str(identifier): device
+        for device in dr.async_entries_for_config_entry(device_registry, entry.entry_id)
+        for _, identifier in device.identifiers
+    }
+    for identifier, clamps in devices.items():
+        device = devices.get(identifier.removesuffix("-clamps"))
+        # Removing a device deletes its entities, so not without a place to go
+        if device is None or device is clamps:
+            continue
+        for entity in er.async_entries_for_device(
+            entity_registry, clamps.id, include_disabled_entities=True
         ):
-            devices.async_remove_device(device.id)
-
-
-def _is_clamps_device(device: DeviceEntry) -> bool:
-    return any(
-        str(identifier).endswith("-clamps") for _, identifier in device.identifiers
-    )
+            entity_registry.async_update_entity(entity.entity_id, device_id=device.id)
+        device_registry.async_remove_device(clamps.id)
 
 
 async def async_remove_config_entry_device(
@@ -152,19 +158,13 @@ async def async_remove_config_entry_device(
 ) -> bool:
     """Let the user delete a device that is no longer in use.
 
-    That is the tariff device once the app login is removed, a device that the
-    cloud no longer reports with its clamps device, and a clamps device without
-    sensors. A refusal is raised, so that the user reads why.
+    That is the tariff device once the app login is removed, and a device that the
+    cloud no longer reports. A refusal is raised, so that the user reads why.
     """
     if (DOMAIN, f"{entry.entry_id}-account") in device.identifiers:
         if entry.data.get(CONF_APP_EMAIL):
             raise _refuse_delete("tariff_in_use")
         return True
-    if _is_clamps_device(device):
-        if not er.async_entries_for_device(
-            er.async_get(hass), device.id, include_disabled_entities=True
-        ):
-            return True
     # Without a loaded entry it is not known which devices are still there
     if entry.state is not ConfigEntryState.LOADED:
         raise _refuse_delete("delete_not_loaded")
@@ -186,8 +186,7 @@ def _is_in_use(client: MyenergiClient, device: DeviceEntry) -> bool:
         if not found.is_gone
     }
     return any(
-        identifier == client.serial_number
-        or str(identifier).removesuffix("-clamps") in reported
+        identifier == client.serial_number or str(identifier) in reported
         for _, identifier in device.identifiers
     )
 

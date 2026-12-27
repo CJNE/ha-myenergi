@@ -236,7 +236,7 @@ See [Changing a setting](#changing-a-setting) for what happens after you select 
 
 - Each clamp has a power sensor (W) on the device it is wired to, such as `CT4 grid power`. You find it under **Diagnostic** on the device page. An Eddi+ can have clamps up to CT6.
 - Each kind of clamp on a Harvi also has a total, on the Harvi.
-- For clamps of a Zappi, Eddi or Libbi, the grid, solar and battery totals are on the hub. Totals of other external clamps are on a device of their own, for example "Zappi clamps".
+- For clamps of a Zappi, Eddi or Libbi, the grid, solar and battery totals are on the hub. Other kinds have a total on the device itself, under **Diagnostic**, such as `CT total storage power`.
 
 ### Tariffs
 

@@ -2,9 +2,6 @@
   "device": {
     "tariff": {
       "name": "{site} electricity tariff"
-    },
-    "clamps": {
-      "name": "{device} clamps"
     }
   },
   "config": {

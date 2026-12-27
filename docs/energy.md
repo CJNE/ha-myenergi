@@ -98,7 +98,7 @@ Select **Add device** for each one:
 ### Use each kind of energy once
 
 - Installs from before 0.4.0 can have grid and solar counters on the Zappi, Eddi or Libbi too. They measure the same as the hub's.
-- Installs from before 0.4.0 can also have an "energy today" sensor for each kind of clamp, such as `Storage energy today` or `Internal load energy today`. Except for the grid, these are always unknown, so you can disable them. For what a Zappi or Eddi used, take `Charge energy today`.
+- Installs from before 0.4.0 can also have an "energy today" sensor for each kind of clamp, such as `CT total storage energy today` or `Internal load energy today`. Except for the grid, these are always unknown, so you can disable them. For what a Zappi or Eddi used, take `Charge energy today`.
 
 ## How the energy sensors fit together
 

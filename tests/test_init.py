@@ -176,8 +176,7 @@ async def test_devices_are_linked_to_the_hub(
         for device in dr.async_entries_for_config_entry(
             device_registry, init_integration.entry_id
         )
-        # The clamps device is connected through its Zappi, tested below
-        if device.id != hub.id and not device.name.endswith(" clamps")
+        if device.id != hub.id
     ]
 
     assert len(others) == 6
@@ -186,13 +185,28 @@ async def test_devices_are_linked_to_the_hub(
     assert "via_device" not in caplog.text
 
 
-async def test_clamp_sensors_sit_on_their_device_as_diagnostics(
-    hass: HomeAssistant, device_registry: dr.DeviceRegistry, mock_myenergi: HubApi
+# Clamp totals of a Zappi that older versions kept on a "Zappi clamps" device
+@pytest.mark.parametrize(
+    ("key", "disabled_by"),
+    [
+        pytest.param("power-ct_grid", None, id="total"),
+        pytest.param("ct_grid", None, id="energy-total"),
+        pytest.param("ct4.power", None, id="one-clamp"),
+        pytest.param(
+            "power-ct_grid", er.RegistryEntryDisabler.USER, id="disabled-by-user"
+        ),
+        pytest.param("power-ct_storage", None, id="no-longer-created"),
+    ],
+)
+async def test_sensors_move_from_the_clamps_device_to_their_device(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+    mock_myenergi: HubApi,
+    key: str,
+    disabled_by: er.RegistryEntryDisabler | None,
 ) -> None:
-    """A clamp sensor moves back from the clamps device and keeps its entity id.
-
-    It is a diagnostic sensor of the device it is wired to. The total stays.
-    """
+    """The clamps device goes away; its sensors keep their entity id and name."""
     entry = create_mock_myenergi_config_entry(hass)
     zappi = device_registry.async_get_or_create(
         config_entry_id=entry.entry_id, identifiers={(DOMAIN, 10000021)}
@@ -200,69 +214,93 @@ async def test_clamp_sensors_sit_on_their_device_as_diagnostics(
     clamps = device_registry.async_get_or_create(
         config_entry_id=entry.entry_id, identifiers={(DOMAIN, "10000021-clamps")}
     )
-    registry = er.async_get(hass)
-    grid, grid_total = [
-        registry.async_get_or_create(
-            "sensor",
-            DOMAIN,
-            f"{entry.entry_id}-10000021-{key}",
-            config_entry=entry,
-            device_id=clamps.id,
-            suggested_object_id=f"my_old_{number}",
-        ).entity_id
-        for number, key in enumerate(("ct4.power", "power-ct_grid"))
-    ]
-
-    await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-
-    assert registry.async_get(grid).device_id == zappi.id
-    assert registry.async_get(grid).entity_category is EntityCategory.DIAGNOSTIC
-    assert registry.async_get(grid_total).device_id == clamps.id
-    assert hass.states.get(grid).state == "5191"
-
-
-async def test_clamps_device_left_empty_is_removed(
-    hass: HomeAssistant, device_registry: dr.DeviceRegistry, mock_myenergi: HubApi
-) -> None:
-    """A clamps device that only had clamp sensors does not stay behind empty."""
-    entry = create_mock_myenergi_config_entry(hass)
-    clamps = device_registry.async_get_or_create(
-        config_entry_id=entry.entry_id, identifiers={(DOMAIN, "10000021-clamps")}
-    )
-    er.async_get(hass).async_get_or_create(
+    old = entity_registry.async_get_or_create(
         "sensor",
         DOMAIN,
-        f"{entry.entry_id}-10000021-ct4.power",
+        f"{entry.entry_id}-10000021-{key}",
         config_entry=entry,
         device_id=clamps.id,
+        suggested_object_id="my_old_sensor",
+        disabled_by=disabled_by,
     )
+    entity_registry.async_update_entity(old.entity_id, name="My name")
 
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
+    moved = entity_registry.async_get("sensor.my_old_sensor")
+    assert moved is not None
+    assert moved.device_id == zappi.id
+    assert moved.name == "My name"
+    assert moved.disabled_by is disabled_by
     assert device_registry.async_get(clamps.id) is None
 
 
-async def test_no_clamps_device_for_clamp_sensors_alone(
+async def test_clamps_device_of_an_unknown_device_stays(
     hass: HomeAssistant,
     device_registry: dr.DeviceRegistry,
-    init_integration: ConfigEntry,
+    entity_registry: er.EntityRegistry,
+    mock_myenergi: HubApi,
 ) -> None:
-    """Grid and generation clamps need no clamps device: the hub has the totals."""
+    """Without a device to move to nothing is lost, and the user can delete it."""
+    entry = create_mock_myenergi_config_entry(hass)
+    clamps = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, "10000099-clamps")}
+    )
+    total = entity_registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{entry.entry_id}-10000099-power-ct_grid",
+        config_entry=entry,
+        device_id=clamps.id,
+    ).entity_id
+
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entity_registry.async_get(total).device_id == clamps.id
+    assert await async_remove_config_entry_device(hass, entry, clamps)
+
+
+@pytest.mark.parametrize(
+    ("site", "kind", "serial", "field"),
+    [
+        ("eddi2_harvi2_zappi2", "zappi", 10000021, "ectt4"),
+        ("eddi2_harvi2_zappi2", "eddi", 10000001, "ectt2"),
+        ("libbi1", "libbi", 10000041, "ectt4"),
+    ],
+)
+async def test_external_clamp_total_sits_on_its_device(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    site: str,
+    kind: str,
+    serial: int,
+    field: str,
+) -> None:
+    """The total is a diagnostic sensor, with a name that differs from the hub's."""
+    data = load_diagnostics(site)
+    find_device(data, kind, serial)[field] = "Storage"
+    await set_up(hass, mock_config_entry, data)
+
+    prefix = f"{mock_config_entry.entry_id}-{serial}"
+    total = entity_registry.async_get(
+        get_entity_id(hass, "sensor", f"{prefix}-power-ct_storage")
+    )
+    assert total.original_name == "CT total storage power"
+    assert total.entity_category is EntityCategory.DIAGNOSTIC
+    device = device_registry.async_get(total.device_id)
+    assert (DOMAIN, serial) in device.identifiers
     assert not [
-        device.name
-        for device in dr.async_entries_for_config_entry(
-            device_registry, init_integration.entry_id
+        found.name
+        for found in dr.async_entries_for_config_entry(
+            device_registry, mock_config_entry.entry_id
         )
-        if device.name.endswith(" clamps")
+        if found.name.endswith(" clamps")
     ]
-
-
-@pytest.fixture
-def storage_clamp(site_data: dict) -> None:
-    """Zappi 1 gets a storage clamp, whose total is on a clamps device."""
-    find_device(site_data, "zappi", 10000021)["ectt4"] = "Storage"
 
 
 async def assert_delete_refused(
@@ -297,29 +335,6 @@ async def test_device_cannot_be_deleted_while_not_loaded(
     await hass.config_entries.async_unload(init_integration.entry_id)
 
     await assert_delete_refused(hass, init_integration, hub, "delete_not_loaded")
-
-
-@pytest.mark.usefixtures("storage_clamp")
-async def test_empty_clamps_device_can_be_deleted(
-    hass: HomeAssistant,
-    device_registry: dr.DeviceRegistry,
-    init_integration: ConfigEntry,
-) -> None:
-    """A clamps device that lost its last sensor can be deleted, not one in use."""
-    registry = er.async_get(hass)
-    clamps = next(
-        device
-        for device in dr.async_entries_for_config_entry(
-            device_registry, init_integration.entry_id
-        )
-        if device.name == "Test Zappi 1 clamps"
-    )
-    await assert_delete_refused(hass, init_integration, clamps, "device_in_use")
-
-    for entity in er.async_entries_for_device(registry, clamps.id):
-        registry.async_remove(entity.entity_id)
-
-    assert await async_remove_config_entry_device(hass, init_integration, clamps)
 
 
 async def test_tariff_sensors_move_to_the_tariff_device(
@@ -993,7 +1008,6 @@ def device_by_name(
     )
 
 
-@pytest.mark.usefixtures("storage_clamp")
 async def test_device_the_cloud_left_out_can_be_deleted(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
@@ -1002,7 +1016,6 @@ async def test_device_the_cloud_left_out_can_be_deleted(
 ) -> None:
     """A removed device can be deleted after 5 minutes, one still there cannot."""
     zappi = device_by_name(hass, init_integration, "Test Zappi 1")
-    clamps = device_by_name(hass, init_integration, "Test Zappi 1 clamps")
     eddi = device_by_name(hass, init_integration, "Test Eddi 1")
     without_zappi = {
         **site_data,
@@ -1014,7 +1027,6 @@ async def test_device_the_cloud_left_out_can_be_deleted(
 
     freezer.tick(timedelta(minutes=5))
     assert await async_remove_config_entry_device(hass, init_integration, zappi)
-    assert await async_remove_config_entry_device(hass, init_integration, clamps)
     await assert_delete_refused(hass, init_integration, eddi, "device_in_use")
 
 

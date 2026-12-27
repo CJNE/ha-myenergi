@@ -1182,8 +1182,8 @@ async def test_existing_sensor_of_an_unused_clamp_stays(
 # Figures about the whole house: every device sends the same ones as the hub
 HOUSE_SENSORS = {
     "eddi2_harvi2_zappi2": {
-        "10000021-power-ct_grid": "Grid power",
-        "10000021-ct_grid": "Grid net energy today",
+        "10000021-power-ct_grid": "CT total grid power",
+        "10000021-ct_grid": "CT total grid net energy today",
     },
     "libbi1": {
         "10000041-grid_import": "Grid import energy today",
@@ -1236,13 +1236,13 @@ async def test_existing_house_sensors_on_a_device_stay(
     ("clamp_type", "key", "name"),
     [
         ("Internal Load", "ct_internal_load", "Internal load energy today"),
-        ("Storage", "ct_storage", "Storage energy today"),
-        ("Monitor", "ct_monitor", "Monitor energy today"),
-        ("AC Battery", "ct_ac_battery", "Battery net energy today"),
+        ("Storage", "ct_storage", "CT total storage energy today"),
+        ("Monitor", "ct_monitor", "CT total monitor energy today"),
+        ("AC Battery", "ct_ac_battery", "CT total battery net energy today"),
         (
             "Generation & Battery",
             "ct_generation_&_battery",
-            "Generation & battery net energy today",
+            "CT total generation & battery net energy today",
         ),
     ],
 )
