@@ -5,72 +5,47 @@ Assistant instance. The band and price shapes used here are the ones a real
 account returned, including prices arriving as floats and ids as GUID strings.
 """
 
-import pytest
+from datetime import UTC
+from datetime import datetime
+from datetime import timedelta
 
-from custom_components.myenergi.tariff import describe_schedules
-from custom_components.myenergi.tariff import minutes_to_text
+import pytest
+from pymyenergi.tariff import Price
+
+from custom_components.myenergi.tariff import join_periods
 from custom_components.myenergi.tariff import pick_hub
 from custom_components.myenergi.tariff import redact
 from custom_components.myenergi.tariff import tariff_kind
 
-# A dual rate day as the account API returns it: prices as floats, ids as GUIDs.
-REAL_BANDS = [
-    {
-        "id": "27b329ce-f4e0-11f1-aee8-ab0d57147356",
-        "fromMinutes": 0,
-        "toMinutes": 330,
-        "price": 7.0,
-    },
-    {
-        "id": "27b33f40-f4e0-11f1-aee8-ab0d57147356",
-        "fromMinutes": 330,
-        "toMinutes": 1410,
-        "price": 27.0,
-    },
-    {
-        "id": "27b335d6-f4e0-11f1-aee8-ab0d57147356",
-        "fromMinutes": 1410,
-        "toMinutes": 1440,
-        "price": 7.0,
-    },
-]
-REAL_SCHEDULES = [
-    {
-        "days": [1, 2, 3, 4, 5, 6, 0],
-        "energySetupId": "51e0a65a-4d97-ed11-abd8-06f176cdd90c",
-        "tariffs": REAL_BANDS,
-    }
-]
+
+def _price(start_hour: int, end_hour: int, value: float) -> Price:
+    """A price from one hour to another on 27 December 2026."""
+    day = datetime(2026, 12, 27, tzinfo=UTC)
+    return Price(
+        day + timedelta(hours=start_hour), day + timedelta(hours=end_hour), value
+    )
+
+
+def test_join_periods_joins_equal_prices_that_touch():
+    """A period ends where the price changes, or where a price is missing."""
+    prices = [_price(0, 1, 7), _price(1, 2, 7), _price(2, 3, 25), _price(4, 5, 25)]
+
+    assert join_periods(prices) == [_price(0, 2, 7), _price(2, 3, 25), _price(4, 5, 25)]
 
 
 @pytest.mark.parametrize(
-    ("row", "expected"),
+    ("row", "schedules", "expected"),
     [
-        ({"isEconomy": "True", "isFlexible": "False"}, "dual"),
-        ({"isEconomy": "False", "isFlexible": "True"}, "dynamic"),
-        ({"isEconomy": "False", "isFlexible": "False"}, "single"),
-        ({}, "single"),
+        ({"isEconomy": "True"}, [], "time_of_use"),
+        ({"isFlexible": "True"}, [], "dynamic"),
+        ({}, [{"tariffs": [{"price": 7}, {"price": 25}]}], "time_of_use"),
+        ({}, [{"tariffs": [{"price": 7}]}], "single"),
+        ({}, [], "single"),
     ],
 )
-def test_tariff_kind_reads_text_booleans(row, expected):
-    """isEconomy and isFlexible arrive as the text True/False, not booleans."""
-    assert tariff_kind(row) == expected
-
-
-@pytest.mark.parametrize(
-    ("minutes", "expected"),
-    [(0, "00:00"), (330, "05:30"), (1410, "23:30"), (1440, "24:00")],
-)
-def test_minutes_to_text(minutes, expected):
-    """Minutes after midnight are shown as a clock time, up to 24:00."""
-    assert minutes_to_text(minutes) == expected
-
-
-def test_describe_schedules_is_readable():
-    """Each price schedule is one readable line with its days, times and price."""
-    described = describe_schedules(REAL_SCHEDULES)
-    assert described[0]["bands"][0] == {"from": "00:00", "to": "05:30", "price": 0.07}
-    assert described[0]["days"] == [1, 2, 3, 4, 5, 6, 0]
+def test_tariff_kind(row, schedules, expected):
+    """The flags arrive as the text True/False; several prices mean time of use."""
+    assert tariff_kind(row, schedules) == expected
 
 
 def test_pick_hub_prefers_the_polled_serial():
