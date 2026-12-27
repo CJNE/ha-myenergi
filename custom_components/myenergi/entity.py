@@ -5,13 +5,11 @@ from collections.abc import Awaitable
 from typing import Any
 
 from homeassistant.core import HomeAssistant
-from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
@@ -202,16 +200,3 @@ class MyenergiTariffEntity(CoordinatorEntity[MyenergiTariffDataUpdateCoordinator
     @property
     def extra_state_attributes(self):
         return {"integration": DOMAIN}
-
-    async def async_added_to_hass(self):
-        """Recompute on each half hour, not only when the coordinator refreshes."""
-        await super().async_added_to_hass()
-        self.async_on_remove(
-            async_track_time_change(
-                self.hass, self._handle_slot_boundary, minute=[0, 30], second=5
-            )
-        )
-
-    @callback
-    def _handle_slot_boundary(self, _now):
-        self.async_write_ha_state()

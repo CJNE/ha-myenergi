@@ -103,9 +103,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MyenergiConfigEntry) -> 
     # serial and API key, so these entities are optional.
     tariff = None
     if app_email and app_password:
-        tariff = MyenergiTariffDataUpdateCoordinator(
-            hass, conn, client.serial_number, entry
-        )
+        tariff = MyenergiTariffDataUpdateCoordinator(hass, client, conn, entry)
         # Deliberately not a first_refresh: failing to read the tariff must not
         # stop the devices from being set up. It comes before the devices, as it
         # looks up the location a guest account needs for every app request.
