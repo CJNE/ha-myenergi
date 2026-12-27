@@ -104,6 +104,8 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator[None]):
         # When the latest poll began, so entities can tell if it saw a command
         self.poll_started_at = dt_util.utcnow()
         self.changes = ChangeHistory()
+        # What had entities to make at setup; None before the first poll
+        self._known_parts: set[tuple[Any, ...]] | None = None
 
         scan_interval = timedelta(
             seconds=entry.options.get(
@@ -200,6 +202,26 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator[None]):
                     translation_placeholders={"reason": str(err)},
                 ) from err
             raise _update_failed("update_failed", err) from err
+        self._async_reload_for_new_parts()
+
+    @callback
+    def _async_reload_for_new_parts(self) -> None:
+        """Set the entry up again for a device or clamp that has no entities yet."""
+        devices = self.client.get_devices_sync()
+        parts: set[tuple[Any, ...]] = {(device.serial_number,) for device in devices}
+        parts |= {
+            (device.serial_number, number, clamp.name)
+            for device in devices
+            for number, clamp in enumerate(device.clamps, start=1)
+            if clamp.is_assigned
+        }
+        if self._known_parts is None:
+            self._known_parts = parts
+        elif new := parts - self._known_parts:
+            _LOGGER.debug("Reloading for %s new devices or clamps", len(new))
+            # Also when it drops out and returns before the reload is done
+            self._known_parts |= new
+            self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
 
     @callback
     def _async_abort_app_reauth(self) -> None:

@@ -17,7 +17,9 @@ saving while the
 cloud is down does not leave the integration stuck.
 """
 
+from collections.abc import Iterator
 from datetime import timedelta
+from unittest.mock import MagicMock
 from unittest.mock import patch
 
 import pytest
@@ -77,6 +79,7 @@ ALL_DEVICES = {
     "zappi": {"10000021", "10000321"},
 }
 EDDIS = ALL_DEVICES["eddi"]
+ZAPPI = 10000321
 
 
 async def test_setup_unload_and_reload_entry(
@@ -741,34 +744,124 @@ def _unique_ids(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
     ]
 
 
-async def test_device_added_after_setup(
+@pytest.fixture(name="setups")
+def setups_fixture() -> Iterator[MagicMock]:
+    """Count how often the entry is set up."""
+    with patch(
+        "custom_components.myenergi.async_setup_entry", wraps=async_setup_entry
+    ) as setup:
+        yield setup
+
+
+async def test_new_device_appears_by_itself(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
     freezer: FrozenDateTimeFactory,
     mock_config_entry: ConfigEntry,
     mock_myenergi: HubApi,
+    setups: MagicMock,
 ) -> None:
-    """A device added after setup gets its entities after a reload, with no duplicates."""
+    """A device that the cloud starts to send gets its entities, after one reload."""
     full_site = load_diagnostics("eddi2_harvi2_zappi2")
     await set_up(hass, mock_config_entry, without_devices(full_site, "eddi"))
     before = _unique_ids(hass, mock_config_entry)
     assert not EDDIS & serials_with_entities(hass, mock_config_entry)
 
-    # The Eddis show up in the next reply.
-    await poll_changed_site(hass, freezer, full_site)
-
-    assert STATE_UNAVAILABLE not in states(hass, mock_config_entry).values()
-    assert _unique_ids(hass, mock_config_entry) == before
-    assert logged_problems(caplog) == []
-
-    with fake_hub(full_site):
-        await hass.config_entries.async_reload(mock_config_entry.entry_id)
-        await hass.async_block_till_done()
+    for _ in range(3):
+        await poll_changed_site(hass, freezer, full_site)
 
     after = _unique_ids(hass, mock_config_entry)
     assert EDDIS <= serials_with_entities(hass, mock_config_entry)
     assert len(after) == len(set(after))
     assert set(before) < set(after)
+    assert STATE_UNAVAILABLE not in states(hass, mock_config_entry).values()
+    assert setups.call_count == 2
+    assert logged_problems(caplog) == []
+
+
+async def test_first_device_of_an_empty_site_appears_by_itself(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    setups: MagicMock,
+) -> None:
+    """A hub that is set up before its first device needs no manual reload."""
+    full_site = load_diagnostics("eddi2_harvi2_zappi2")
+    empty = without_devices(full_site, "eddi", "zappi", "harvi")
+    await set_up(hass, mock_config_entry, empty)
+
+    await poll_changed_site(hass, freezer, full_site)
+
+    assert EDDIS <= serials_with_entities(hass, mock_config_entry)
+    assert setups.call_count == 2
+
+
+async def test_returning_device_does_not_reload(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    setups: MagicMock,
+) -> None:
+    """A device that drops out for a while still has its entities."""
+    full_site = load_diagnostics("eddi2_harvi2_zappi2")
+    await set_up(hass, mock_config_entry, full_site)
+
+    await poll_changed_site(hass, freezer, without_devices(full_site, "eddi"))
+    freezer.tick(timedelta(minutes=10))
+    await poll_changed_site(hass, freezer, without_devices(full_site, "eddi"))
+    await poll_changed_site(hass, freezer, full_site)
+
+    assert setups.call_count == 1
+    assert STATE_UNAVAILABLE not in states(hass, mock_config_entry).values()
+
+
+async def test_no_reload_while_the_cloud_does_not_answer(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    setups: MagicMock,
+) -> None:
+    """An outage says nothing about devices, also not when it ends."""
+    full_site = load_diagnostics("eddi2_harvi2_zappi2")
+    await set_up(hass, mock_config_entry, full_site)
+
+    with patch("pymyenergi.connection.Connection.get", side_effect=TimeoutException()):
+        await next_poll(hass, freezer)
+    await poll_changed_site(hass, freezer, full_site)
+
+    assert setups.call_count == 1
+
+
+@pytest.mark.parametrize("site", ["zappi1"])
+async def test_new_clamp_appears_by_itself(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_config_entry: ConfigEntry,
+    mock_myenergi: HubApi,
+    setups: MagicMock,
+) -> None:
+    """A clamp that gets a type in the myenergi app gets its sensors.
+
+    The type of clamp 6 can switch by a fault in the cloud: that reloads once.
+    """
+    site = load_diagnostics("zappi1")
+    find_device(site, "zappi", ZAPPI)["ectt6"] = "None"
+    await set_up(hass, mock_config_entry, site)
+    before = set(_unique_ids(hass, mock_config_entry))
+    assert f"77889900ab-{ZAPPI}-ct6.power" not in before
+
+    for clamp_type in ("Monitor", "None", "Monitor", "None", "Monitor"):
+        find_device(site, "zappi", ZAPPI)["ectt6"] = clamp_type
+        await poll_changed_site(hass, freezer, site)
+
+    assert set(_unique_ids(hass, mock_config_entry)) - before == {
+        f"77889900ab-{ZAPPI}-ct6.power",
+        f"77889900ab-{ZAPPI}-power-ct_monitor",
+    }
+    assert setups.call_count == 2
 
 
 NEW_HUB = {CONF_USERNAME: "90000000", CONF_PASSWORD: "new_api_key"}

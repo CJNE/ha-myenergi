@@ -114,20 +114,30 @@ async def test_removed_device_keeps_its_history_and_stand_in(
     assert change["device"] == ZAPPI_ALIAS
 
 
-async def test_new_device_does_not_renumber_the_others(
+async def test_new_device_gets_a_number_of_its_own(
     hass: HomeAssistant,
     init_integration: ConfigEntry,
     set_device_field,
     site_data: dict,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """A device that appears later gets the next number, so old lines stay true."""
+    """A new device reloads the entry; the numbers then count for all devices.
+
+    The new Zappi has the lowest serial of the two, so the other one moves up a
+    number. The history starts again too, so no old line has the wrong number.
+    """
     await set_device_field(ZAPPI, "newfield", 7)
 
     zappi = find_device(site_data, "zappi", ZAPPI)
     site_data["devices"].append({"zappi": [{**zappi, "sno": 10000000 + 5}]})
     await next_poll(hass, freezer)
+    await set_device_field(ZAPPI, "newfield", 8)
     diagnostics = await async_get_config_entry_diagnostics(hass, init_integration)
 
-    assert diagnostics["history"][0]["device"] == ZAPPI_ALIAS
+    [change] = diagnostics["history"]
+    assert change["changed"] == {"newfield": [7, 8]}
+    [device] = [
+        device for device in diagnostics["devices"] if device.get("newfield") == 8
+    ]
+    assert change["device"] == f"zappi {device['sno']}"
     assert max(device["sno"] for device in diagnostics["devices"]) == 90000007

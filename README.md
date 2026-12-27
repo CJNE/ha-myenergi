@@ -261,6 +261,8 @@ Set up your tariff at myenergi first, see [electricity prices](https://github.co
 - `Connection`: disconnected when `Last seen` is 10 minutes old or more. Use it to get a message when a device loses contact. It is unavailable while the cloud does not answer, as nobody then knows.
 - `Last command` (not on a Harvi): what became of the last command, also one from the myenergi app. Sending: on its way to the device. Done: the device confirmed it. Failed: the device did not confirm it. A quick command can go to Done without showing Sending.
 
+A new device, or a clamp that you set up in the myenergi app, appears by itself once the cloud sends it. The myenergi entities are unavailable for a moment while they are set up again.
+
 A device that the cloud leaves out altogether shows as unavailable after 5 minutes. `Last seen` then still shows when it was last heard from, and `Connection` shows disconnected after 10 minutes. If you removed the device for good, you can delete it from its device page. If it comes back later, reload the integration.
 
 ### Changing a setting
