@@ -145,7 +145,7 @@ The hub device has the name of your myenergi site. It has the figures of the who
 #### House
 
 - `Home energy today`: the energy of `Home power`. See [How Home and House energy are calculated](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#how-home-and-house-energy-are-calculated).
-- `House energy (corrected)`: what the rest of the home used: everything except Zappi, Eddi and Libbi. See [How Home and House energy are calculated](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#how-home-and-house-energy-are-calculated).
+- `House energy today (corrected)`: what the rest of the home used: everything except Zappi, Eddi and Libbi. See [How Home and House energy are calculated](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#how-home-and-house-energy-are-calculated).
 - `Home power`: what the rest of the home uses, without Zappi, Eddi and Libbi. myenergi does not send this. It is calculated as grid + solar + battery - total charging.
 - `House power (corrected)`: `Home power`, plus what your "Generation & Battery" clamps (hybrid inverter) and "Storage" clamps measure. It can also use a [solar sensor from another integration](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#solar-from-another-integration).
 - `Battery power`: measured by "AC Battery" clamps, positive when the battery discharges. A Libbi is not included. You only get this sensor if you have such a clamp.
@@ -222,7 +222,8 @@ See [Changing a setting](#changing-a-setting) for what happens after you select 
 - `Battery charge power` and `Battery discharge power` (W): the same value, split into two sensors that are never negative.
 - `DCPV power` (W): solar panels connected directly to the Libbi.
 - `State of charge` (%): how full the battery is.
-- `Battery size` (kWh) and `Inverter size` (kW): the size the Libbi reports. The usable capacity is a bit smaller than `Battery size`.
+- `Battery size` (kWh) and `Inverter size` (kW): the size the Libbi reports.
+- `Usable battery capacity` (kWh): the part of `Battery size` that you can use. Use it in the Energy dashboard. A diagnostic sensor.
 - `Status`: Charging, Discharging, Idle, Stopped, Full, Empty, Maintenance or Fault.
 - `Status detailed`: the Libbi's own status, such as Duration Charging or Grid CT Lost.
 - `Voltage` (V) and `Frequency` (Hz).
@@ -235,7 +236,7 @@ See [Changing a setting](#changing-a-setting) for what happens after you select 
 
 - Each clamp has a power sensor (W) on the device it is wired to, such as `CT4 grid power`. You find it under **Diagnostic** on the device page. An Eddi+ can have clamps up to CT6.
 - Each kind of clamp on a Harvi also has a total, on the Harvi.
-- For clamps of a Zappi, Eddi or Libbi, the grid, solar and AC battery totals are on the hub. Totals of other external clamps are on a device of their own, for example "Zappi clamps".
+- For clamps of a Zappi, Eddi or Libbi, the grid, solar and battery totals are on the hub. Totals of other external clamps are on a device of their own, for example "Zappi clamps".
 
 ### Tariffs
 

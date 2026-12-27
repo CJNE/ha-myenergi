@@ -63,10 +63,10 @@ Select **Add battery system**, then **Only total in and out**:
 | **Type of power measurement** | **Inverted** |
 | **Battery power** | `Battery power` |
 | **Battery state of charge sensor** | `State of charge` |
-| **Battery capacity** | Select **Enter manually** and enter the usable capacity |
+| **Battery capacity** | Select **Use a sensor** and choose `Usable battery capacity` |
 
 - **Inverted** is needed because `Battery power` is positive when the battery charges. Home Assistant expects the opposite. If charging shows as discharging, change it to **Standard**.
-- Do not use `Battery size` as capacity. Home Assistant asks for the usable capacity, which is smaller: about 18.4 kWh for a 20 kWh Libbi. It only matters if you have more than one battery.
+- Do not use `Battery size` as capacity. Home Assistant asks for the usable capacity, which is smaller: 18.4 kWh for a 20 kWh Libbi. It only matters if you have more than one battery.
 - With solar panels connected directly to the Libbi (DCPV), `Battery power` includes that solar power, so it is not the power of the battery alone.
 - For a battery of another brand, use the energy sensors of its own integration. If an "AC Battery" clamp measures it, the hub's `Battery power` fits with type **Standard**.
 
@@ -78,7 +78,7 @@ Leave this section empty. It is for a meter that measures the whole home. Home A
 home = grid import + solar + battery discharge - grid export - battery charge
 ```
 
-That calculation already gives the right total, with your Zappi and Eddi included. `House energy (corrected)` and `Home energy today` leave them out, so your home's total would be too low.
+That calculation already gives the right total, with your Zappi and Eddi included. `House energy today (corrected)` and `Home energy today` leave them out, so your home's total would be too low.
 
 ### Individual electrical devices
 
@@ -88,7 +88,7 @@ Select **Add device** for each one:
 | --- | --- | --- |
 | Zappi | `Charge energy today` | `Charge power` |
 | Eddi | `Charge energy today` | `Charge power` |
-| House, the rest of the home (optional) | Hub: `House energy (corrected)` | Hub: `House power (corrected)` |
+| House, the rest of the home (optional) | Hub: `House energy today (corrected)` | Hub: `House power (corrected)` |
 
 - Do not add a Libbi here. It belongs under **Home battery storage**.
 - Without House, the dashboard shows the rest of the home as untracked consumption.
@@ -98,7 +98,7 @@ Select **Add device** for each one:
 ### Use each kind of energy once
 
 - Installs from before 0.4.0 can have grid and solar counters on the Zappi, Eddi or Libbi too. They measure the same as the hub's.
-- `Internal load energy today` of a Zappi or Eddi, on installs from before 0.4.0, is always unknown. Use `Charge energy today`. You can disable the old sensor.
+- Installs from before 0.4.0 can also have an "energy today" sensor for each kind of clamp, such as `Storage energy today` or `Internal load energy today`. Except for the grid, these are always unknown, so you can disable them. For what a Zappi or Eddi used, take `Charge energy today`.
 
 ## How the energy sensors fit together
 
@@ -113,17 +113,6 @@ flowchart TB
     green -. "one device only, not a sum" .-> hubgreen["Green energy today<br/>(Hub)"]
 ```
 
-**Totals from CT clamps** (only for clamps that are set up)
-
-```mermaid
-flowchart LR
-    imp["Grid import energy today"] -- "plus" --> net["Grid net energy today"]
-    exp["Grid export energy today"] -- "minus" --> net
-    sol["Solar generation energy today"] -. "same flow" .- gen["Generation energy today"]
-```
-
-The clamp totals can show 0.0, because the hourly history from myenergi may not include clamp energy.
-
 **Per session, not part of the daily totals**
 
 | Sensor | Device | Counts |
@@ -134,7 +123,7 @@ The clamp totals can show 0.0, because the hourly history from myenergi may not 
 
 If myenergi has no CT clamp on your solar panels, it does not know what they make. `Home power` is then too low. If another integration has a solar power sensor (W or kW), open **Configure** on the myenergi integration and choose it under **Solar power sensor**. `House power (corrected)` then uses it.
 
-Also choose the total energy (kWh) sensor of the same panels under **Solar energy sensor**, so that `House energy (corrected)` uses it too. Without it, House energy is estimated from House power. The sensor needs the state class `total` or `total_increasing`, and Home Assistant must record it: a sensor that you exclude from the recorder counts as 0 kWh. Its value can be 5 minutes behind. If the integration cannot read its history, `House energy (corrected)` is unknown.
+Also choose the total energy (kWh) sensor of the same panels under **Solar energy sensor**, so that `House energy today (corrected)` uses it too. Without it, House energy is estimated from House power. The sensor needs the state class `total` or `total_increasing`, and Home Assistant must record it: a sensor that you exclude from the recorder counts as 0 kWh. Its value can be 5 minutes behind. If the integration cannot read its history, `House energy today (corrected)` is unknown.
 
 **This is for energy tracking only.** The value stays in Home Assistant and is not sent to myenergi. Your Zappi, Eddi and Libbi cannot see it and will not change how they charge or heat. For that, myenergi needs its own CT clamp on the solar system.
 
@@ -151,7 +140,7 @@ Both are grid import - grid export + solar - Zappi - Eddi, from today's energy t
 The totals have no energy for battery clamps. In these cases Home Assistant adds up the power over time instead:
 
 - `Home energy today`: with a Libbi or an "AC Battery" clamp.
-- `House energy (corrected)`: with a Libbi, an "AC Battery", "Storage" or "Generation & Battery" clamp, or with a solar power sensor without a solar energy sensor.
+- `House energy today (corrected)`: with a Libbi, an "AC Battery", "Storage" or "Generation & Battery" clamp, or with a solar power sensor without a solar energy sensor.
 
 That is an estimate. Short peaks between two updates are missed, and so is the time Home Assistant is off.
 
