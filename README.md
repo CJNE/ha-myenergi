@@ -266,7 +266,7 @@ A device that the cloud leaves out altogether shows as unavailable after 5 minut
 
 ### Changing a setting
 
-This is about `Charging mode`, `Phase switching`, `Minimum green level` and `Device priority` and `Powered by Libbi` of the Zappi, `Operating mode`, `Heater priority` and `Device priority` of the Eddi, and `Operating mode` and `Device priority` of the Libbi.
+This is about `Charging mode`, `Phase switching`, `Minimum green level`, `Device priority` and `Powered by Libbi` of the Zappi, `Operating mode`, `Heater priority` and `Device priority` of the Eddi, and `Operating mode` and `Device priority` of the Libbi.
 
 myenergi passes a new value on to the device, which takes seconds and sometimes minutes. Until the device reports it, Home Assistant shows the value you selected. The attribute `reported_value` is there during that time and holds what the device still reports.
 
