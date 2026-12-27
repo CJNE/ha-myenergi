@@ -114,6 +114,52 @@ async def test_cloud_unavailable(
     assert hass.config_entries.flow.async_progress() == []
 
 
+async def test_a_mistake_in_the_code_is_logged_with_its_location(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    freezer: FrozenDateTimeFactory,
+    init_integration: ConfigEntry,
+) -> None:
+    """Only a myenergi error is an outage; any other error needs a traceback to fix.
+
+    Entities are unavailable all the same, and the next poll tries again.
+    """
+    before = states_from_cloud(hass, init_integration)
+    with patch("pymyenergi.client.MyenergiClient.refresh", side_effect=KeyError("sno")):
+        await next_poll(hass, freezer)
+
+    _assert_unavailable(hass, init_integration)
+    problems = logged_problems(caplog)
+    assert [problem.exc_info[0] for problem in problems] == [KeyError]
+
+    await next_poll(hass, freezer)
+
+    assert states_from_cloud(hass, init_integration) == before
+
+
+async def test_a_mistake_in_the_tariff_code_is_logged_with_its_location(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    account_api: AccountApi,
+) -> None:
+    """It stops the tariff until the next read, and leaves the devices alone."""
+    await set_up_with_app_login(hass)
+    status = get_entity_id(hass, "sensor", "77889900ab-10000021-status")
+    with patch("pymyenergi.hub.Hub.account_hubs", side_effect=KeyError("hubs")):
+        await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
+
+    assert tariff_state(hass, "energy_supplier").state == STATE_UNAVAILABLE
+    assert hass.states.get(status).state != STATE_UNAVAILABLE
+    problems = logged_problems(caplog)
+    assert [problem.exc_info[0] for problem in problems] == [KeyError]
+
+    await next_poll(hass, freezer, TARIFF_SCAN_INTERVAL)
+
+    assert tariff_state(hass, "energy_supplier").state != STATE_UNAVAILABLE
+
+
 async def test_refused_api_key_while_running_asks_for_a_new_one(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, init_integration: ConfigEntry
 ) -> None:

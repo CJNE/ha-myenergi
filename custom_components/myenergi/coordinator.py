@@ -21,6 +21,7 @@ from pymyenergi import LIBBI
 from pymyenergi import ZAPPI
 from pymyenergi.client import MyenergiClient
 from pymyenergi.connection import Connection
+from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
 from pymyenergi.tariff import Price
@@ -64,6 +65,15 @@ POLL_TOLERANCE = timedelta(seconds=5)
 _LOGGER: logging.Logger = logging.getLogger(__package__)
 
 type MyenergiConfigEntry = ConfigEntry[MyenergiRuntimeData]
+
+
+def _update_failed(key: str, err: MyenergiException) -> UpdateFailed:
+    """Return the error of a failed read, with the reason that myenergi gives."""
+    return UpdateFailed(
+        translation_domain=DOMAIN,
+        translation_key=key,
+        translation_placeholders={"reason": str(err)},
+    )
 
 
 class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
@@ -144,7 +154,8 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
         except WrongCredentials:
             raise
         except Exception as exception:
-            # Without any totals yet, fail the update so setup is retried
+            # Everything: the totals are extra, and may not take the live values
+            # down. But without any totals yet, fail the update so setup is retried
             if self._history_read_at is None:
                 raise
             if not self._history_failed:
@@ -169,25 +180,19 @@ class MyenergiDataUpdateCoordinator(DataUpdateCoordinator):
             self.changes.record(await self.client.get_devices("all", False))
             if self._history_is_due(now, utc_today):
                 await self._async_refresh_history(now, utc_today)
-        except Exception as exception:
-            # Name the cause (timeout, HTTP error, auth failure) in the HA log.
-            # pymyenergi raises its exceptions without a message, so fall back
-            # to their HTTP status text or the exception's type name.
-            reason = (
-                str(exception)
-                or getattr(exception, "message", "")
-                or type(exception).__name__
-            )
+        except MyenergiException as err:
             # A refused API key needs the user (reauth). A refused app login is
             # also a WrongCredentials, but says nothing about the API key.
-            if isinstance(exception, WrongCredentials) and not isinstance(
-                exception, WrongAppCredentials
+            if isinstance(err, WrongCredentials) and not isinstance(
+                err, WrongAppCredentials
             ):
                 self._async_abort_app_reauth()
                 raise ConfigEntryAuthFailed(
-                    f"myenergi refused the API key: {reason}"
-                ) from exception
-            raise UpdateFailed(f"myenergi update failed: {reason}") from exception
+                    translation_domain=DOMAIN,
+                    translation_key="api_key_refused",
+                    translation_placeholders={"reason": str(err)},
+                ) from err
+            raise _update_failed("update_failed", err) from err
 
     @callback
     def _async_abort_app_reauth(self) -> None:
@@ -289,7 +294,7 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             hubs = await self.api.account_hubs()
             hub = pick_hub(hubs, self._hub_serial)
             if hub is None:
-                raise UpdateFailed("The myenergi account returned no hubs")
+                raise UpdateFailed(translation_domain=DOMAIN, translation_key="no_hubs")
             provider = await self.api.current_provider(hub["hubId"]) or {}
             schedules = await self.api.price_schedules(hub["hubId"])
             prices = {}
@@ -312,19 +317,17 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             }
             _LOGGER.debug("myenergi tariff read: %s", redact(data))
             return data
-        except UpdateFailed:
-            raise
-        except WrongCredentials as exception:
+        except WrongCredentials as err:
             # Not ConfigEntryAuthFailed: that would ask for the API key
             self.config_entry.async_start_reauth(
                 self.hass, data={REAUTH_APP_LOGIN: True}
             )
-            raise UpdateFailed("myenergi refused the app login") from exception
-        except Exception as exception:
-            _LOGGER.debug("myenergi tariff refresh failed: %s", exception)
             raise UpdateFailed(
-                f"Could not read the myenergi account tariff: {exception}"
-            ) from exception
+                translation_domain=DOMAIN, translation_key="app_login_refused"
+            ) from err
+        except MyenergiException as err:
+            _LOGGER.debug("myenergi tariff refresh failed: %s", err)
+            raise _update_failed("tariff_failed", err) from err
 
     async def _async_half_hour_prices(self, hub_id) -> dict:
         """Today's and tomorrow's prices, for a tariff without a saved schedule.
@@ -340,6 +343,7 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
                 reply = await self.api.price_intervals(hub_id, day)
                 found = self._half_hours(reply, day)
             except Exception as exception:
+                # Everything: one day of prices may not take the tariff down
                 _LOGGER.debug("myenergi prices for %s failed: %s", day, exception)
                 found = []
             if found:

@@ -213,6 +213,21 @@
     },
     "prices_not_read": {
       "message": "Could not read the prices from myenergi. Try again later"
+    },
+    "update_failed": {
+      "message": "myenergi update failed: {reason}"
+    },
+    "api_key_refused": {
+      "message": "myenergi refused the API key: {reason}"
+    },
+    "tariff_failed": {
+      "message": "Could not read the myenergi account tariff: {reason}"
+    },
+    "app_login_refused": {
+      "message": "myenergi refused the app login"
+    },
+    "no_hubs": {
+      "message": "The myenergi account returned no hubs"
     }
   }
 }
