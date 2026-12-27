@@ -75,24 +75,13 @@ See [How do I get an API key?](https://support.myenergi.com/hc/en-gb/articles/50
 
 ## Installation
 
-### Marketplace (Home Assistant 2026.11 or newer)
-
-The Marketplace is built into Home Assistant and replaces HACS.
+The Marketplace is built into Home Assistant 2026.11 and newer.
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=CJNE&repository=ha-myenergi&category=integration)
 
 1. Go to **Settings** > **Marketplace** and search for **myenergi**, or use the button above.
 2. Select **Install**.
 3. Add the integration under **Settings** > **Devices & services**.
-
-### HACS (Home Assistant 2026.10 or older)
-
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=CJNE&repository=ha-myenergi&category=integration)
-
-1. Search for myenergi in [HACS](https://hacs.xyz/).
-2. Install.
-3. Restart Home Assistant.
-4. Add the integration under **Settings** > **Devices & services**.
 
 <!-- ha-marketplace:exclude-end -->
 
@@ -551,18 +540,10 @@ A line such as `zappi 90000001 changed: sta 1 -> 3` shows a value that changed.
 
 We may ask you to try a fix in a beta.
 
-In the Marketplace (Home Assistant 2026.11 or newer):
-
 1. Go to **Settings** > **Marketplace** and open **myenergi**.
 2. From the three-dot menu, select **Include pre-releases**. New betas then show up under **Settings** > **Updates**.
 
 To pick one version instead, select **Install another version** from the same menu.
-
-In HACS (Home Assistant 2026.10 or older):
-
-1. Open **myenergi** in HACS.
-2. From the three-dot menu, select **Redownload**, then **Need a different version**.
-3. Choose the beta version.
 
 Restart Home Assistant after the update.
 
@@ -571,7 +552,7 @@ Restart Home Assistant after the update.
 1. Go to **Settings** > **Devices & services** and open **myenergi**.
 2. Open the three-dot menu of the entry and choose **Delete**.
 3. If you no longer use the API key elsewhere, you can generate a new one at [myaccount.myenergi.com](https://myaccount.myenergi.com), which cancels the old one.
-4. To remove the files too, remove **myenergi** in the Marketplace (or HACS on older versions) and restart Home Assistant.
+4. To remove the files too, remove **myenergi** in the Marketplace and restart Home Assistant.
 
 ## Contributing
 
