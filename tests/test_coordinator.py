@@ -19,6 +19,7 @@ separate thread, so their states are not checked.
 
 import copy
 import logging
+from collections.abc import Callable
 from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
@@ -866,13 +867,15 @@ async def test_a_gone_device_does_not_keep_the_totals_busy(
 
 
 @pytest.mark.parametrize(
-    ("setup", "text"),
+    ("break_account", "text"),
     [
         pytest.param(
-            {"hubs": []}, "The myenergi account returned no hubs", id="no-hubs"
+            lambda api: api.hubs.clear(),
+            "The myenergi account returned no hubs",
+            id="no-hubs",
         ),
         pytest.param(
-            {"refused": True}, "myenergi refused the app login", id="app-login"
+            _refuse_app_login, "myenergi refused the app login", id="app-login"
         ),
     ],
 )
@@ -881,14 +884,11 @@ async def test_failed_tariff_read_says_why(
     caplog: pytest.LogCaptureFixture,
     mock_myenergi: HubApi,
     account_api: AccountApi,
-    setup: dict,
+    break_account: Callable[[AccountApi], None],
     text: str,
 ) -> None:
     """The log names the problem in words, not as a translation key."""
-    if setup.get("refused"):
-        _refuse_app_login(account_api)
-    else:
-        account_api.hubs = setup["hubs"]
+    break_account(account_api)
 
     await set_up_with_app_login(hass)
 
@@ -915,16 +915,15 @@ async def test_a_mistake_reading_the_totals_keeps_the_live_values(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     caplog: pytest.LogCaptureFixture,
+    mock_myenergi: HubApi,
     init_integration: ConfigEntry,
 ) -> None:
     """The totals are extra: no error in reading them takes the devices down."""
     before = states_from_cloud(hass, init_integration)
-    with patch(
-        "pymyenergi.client.MyenergiClient.refresh_history", side_effect=KeyError("gep")
-    ) as history:
-        await next_poll(hass, freezer, timedelta(minutes=5))
+    mock_myenergi.history["Z"] = KeyError("gep")
 
-    assert history.await_count == 1
+    await next_poll(hass, freezer, timedelta(minutes=5))
+
     assert states_from_cloud(hass, init_integration) == before
     [problem] = logged_problems(caplog)
     assert problem.levelno == logging.WARNING
