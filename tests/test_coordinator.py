@@ -863,3 +863,79 @@ async def test_a_gone_device_does_not_keep_the_totals_busy(
         await next_poll(hass, freezer)
 
     history.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("setup", "text"),
+    [
+        pytest.param(
+            {"hubs": []}, "The myenergi account returned no hubs", id="no-hubs"
+        ),
+        pytest.param(
+            {"refused": True}, "myenergi refused the app login", id="app-login"
+        ),
+    ],
+)
+async def test_failed_tariff_read_says_why(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    mock_myenergi: HubApi,
+    account_api: AccountApi,
+    setup: dict,
+    text: str,
+) -> None:
+    """The log names the problem in words, not as a translation key."""
+    if setup.get("refused"):
+        _refuse_app_login(account_api)
+    else:
+        account_api.hubs = setup["hubs"]
+
+    await set_up_with_app_login(hass)
+
+    assert any(p.getMessage().endswith(text) for p in logged_problems(caplog))
+
+
+async def test_refused_api_key_says_why(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+    init_integration: ConfigEntry,
+) -> None:
+    """The log names the refused API key and the reason."""
+    with patch("pymyenergi.connection.Connection.get", side_effect=WrongCredentials()):
+        await next_poll(hass, freezer)
+
+    [problem] = logged_problems(caplog)
+    assert problem.getMessage().endswith(
+        "myenergi refused the API key: WrongCredentials"
+    )
+
+
+async def test_a_mistake_reading_the_totals_keeps_the_live_values(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+    init_integration: ConfigEntry,
+) -> None:
+    """The totals are extra: no error in reading them takes the devices down."""
+    before = states_from_cloud(hass, init_integration)
+    with patch(
+        "pymyenergi.client.MyenergiClient.refresh_history", side_effect=KeyError("gep")
+    ) as history:
+        await next_poll(hass, freezer, timedelta(minutes=5))
+
+    assert history.await_count == 1
+    assert states_from_cloud(hass, init_integration) == before
+    [problem] = logged_problems(caplog)
+    assert problem.levelno == logging.WARNING
+
+
+async def test_a_mistake_reading_one_day_of_prices_keeps_the_tariff(
+    hass: HomeAssistant, mock_myenergi: HubApi, account_api: AccountApi
+) -> None:
+    """One day of prices is extra: no error in reading it takes the tariff down."""
+    account_api.price_error = KeyError("valueWithVAT")
+
+    await set_up_with_app_login(hass)
+
+    assert tariff_state(hass, "energy_supplier").state == "British Gas"
