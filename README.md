@@ -30,8 +30,6 @@ With it, you can:
 
 ![Power and energy entities per flow, between grid, solar, Libbi battery, Zappi, Eddi and House](images/power-and-energy.svg)
 
-"House" is everything except Zappi, Eddi and Libbi.
-
 The picture uses short names. `Charge (p/e)` stands for `Charge power` and `Charge energy today`. Two names differ a little:
 
 - `Grid (p/e)`: `Grid power` and `Grid net energy today`.
@@ -160,7 +158,7 @@ Energy (kWh):
 - `Solar generation energy today`: made by your solar panels. Needs a "Generation" CT clamp.
 - `Green energy today`: [green energy](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#green-energy) used by one of your devices. Disabled by default. With more than one Zappi or Eddi it is not a total, so use the sensor of each device instead.
 - `Home energy today`: the energy of `Home power`. See [How Home and House energy are calculated](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#how-home-and-house-energy-are-calculated).
-- `House energy (corrected)`: what the rest of the home used, without Zappi and Eddi. See [How Home and House energy are calculated](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#how-home-and-house-energy-are-calculated).
+- `House energy (corrected)`: what the rest of the home used: everything except Zappi, Eddi and Libbi. See [How Home and House energy are calculated](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#how-home-and-house-energy-are-calculated).
 
 Power (W):
 
