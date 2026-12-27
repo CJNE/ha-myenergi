@@ -104,8 +104,9 @@ To change them, go to **Settings** > **Devices & services** > **myenergi** and s
 
 - **Update interval (seconds)**: how often your devices are read. 10 to 300, default 60.
 - **Energy totals interval (minutes)**: how often the "today" energy totals are read. 1 to 15, default 5. Never more often than the update interval.
-- **Dynamic updates while charging**: reads the totals every minute while a Zappi, Eddi, or Libbi charges, heats, or discharges. On by default.
+  - **Dynamic updates while charging**: reads the energy totals every minute while a Zappi, Eddi, or Libbi charges, heats, or discharges. On by default.
 - **Solar power sensor (optional)**: a solar sensor from another integration, for panels that myenergi does not measure. See [solar from another integration](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#solar-from-another-integration).
+  - Note: this is for energy tracking only. myenergi devices cannot use or act upon it.
 - **Solar energy sensor (optional)**: the total energy of the same panels, in kWh.
 
 ### Changing a login
