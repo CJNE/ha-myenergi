@@ -64,8 +64,7 @@ SELECTS = {
     ZAPPI: (
         MyenergiSelectDescription(
             key="charge_mode",
-            name="Charging mode",
-            icon="mdi:ev-station",
+            translation_key="charge_mode",
             options_fn=lambda zappi: zappi.charge_modes,
             value_fn=lambda zappi: zappi.charge_mode,
             set_fn=lambda zappi, option: zappi.set_charge_mode(option),
@@ -73,8 +72,6 @@ SELECTS = {
         MyenergiSelectDescription(
             key="phase_setting_select",
             translation_key="phase_setting",
-            name="Phase switching",
-            icon="mdi:ev-station",
             options=["1", "3", "auto"],
             value_fn=lambda zappi: zappi.num_phases or None,
             set_fn=lambda zappi, option: zappi.set_phase_setting(option),
@@ -83,7 +80,7 @@ SELECTS = {
     EDDI: (
         MyenergiSelectDescription(
             key="operating_mode",
-            name="Operating mode",
+            translation_key="operating_mode",
             options=EDDI_MODES,
             value_fn=_eddi_mode,
             set_fn=lambda eddi, option: eddi.set_operating_mode(option),
@@ -92,7 +89,7 @@ SELECTS = {
     LIBBI: (
         MyenergiSelectDescription(
             key="operating_mode",
-            name="Operating mode",
+            translation_key="operating_mode",
             options=LIBBI_MODES,
             value_fn=_libbi_mode,
             set_fn=lambda libbi, option: libbi.set_operating_mode(option),

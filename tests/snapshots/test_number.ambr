@@ -30,13 +30,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:sort-numeric-variant',
+    'original_icon': None,
     'original_name': 'Device priority',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'device_priority',
     'unique_id': '77889900ab-10000001-device_priority',
     'unit_of_measurement': None,
   })
@@ -45,7 +45,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Device priority',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:sort-numeric-variant',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 10,
       <NumberEntityCapabilityAttribute.MIN: 'min'>: 1,
@@ -97,7 +96,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'heater_priority',
     'unique_id': '77889900ab-10000001-heater_priority',
     'unit_of_measurement': None,
   })
@@ -151,13 +150,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:sort-numeric-variant',
+    'original_icon': None,
     'original_name': 'Device priority',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'device_priority',
     'unique_id': '77889900ab-10000002-device_priority',
     'unit_of_measurement': None,
   })
@@ -166,7 +165,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Device priority',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:sort-numeric-variant',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 10,
       <NumberEntityCapabilityAttribute.MIN: 'min'>: 1,
@@ -218,7 +216,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'heater_priority',
     'unique_id': '77889900ab-10000002-heater_priority',
     'unit_of_measurement': None,
   })
@@ -272,13 +270,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:sort-numeric-variant',
+    'original_icon': None,
     'original_name': 'Device priority',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'device_priority',
     'unique_id': '77889900ab-10000021-device_priority',
     'unit_of_measurement': None,
   })
@@ -287,7 +285,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Device priority',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:sort-numeric-variant',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 10,
       <NumberEntityCapabilityAttribute.MIN: 'min'>: 1,
@@ -333,13 +330,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:leaf',
+    'original_icon': None,
     'original_name': 'Minimum green level',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'minimum_green_level',
     'unique_id': '77889900ab-10000021-minimum_green_level',
     'unit_of_measurement': None,
   })
@@ -348,7 +345,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Minimum green level',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:leaf',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 100,
       <NumberEntityCapabilityAttribute.MIN: 'min'>: 0,
@@ -394,13 +390,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:sort-numeric-variant',
+    'original_icon': None,
     'original_name': 'Device priority',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'device_priority',
     'unique_id': '77889900ab-10000321-device_priority',
     'unit_of_measurement': None,
   })
@@ -409,7 +405,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Device priority',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:sort-numeric-variant',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 10,
       <NumberEntityCapabilityAttribute.MIN: 'min'>: 1,
@@ -455,13 +450,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:leaf',
+    'original_icon': None,
     'original_name': 'Minimum green level',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'minimum_green_level',
     'unique_id': '77889900ab-10000321-minimum_green_level',
     'unit_of_measurement': None,
   })
@@ -470,7 +465,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Minimum green level',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:leaf',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 100,
       <NumberEntityCapabilityAttribute.MIN: 'min'>: 0,
@@ -516,13 +510,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:percent',
+    'original_icon': None,
     'original_name': 'Charge target',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_target',
     'unique_id': '77889900ab-10000041-Charge-Target',
     'unit_of_measurement': '%',
   })
@@ -531,7 +525,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Charge target',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:percent',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 100,
       <NumberEntityCapabilityAttribute.MIN: 'min'>: 0,
@@ -578,13 +571,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:sort-numeric-variant',
+    'original_icon': None,
     'original_name': 'Device priority',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'device_priority',
     'unique_id': '77889900ab-10000041-device_priority',
     'unit_of_measurement': None,
   })
@@ -593,7 +586,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Device priority',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:sort-numeric-variant',
       'integration': 'myenergi',
       <NumberEntityCapabilityAttribute.MAX: 'max'>: 10,
       <NumberEntityCapabilityAttribute.MIN: 'min'>: 1,

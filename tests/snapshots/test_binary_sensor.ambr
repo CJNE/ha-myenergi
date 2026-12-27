@@ -31,7 +31,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'connection',
     'unique_id': '77889900ab-10000001-connection',
     'unit_of_measurement': None,
   })
@@ -83,7 +83,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'relay_1',
     'unique_id': '77889900ab-10000001-r1a',
     'unit_of_measurement': None,
   })
@@ -134,7 +134,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'relay_2',
     'unique_id': '77889900ab-10000001-r2a',
     'unit_of_measurement': None,
   })
@@ -185,7 +185,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'connection',
     'unique_id': '77889900ab-10000002-connection',
     'unit_of_measurement': None,
   })
@@ -237,7 +237,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'relay_1',
     'unique_id': '77889900ab-10000002-r1a',
     'unit_of_measurement': None,
   })
@@ -288,7 +288,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'relay_2',
     'unique_id': '77889900ab-10000002-r2a',
     'unit_of_measurement': None,
   })
@@ -339,7 +339,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'connection',
     'unique_id': '77889900ab-10000011-connection',
     'unit_of_measurement': None,
   })
@@ -391,7 +391,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'connection',
     'unique_id': '77889900ab-10000111-connection',
     'unit_of_measurement': None,
   })
@@ -443,7 +443,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'cloud_connection',
     'unique_id': '77889900ab-hub-test_username-cloud_connection',
     'unit_of_measurement': None,
   })
@@ -495,7 +495,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_when_locked',
     'unique_id': '77889900ab-10000021-charge_when_locked',
     'unit_of_measurement': None,
   })
@@ -546,7 +546,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charging',
     'unique_id': '77889900ab-10000021-is_charging',
     'unit_of_measurement': None,
   })
@@ -598,7 +598,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'connection',
     'unique_id': '77889900ab-10000021-connection',
     'unit_of_measurement': None,
   })
@@ -650,7 +650,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'lock_when_pluggedin',
     'unique_id': '77889900ab-10000021-lock_when_pluggedin',
     'unit_of_measurement': None,
   })
@@ -701,7 +701,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'lock_when_unplugged',
     'unique_id': '77889900ab-10000021-lock_when_unplugged',
     'unit_of_measurement': None,
   })
@@ -752,7 +752,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'locked',
     'unique_id': '77889900ab-10000021-locked',
     'unit_of_measurement': None,
   })
@@ -797,13 +797,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Manual boost',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'manual_boost',
     'unique_id': '77889900ab-10000021-bsm',
     'unit_of_measurement': None,
   })
@@ -812,7 +812,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Manual boost',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -855,7 +854,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'plugged_in',
     'unique_id': '77889900ab-10000021-plugged_in',
     'unit_of_measurement': None,
   })
@@ -907,7 +906,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'problem',
     'unique_id': '77889900ab-10000021-problem',
     'unit_of_measurement': None,
   })
@@ -953,13 +952,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Smart boost',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'smart_boost',
     'unique_id': '77889900ab-10000021-bss',
     'unit_of_measurement': None,
   })
@@ -968,7 +967,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Smart boost',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -1005,13 +1003,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Timed boost',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'timed_boost',
     'unique_id': '77889900ab-10000021-bst',
     'unit_of_measurement': None,
   })
@@ -1020,7 +1018,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Timed boost',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -1063,7 +1060,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'update_available',
     'unique_id': '77889900ab-10000021-update_available',
     'unit_of_measurement': None,
   })
@@ -1114,7 +1111,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_when_locked',
     'unique_id': '77889900ab-10000321-charge_when_locked',
     'unit_of_measurement': None,
   })
@@ -1165,7 +1162,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charging',
     'unique_id': '77889900ab-10000321-is_charging',
     'unit_of_measurement': None,
   })
@@ -1217,7 +1214,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'connection',
     'unique_id': '77889900ab-10000321-connection',
     'unit_of_measurement': None,
   })
@@ -1269,7 +1266,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'lock_when_pluggedin',
     'unique_id': '77889900ab-10000321-lock_when_pluggedin',
     'unit_of_measurement': None,
   })
@@ -1320,7 +1317,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'lock_when_unplugged',
     'unique_id': '77889900ab-10000321-lock_when_unplugged',
     'unit_of_measurement': None,
   })
@@ -1371,7 +1368,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'locked',
     'unique_id': '77889900ab-10000321-locked',
     'unit_of_measurement': None,
   })
@@ -1416,13 +1413,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Manual boost',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'manual_boost',
     'unique_id': '77889900ab-10000321-bsm',
     'unit_of_measurement': None,
   })
@@ -1431,7 +1428,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Manual boost',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -1474,7 +1470,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'plugged_in',
     'unique_id': '77889900ab-10000321-plugged_in',
     'unit_of_measurement': None,
   })
@@ -1526,7 +1522,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'problem',
     'unique_id': '77889900ab-10000321-problem',
     'unit_of_measurement': None,
   })
@@ -1572,13 +1568,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Smart boost',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'smart_boost',
     'unique_id': '77889900ab-10000321-bss',
     'unit_of_measurement': None,
   })
@@ -1587,7 +1583,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Smart boost',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -1624,13 +1619,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Timed boost',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'timed_boost',
     'unique_id': '77889900ab-10000321-bst',
     'unit_of_measurement': None,
   })
@@ -1639,7 +1634,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Timed boost',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -1682,7 +1676,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'update_available',
     'unique_id': '77889900ab-10000321-update_available',
     'unit_of_measurement': None,
   })

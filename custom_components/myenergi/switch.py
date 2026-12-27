@@ -43,8 +43,7 @@ class ChargeFromGridSwitch(MyenergiEntity, SwitchEntity):
     tell what became of a command.
     """
 
-    _attr_name = "Charging from the grid"
-    _attr_icon = "mdi:transmission-tower-import"
+    _attr_translation_key = "charge_from_grid"
 
     def __init__(
         self,

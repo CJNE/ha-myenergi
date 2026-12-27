@@ -33,8 +33,7 @@ class MyenergiNumberDescription(MyenergiSettingDescription, NumberEntityDescript
 
 DEVICE_PRIORITY = MyenergiNumberDescription(
     key="device_priority",
-    name="Device priority",
-    icon="mdi:sort-numeric-variant",
+    translation_key="device_priority",
     entity_category=EntityCategory.CONFIG,
     native_min_value=1,
     native_max_value=10,
@@ -44,8 +43,7 @@ DEVICE_PRIORITY = MyenergiNumberDescription(
 )
 MINIMUM_GREEN_LEVEL = MyenergiNumberDescription(
     key="minimum_green_level",
-    name="Minimum green level",
-    icon="mdi:leaf",
+    translation_key="minimum_green_level",
     entity_category=EntityCategory.CONFIG,
     native_min_value=0,
     native_max_value=100,
@@ -55,7 +53,7 @@ MINIMUM_GREEN_LEVEL = MyenergiNumberDescription(
 )
 HEATER_PRIORITY = MyenergiNumberDescription(
     key="heater_priority",
-    name="Heater priority",
+    translation_key="heater_priority",
     entity_category=EntityCategory.CONFIG,
     native_min_value=1,
     native_max_value=2,
@@ -117,8 +115,7 @@ class TargetChargePercentSlider(MyenergiEntity, NumberEntity):
     """
 
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_name = "Charge target"
-    _attr_icon = "mdi:percent"
+    _attr_translation_key = "charge_target"
     _attr_native_min_value = 0
     _attr_native_max_value = 100
     _attr_native_step = 5

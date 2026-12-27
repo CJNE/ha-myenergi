@@ -36,7 +36,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'operating_mode',
     'unique_id': '77889900ab-10000001-operating_mode',
     'unit_of_measurement': None,
   })
@@ -96,7 +96,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'operating_mode',
     'unique_id': '77889900ab-10000002-operating_mode',
     'unit_of_measurement': None,
   })
@@ -152,13 +152,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Charging mode',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_mode',
     'unique_id': '77889900ab-10000021-charge_mode',
     'unit_of_measurement': None,
   })
@@ -167,7 +167,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Charging mode',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'Fast',
@@ -216,7 +215,7 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Phase switching',
     'platform': 'myenergi',
     'previous_unique_id': None,
@@ -231,7 +230,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Phase switching',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         '1',
@@ -280,13 +278,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Charging mode',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_mode',
     'unique_id': '77889900ab-10000321-charge_mode',
     'unit_of_measurement': None,
   })
@@ -295,7 +293,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Charging mode',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'Fast',
@@ -344,7 +341,7 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Phase switching',
     'platform': 'myenergi',
     'previous_unique_id': None,
@@ -359,7 +356,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Phase switching',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SelectEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         '1',
@@ -413,7 +409,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'operating_mode',
     'unique_id': '77889900ab-10000041-operating_mode',
     'unit_of_measurement': None,
   })

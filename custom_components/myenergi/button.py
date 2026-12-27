@@ -38,8 +38,7 @@ async def async_setup_entry(
 class ClearLastErrorButton(MyenergiEntity, ButtonEntity):
     """Clears the "Last error" sensor of a Zappi."""
 
-    _attr_name = "Clear last error"
-    _attr_icon = "mdi:notification-clear-all"
+    _attr_translation_key = "clear_last_error"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(

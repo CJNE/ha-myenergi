@@ -1,0 +1,47 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "manual_boost": {
+        "default": "mdi:ev-station"
+      },
+      "smart_boost": {
+        "default": "mdi:ev-station"
+      },
+      "timed_boost": {
+        "default": "mdi:ev-station"
+      },
+      "tomorrow_prices": {
+        "default": "mdi:cash-clock"
+      }
+    },
+    "button": {
+      "clear_last_error": {
+        "default": "mdi:notification-clear-all"
+      }
+    },
+    "number": {
+      "charge_target": {
+        "default": "mdi:percent"
+      },
+      "device_priority": {
+        "default": "mdi:sort-numeric-variant"
+      },
+      "minimum_green_level": {
+        "default": "mdi:leaf"
+      }
+    },
+    "select": {
+      "charge_mode": {
+        "default": "mdi:ev-station"
+      },
+      "phase_setting": {
+        "default": "mdi:ev-station"
+      }
+    },
+    "switch": {
+      "charge_from_grid": {
+        "default": "mdi:transmission-tower-import"
+      }
+    }
+  }
+}

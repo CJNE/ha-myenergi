@@ -49,41 +49,35 @@ def _has_fault(zappi: Zappi) -> bool | None:
 ZAPPI_SENSORS = (
     MyenergiBinarySensorDescription(
         key="update_available",
-        name="Update available",
+        translation_key="update_available",
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MyenergiBinarySensorDescription(
-        key="charge_when_locked", name="Charge when locked"
+        key="charge_when_locked", translation_key="charge_when_locked"
     ),
-    MyenergiBinarySensorDescription(key="locked", name="Locked"),
+    MyenergiBinarySensorDescription(key="locked", translation_key="locked"),
     MyenergiBinarySensorDescription(
-        key="lock_when_pluggedin", name="Lock when plugged in"
-    ),
-    MyenergiBinarySensorDescription(
-        key="lock_when_unplugged", name="Lock when unplugged"
+        key="lock_when_pluggedin", translation_key="lock_when_pluggedin"
     ),
     MyenergiBinarySensorDescription(
-        key="bsm", name="Manual boost", icon="mdi:ev-station"
+        key="lock_when_unplugged", translation_key="lock_when_unplugged"
     ),
-    MyenergiBinarySensorDescription(
-        key="bss", name="Smart boost", icon="mdi:ev-station"
-    ),
-    MyenergiBinarySensorDescription(
-        key="bst", name="Timed boost", icon="mdi:ev-station"
-    ),
+    MyenergiBinarySensorDescription(key="bsm", translation_key="manual_boost"),
+    MyenergiBinarySensorDescription(key="bss", translation_key="smart_boost"),
+    MyenergiBinarySensorDescription(key="bst", translation_key="timed_boost"),
     MyenergiBinarySensorDescription(
         key="plugged_in",
-        name="Plugged in",
+        translation_key="plugged_in",
         device_class=BinarySensorDeviceClass.PLUG,
     ),
     MyenergiBinarySensorDescription(
         key="is_charging",
-        name="Charging",
+        translation_key="charging",
         device_class=BinarySensorDeviceClass.BATTERY_CHARGING,
     ),
     MyenergiBinarySensorDescription(
         key="problem",
-        name="Problem",
+        translation_key="problem",
         device_class=BinarySensorDeviceClass.PROBLEM,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_has_fault,
@@ -91,8 +85,8 @@ ZAPPI_SENSORS = (
 )
 
 EDDI_SENSORS = (
-    MyenergiBinarySensorDescription(key="r1a", name="Relay 1"),
-    MyenergiBinarySensorDescription(key="r2a", name="Relay 2"),
+    MyenergiBinarySensorDescription(key="r1a", translation_key="relay_1"),
+    MyenergiBinarySensorDescription(key="r2a", translation_key="relay_2"),
 )
 
 # The binary sensors that only one kind of device has
@@ -100,7 +94,7 @@ SENSORS_PER_KIND = {ZAPPI: ZAPPI_SENSORS, EDDI: EDDI_SENSORS}
 
 CONNECTION = MyenergiBinarySensorDescription(
     key="connection",
-    name="Connection",
+    translation_key="connection",
     device_class=BinarySensorDeviceClass.CONNECTIVITY,
     entity_category=EntityCategory.DIAGNOSTIC,
 )
@@ -142,7 +136,7 @@ async def async_setup_entry(
 class CloudConnectionBinarySensor(MyenergiHubEntity, BinarySensorEntity):
     """On while the myenergi cloud answers the polls."""
 
-    _attr_name = "Cloud connection"
+    _attr_translation_key = "cloud_connection"
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
@@ -172,8 +166,6 @@ class CloudConnectionBinarySensor(MyenergiHubEntity, BinarySensorEntity):
 
 class TomorrowPricesBinarySensor(MyenergiTariffEntity, BinarySensorEntity):
     """On when the prices of tomorrow are known."""
-
-    _attr_icon = "mdi:cash-clock"
 
     @property
     @override

@@ -25,13 +25,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:transmission-tower-import',
+    'original_icon': None,
     'original_name': 'Charging from the grid',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_from_grid',
     'unique_id': '77889900ab-10000041-charge_from_grid',
     'unit_of_measurement': None,
   })
@@ -40,7 +40,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Charging from the grid',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:transmission-tower-import',
       'integration': 'myenergi',
     }),
     'context': <ANY>,

@@ -136,12 +136,83 @@
   },
   "entity": {
     "binary_sensor": {
+      "charge_when_locked": {
+        "name": "Charge when locked"
+      },
+      "charging": {
+        "name": "Charging"
+      },
+      "cloud_connection": {
+        "name": "Cloud connection"
+      },
+      "connection": {
+        "name": "Connection"
+      },
+      "lock_when_pluggedin": {
+        "name": "Lock when plugged in"
+      },
+      "lock_when_unplugged": {
+        "name": "Lock when unplugged"
+      },
+      "locked": {
+        "name": "Locked"
+      },
+      "manual_boost": {
+        "name": "Manual boost"
+      },
+      "plugged_in": {
+        "name": "Plugged in"
+      },
+      "problem": {
+        "name": "Problem"
+      },
+      "relay_1": {
+        "name": "Relay 1"
+      },
+      "relay_2": {
+        "name": "Relay 2"
+      },
+      "smart_boost": {
+        "name": "Smart boost"
+      },
+      "timed_boost": {
+        "name": "Timed boost"
+      },
       "tomorrow_prices": {
         "name": "Import prices for tomorrow"
+      },
+      "update_available": {
+        "name": "Update available"
+      }
+    },
+    "button": {
+      "clear_last_error": {
+        "name": "Clear last error"
+      }
+    },
+    "number": {
+      "charge_target": {
+        "name": "Charge target"
+      },
+      "device_priority": {
+        "name": "Device priority"
+      },
+      "heater_priority": {
+        "name": "Heater priority"
+      },
+      "minimum_green_level": {
+        "name": "Minimum green level"
       }
     },
     "select": {
+      "charge_mode": {
+        "name": "Charging mode"
+      },
+      "operating_mode": {
+        "name": "Operating mode"
+      },
       "phase_setting": {
+        "name": "Phase switching",
         "state": {
           "1": "1",
           "3": "3",
@@ -150,26 +221,31 @@
       }
     },
     "sensor": {
+      "average_price_today": {
+        "name": "Average import price today"
+      },
       "energy_supplier": {
         "name": "Energy supplier"
       },
       "energy_tariff": {
         "name": "Energy tariff"
       },
+      "highest_price_today": {
+        "name": "Highest import price today"
+      },
       "import_price": {
         "name": "Import price"
-      },
-      "next_price": {
-        "name": "Next import price"
       },
       "lowest_price_today": {
         "name": "Lowest import price today"
       },
-      "highest_price_today": {
-        "name": "Highest import price today"
-      },
-      "average_price_today": {
-        "name": "Average import price today"
+      "next_price": {
+        "name": "Next import price"
+      }
+    },
+    "switch": {
+      "charge_from_grid": {
+        "name": "Charging from the grid"
       }
     }
   },

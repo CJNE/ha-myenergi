@@ -10,6 +10,8 @@ from homeassistant.const import ATTR_FRIENDLY_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.icon import async_get_icons
+from homeassistant.helpers.translation import async_get_translations
 from pymyenergi.exceptions import TimeoutException
 
 from custom_components.myenergi import DOMAIN
@@ -165,3 +167,20 @@ async def test_unload_cancels_the_polls_after_a_command(
         await next_poll(hass, freezer, timedelta(seconds=20))
 
     assert refresh.await_count == 0
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_every_icon_belongs_to_a_named_entity(hass: HomeAssistant) -> None:
+    """A key in icons.json is spelled like the one in en.json, or no icon shows."""
+    icons = (await async_get_icons(hass, "entity", [DOMAIN]))[DOMAIN]
+    names = await async_get_translations(hass, "en", "entity", [DOMAIN])
+
+    without_name = [
+        f"{platform}.{key}"
+        for platform, keys in icons.items()
+        for key in keys
+        if f"component.{DOMAIN}.entity.{platform}.{key}.name" not in names
+    ]
+
+    assert icons
+    assert without_name == []
