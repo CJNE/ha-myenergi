@@ -25,13 +25,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:fraction-one-half',
+    'original_icon': None,
     'original_name': 'Active heater',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'active_heater',
     'unique_id': '77889900ab-10000001-active_heater',
     'unit_of_measurement': None,
   })
@@ -40,7 +40,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Active heater',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:fraction-one-half',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -88,7 +87,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_energy_session',
     'unique_id': '77889900ab-10000001-consumed_session',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -147,7 +146,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_energy_today',
     'unique_id': '77889900ab-10000001-energy_total',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -206,7 +205,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_power',
     'unique_id': '77889900ab-10000001-power-ct_internal_load',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -259,13 +258,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT1 internal load power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000001-ct1.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -275,7 +274,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 CT1 internal load power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -314,13 +312,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Firmware',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'firmware',
     'unique_id': '77889900ab-10000001-firmware_version',
     'unit_of_measurement': None,
   })
@@ -329,7 +327,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Firmware',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -377,7 +374,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'green_energy_today',
     'unique_id': '77889900ab-10000001-energy_green',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -437,7 +434,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_command',
     'unique_id': '77889900ab-10000001-command_status',
     'unit_of_measurement': None,
   })
@@ -494,7 +491,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_seen',
     'unique_id': '77889900ab-10000001-device_data_timestamp',
     'unit_of_measurement': None,
   })
@@ -540,13 +537,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Serial number',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'serial_number',
     'unique_id': '77889900ab-10000001-serial_number',
     'unit_of_measurement': None,
   })
@@ -555,7 +552,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Serial number',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -600,13 +596,13 @@
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
-    'original_icon': 'mdi:shower',
+    'original_icon': None,
     'original_name': 'Status',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'eddi_status',
     'unique_id': '77889900ab-10000001-status',
     'unit_of_measurement': None,
   })
@@ -616,7 +612,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 1 Status',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:shower',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'Paused',
@@ -660,13 +655,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:fraction-one-half',
+    'original_icon': None,
     'original_name': 'Active heater',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'active_heater',
     'unique_id': '77889900ab-10000002-active_heater',
     'unit_of_measurement': None,
   })
@@ -675,7 +670,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Active heater',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:fraction-one-half',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -723,7 +717,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_energy_session',
     'unique_id': '77889900ab-10000002-consumed_session',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -782,7 +776,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_energy_today',
     'unique_id': '77889900ab-10000002-energy_total',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -841,7 +835,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_power',
     'unique_id': '77889900ab-10000002-power-ct_internal_load',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -894,13 +888,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT1 internal load power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000002-ct1.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -910,7 +904,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 CT1 internal load power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -949,13 +942,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Firmware',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'firmware',
     'unique_id': '77889900ab-10000002-firmware_version',
     'unit_of_measurement': None,
   })
@@ -964,7 +957,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Firmware',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -1012,7 +1004,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'green_energy_today',
     'unique_id': '77889900ab-10000002-energy_green',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -1072,7 +1064,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_command',
     'unique_id': '77889900ab-10000002-command_status',
     'unit_of_measurement': None,
   })
@@ -1129,7 +1121,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_seen',
     'unique_id': '77889900ab-10000002-device_data_timestamp',
     'unit_of_measurement': None,
   })
@@ -1175,13 +1167,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Serial number',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'serial_number',
     'unique_id': '77889900ab-10000002-serial_number',
     'unit_of_measurement': None,
   })
@@ -1190,7 +1182,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Serial number',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -1235,13 +1226,13 @@
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
-    'original_icon': 'mdi:shower',
+    'original_icon': None,
     'original_name': 'Status',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'eddi_status',
     'unique_id': '77889900ab-10000002-status',
     'unit_of_measurement': None,
   })
@@ -1251,7 +1242,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Status',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:shower',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'Paused',
@@ -1300,13 +1290,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.TEMPERATURE: 'temperature'>,
-    'original_icon': 'mdi:thermometer',
+    'original_icon': None,
     'original_name': 'Tank 1 temperature',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'probe_temperature',
     'unique_id': '77889900ab-10000002-temp_2',
     'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
   })
@@ -1316,7 +1306,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Tank 1 temperature',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:thermometer',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
@@ -1360,13 +1349,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.TEMPERATURE: 'temperature'>,
-    'original_icon': 'mdi:thermometer',
+    'original_icon': None,
     'original_name': 'Tank 2 temperature',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'probe_temperature',
     'unique_id': '77889900ab-10000002-temp_1',
     'unit_of_measurement': <UnitOfTemperature.CELSIUS: '°C'>,
   })
@@ -1376,7 +1365,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'temperature',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Eddi 2 Tank 2 temperature',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:thermometer',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfTemperature.CELSIUS: '°C'>,
@@ -1420,13 +1408,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT1 generation & battery power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000011-ct1.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -1436,7 +1424,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 1 CT1 generation & battery power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -1480,13 +1467,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT2 generation & battery power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000011-ct2.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -1496,7 +1483,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 1 CT2 generation & battery power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -1540,13 +1526,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT3 generation & battery power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000011-ct3.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -1556,7 +1542,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 1 CT3 generation & battery power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -1595,13 +1580,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Firmware',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'firmware',
     'unique_id': '77889900ab-10000011-firmware_version',
     'unit_of_measurement': None,
   })
@@ -1610,7 +1595,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 1 Firmware',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -1658,7 +1642,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000011-power-ct_generation_&_battery',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -1712,7 +1696,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_seen',
     'unique_id': '77889900ab-10000011-device_data_timestamp',
     'unit_of_measurement': None,
   })
@@ -1758,13 +1742,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Serial number',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'serial_number',
     'unique_id': '77889900ab-10000011-serial_number',
     'unit_of_measurement': None,
   })
@@ -1773,7 +1757,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 1 Serial number',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -1815,13 +1798,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT1 generation power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000111-ct1.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -1831,7 +1814,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 2 CT1 generation power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -1875,13 +1857,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT2 generation & battery power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000111-ct2.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -1891,7 +1873,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 2 CT2 generation & battery power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -1930,13 +1911,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Firmware',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'firmware',
     'unique_id': '77889900ab-10000111-firmware_version',
     'unit_of_measurement': None,
   })
@@ -1945,7 +1926,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 2 Firmware',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -1993,7 +1973,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000111-power-ct_generation_&_battery',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -2052,7 +2032,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000111-power-ct_generation',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -2106,7 +2086,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_seen',
     'unique_id': '77889900ab-10000111-device_data_timestamp',
     'unit_of_measurement': None,
   })
@@ -2152,13 +2132,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Serial number',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'serial_number',
     'unique_id': '77889900ab-10000111-serial_number',
     'unit_of_measurement': None,
   })
@@ -2167,7 +2147,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Harvi 2 Serial number',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -2204,13 +2183,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Firmware',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'firmware',
     'unique_id': '77889900ab-hub-test_username-firmware_version',
     'unit_of_measurement': None,
   })
@@ -2219,7 +2198,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Firmware',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -2267,7 +2245,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'green_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_green',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -2326,7 +2304,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_export_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_exported',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -2379,13 +2357,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'Grid export power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_export_power',
     'unique_id': '77889900ab-hub-test_username-power_export',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -2395,7 +2373,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Grid export power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -2439,13 +2416,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.FREQUENCY: 'frequency'>,
-    'original_icon': 'mdi:sine-wave',
+    'original_icon': None,
     'original_name': 'Grid frequency',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_frequency',
     'unique_id': '77889900ab-hub-test_username-frequency_grid',
     'unit_of_measurement': <UnitOfFrequency.HERTZ: 'Hz'>,
   })
@@ -2455,7 +2432,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'frequency',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Grid frequency',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:sine-wave',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfFrequency.HERTZ: 'Hz'>,
@@ -2505,7 +2481,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_import_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_imported',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -2558,13 +2534,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'Grid import power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_import_power',
     'unique_id': '77889900ab-hub-test_username-power_import',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -2574,7 +2550,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Grid import power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -2624,7 +2599,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_net_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_grid',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -2678,13 +2653,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'Grid power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_power',
     'unique_id': '77889900ab-hub-test_username-power_grid',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -2694,7 +2669,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Grid power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -2738,13 +2712,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.VOLTAGE: 'voltage'>,
-    'original_icon': 'mdi:lightning-bolt',
+    'original_icon': None,
     'original_name': 'Grid voltage',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_voltage',
     'unique_id': '77889900ab-hub-test_username-voltage_grid',
     'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
   })
@@ -2754,7 +2728,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Grid voltage',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:lightning-bolt',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
@@ -2804,7 +2777,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'home_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_home',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -2858,13 +2831,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'Home power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'home_power',
     'unique_id': '77889900ab-hub-test_username-consumption_home',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -2874,7 +2847,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Home power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -2924,7 +2896,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'house_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_house',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -2978,13 +2950,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'House power (corrected)',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'house_power',
     'unique_id': '77889900ab-hub-test_username-house_power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -2994,7 +2966,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House power (corrected)',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -3033,13 +3004,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Serial number',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'serial_number',
     'unique_id': '77889900ab-hub-test_username-serial_number',
     'unit_of_measurement': None,
   })
@@ -3048,7 +3019,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Serial number',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -3096,7 +3066,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'solar_generation_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_generated',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -3149,13 +3119,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'Solar generation power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'solar_generation_power',
     'unique_id': '77889900ab-hub-test_username-power_generation',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -3165,7 +3135,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Solar generation power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -3209,13 +3178,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'Total charging power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'total_charging_power',
     'unique_id': '77889900ab-hub-test_username-power_charging',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -3225,7 +3194,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Total charging power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -3267,13 +3235,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.ENERGY: 'energy'>,
-    'original_icon': 'mdi:rocket-launch',
+    'original_icon': None,
     'original_name': 'Boost amount',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'boost_amount',
     'unique_id': '77889900ab-10000021-boost_amount',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -3283,7 +3251,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Boost amount',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:rocket-launch',
       'integration': 'myenergi',
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
     }),
@@ -3332,7 +3299,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_energy_session',
     'unique_id': '77889900ab-10000021-charge_added',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -3391,7 +3358,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_energy_today',
     'unique_id': '77889900ab-10000021-energy_total',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -3450,7 +3417,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_power',
     'unique_id': '77889900ab-10000021-power-ct_internal_load',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -3505,13 +3472,13 @@
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Charger status',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charger_status',
     'unique_id': '77889900ab-10000021-status',
     'unit_of_measurement': None,
   })
@@ -3521,7 +3488,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Charger status',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'Paused',
@@ -3569,13 +3535,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT1 internal load power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000021-ct1.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -3585,7 +3551,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 CT1 internal load power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -3629,13 +3594,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT2 internal load power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000021-ct2.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -3645,7 +3610,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 CT2 internal load power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -3689,13 +3653,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT3 internal load power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000021-ct3.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -3705,7 +3669,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 CT3 internal load power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -3749,13 +3712,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT4 grid power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000021-ct4.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -3765,7 +3728,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 CT4 grid power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -3809,13 +3771,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT5 grid power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000021-ct5.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -3825,7 +3787,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 CT5 grid power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -3869,13 +3830,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT6 grid power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000021-ct6.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -3885,7 +3846,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 CT6 grid power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -3933,13 +3893,13 @@
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
-    'original_icon': 'mdi:ev-plug-type2',
+    'original_icon': None,
     'original_name': 'EV status',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'ev_status',
     'unique_id': '77889900ab-10000021-plug_status',
     'unit_of_measurement': None,
   })
@@ -3949,7 +3909,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 EV status',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-plug-type2',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'EV Disconnected',
@@ -3994,13 +3953,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Firmware',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'firmware',
     'unique_id': '77889900ab-10000021-firmware_version',
     'unit_of_measurement': None,
   })
@@ -4009,7 +3968,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Firmware',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -4057,7 +4015,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'green_energy_today',
     'unique_id': '77889900ab-10000021-energy_green',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -4117,7 +4075,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_command',
     'unique_id': '77889900ab-10000021-command_status',
     'unit_of_measurement': None,
   })
@@ -4168,13 +4126,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:alert-circle-outline',
+    'original_icon': None,
     'original_name': 'Last error',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_error',
     'unique_id': '77889900ab-10000021-last_error',
     'unit_of_measurement': None,
   })
@@ -4183,7 +4141,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Last error',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:alert-circle-outline',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -4226,7 +4183,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_seen',
     'unique_id': '77889900ab-10000021-device_data_timestamp',
     'unit_of_measurement': None,
   })
@@ -4278,7 +4235,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'number_of_phases',
     'unique_id': '77889900ab-10000021-num_phases',
     'unit_of_measurement': None,
   })
@@ -4329,7 +4286,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'pwm',
     'unique_id': '77889900ab-10000021-pwm',
     'unit_of_measurement': '%',
   })
@@ -4375,13 +4332,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Serial number',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'serial_number',
     'unique_id': '77889900ab-10000021-serial_number',
     'unit_of_measurement': None,
   })
@@ -4390,7 +4347,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Serial number',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -4430,13 +4386,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.ENERGY: 'energy'>,
-    'original_icon': 'mdi:rocket-launch',
+    'original_icon': None,
     'original_name': 'Smart boost amount',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'smart_boost_amount',
     'unique_id': '77889900ab-10000021-smart_boost_amount',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -4446,7 +4402,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Smart boost amount',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:rocket-launch',
       'integration': 'myenergi',
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
     }),
@@ -4484,13 +4439,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:clock-end',
+    'original_icon': None,
     'original_name': 'Smart boost ready by',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'smart_boost_ready_by',
     'unique_id': '77889900ab-10000021-smart_boost_ready_by',
     'unit_of_measurement': None,
   })
@@ -4499,7 +4454,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Smart boost ready by',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:clock-end',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -4544,13 +4498,13 @@
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Status',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'zappi_status',
     'unique_id': '77889900ab-10000021-overall_status',
     'unit_of_measurement': None,
   })
@@ -4560,7 +4514,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Status',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'Disconnected',
@@ -4647,13 +4600,13 @@
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Status detailed',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'zappi_status_detailed',
     'unique_id': '77889900ab-10000021-status_detailed',
     'unit_of_measurement': None,
   })
@@ -4663,7 +4616,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 1 Status detailed',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'EV disconnected',
@@ -4745,13 +4697,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.ENERGY: 'energy'>,
-    'original_icon': 'mdi:rocket-launch',
+    'original_icon': None,
     'original_name': 'Boost amount',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'boost_amount',
     'unique_id': '77889900ab-10000321-boost_amount',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -4761,7 +4713,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Boost amount',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:rocket-launch',
       'integration': 'myenergi',
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
     }),
@@ -4810,7 +4761,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_energy_session',
     'unique_id': '77889900ab-10000321-charge_added',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -4869,7 +4820,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_energy_today',
     'unique_id': '77889900ab-10000321-energy_total',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -4928,7 +4879,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_power',
     'unique_id': '77889900ab-10000321-power-ct_internal_load',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -4983,13 +4934,13 @@
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Charger status',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charger_status',
     'unique_id': '77889900ab-10000321-status',
     'unit_of_measurement': None,
   })
@@ -4999,7 +4950,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Charger status',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'Paused',
@@ -5047,13 +4997,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT1 internal load power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000321-ct1.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -5063,7 +5013,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 CT1 internal load power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -5107,13 +5056,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT2 internal load power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000321-ct2.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -5123,7 +5072,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 CT2 internal load power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -5167,13 +5115,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'CT3 internal load power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'clamp_power',
     'unique_id': '77889900ab-10000321-ct3.power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -5183,7 +5131,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 CT3 internal load power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -5231,13 +5178,13 @@
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
-    'original_icon': 'mdi:ev-plug-type2',
+    'original_icon': None,
     'original_name': 'EV status',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'ev_status',
     'unique_id': '77889900ab-10000321-plug_status',
     'unit_of_measurement': None,
   })
@@ -5247,7 +5194,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 EV status',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-plug-type2',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'EV Disconnected',
@@ -5292,13 +5238,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Firmware',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'firmware',
     'unique_id': '77889900ab-10000321-firmware_version',
     'unit_of_measurement': None,
   })
@@ -5307,7 +5253,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Firmware',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -5355,7 +5300,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'green_energy_today',
     'unique_id': '77889900ab-10000321-energy_green',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -5415,7 +5360,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_command',
     'unique_id': '77889900ab-10000321-command_status',
     'unit_of_measurement': None,
   })
@@ -5466,13 +5411,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:alert-circle-outline',
+    'original_icon': None,
     'original_name': 'Last error',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_error',
     'unique_id': '77889900ab-10000321-last_error',
     'unit_of_measurement': None,
   })
@@ -5481,7 +5426,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Last error',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:alert-circle-outline',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -5524,7 +5468,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_seen',
     'unique_id': '77889900ab-10000321-device_data_timestamp',
     'unit_of_measurement': None,
   })
@@ -5576,7 +5520,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'number_of_phases',
     'unique_id': '77889900ab-10000321-num_phases',
     'unit_of_measurement': None,
   })
@@ -5627,7 +5571,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'pwm',
     'unique_id': '77889900ab-10000321-pwm',
     'unit_of_measurement': '%',
   })
@@ -5673,13 +5617,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Serial number',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'serial_number',
     'unique_id': '77889900ab-10000321-serial_number',
     'unit_of_measurement': None,
   })
@@ -5688,7 +5632,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Serial number',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -5728,13 +5671,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.ENERGY: 'energy'>,
-    'original_icon': 'mdi:rocket-launch',
+    'original_icon': None,
     'original_name': 'Smart boost amount',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'smart_boost_amount',
     'unique_id': '77889900ab-10000321-smart_boost_amount',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -5744,7 +5687,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Smart boost amount',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:rocket-launch',
       'integration': 'myenergi',
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
     }),
@@ -5782,13 +5724,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:clock-end',
+    'original_icon': None,
     'original_name': 'Smart boost ready by',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'smart_boost_ready_by',
     'unique_id': '77889900ab-10000321-smart_boost_ready_by',
     'unit_of_measurement': None,
   })
@@ -5797,7 +5739,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Smart boost ready by',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:clock-end',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -5842,13 +5783,13 @@
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Status',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'zappi_status',
     'unique_id': '77889900ab-10000321-overall_status',
     'unit_of_measurement': None,
   })
@@ -5858,7 +5799,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Status',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'Disconnected',
@@ -5945,13 +5885,13 @@
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
-    'original_icon': 'mdi:ev-station',
+    'original_icon': None,
     'original_name': 'Status detailed',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'zappi_status_detailed',
     'unique_id': '77889900ab-10000321-status_detailed',
     'unit_of_measurement': None,
   })
@@ -5961,7 +5901,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Zappi 2 Status detailed',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:ev-station',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'EV disconnected',
@@ -6051,7 +5990,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'battery_charge_energy_today',
     'unique_id': '77889900ab-10000041-battery_charge',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -6110,7 +6049,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'battery_discharge_energy_today',
     'unique_id': '77889900ab-10000041-battery_discharge',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -6158,13 +6097,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'Battery size',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'battery_size',
     'unique_id': '77889900ab-10000041-battery_size',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -6173,7 +6112,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Battery size',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
     }),
@@ -6220,7 +6158,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'charge_target',
     'unique_id': '77889900ab-10000041-charge_target',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -6267,13 +6205,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Firmware',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'firmware',
     'unique_id': '77889900ab-10000041-firmware_version',
     'unit_of_measurement': None,
   })
@@ -6282,7 +6220,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Firmware',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -6324,13 +6261,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.FREQUENCY: 'frequency'>,
-    'original_icon': 'mdi:sine-wave',
+    'original_icon': None,
     'original_name': 'Frequency',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'frequency',
     'unique_id': '77889900ab-10000041-supply_frequency',
     'unit_of_measurement': <UnitOfFrequency.HERTZ: 'Hz'>,
   })
@@ -6340,7 +6277,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'frequency',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Frequency',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:sine-wave',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfFrequency.HERTZ: 'Hz'>,
@@ -6379,13 +6315,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'Inverter size',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'inverter_size',
     'unique_id': '77889900ab-10000041-inverter_size',
     'unit_of_measurement': <UnitOfPower.KILO_WATT: 'kW'>,
   })
@@ -6394,7 +6330,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Inverter size',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.KILO_WATT: 'kW'>,
     }),
@@ -6444,7 +6379,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_command',
     'unique_id': '77889900ab-10000041-command_status',
     'unit_of_measurement': None,
   })
@@ -6501,7 +6436,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'last_seen',
     'unique_id': '77889900ab-10000041-device_data_timestamp',
     'unit_of_measurement': None,
   })
@@ -6547,13 +6482,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Serial number',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'serial_number',
     'unique_id': '77889900ab-10000041-serial_number',
     'unit_of_measurement': None,
   })
@@ -6562,7 +6497,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Serial number',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -6607,7 +6541,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'state_of_charge',
     'unique_id': '77889900ab-10000041-state_of_charge',
     'unit_of_measurement': '%',
   })
@@ -6666,13 +6600,13 @@
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
-    'original_icon': 'mdi:home-battery',
+    'original_icon': None,
     'original_name': 'Status',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'libbi_status',
     'unique_id': '77889900ab-10000041-overall_status',
     'unit_of_measurement': None,
   })
@@ -6682,7 +6616,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Status',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:home-battery',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'Charging',
@@ -6802,13 +6735,13 @@
     'options': dict({
     }),
     'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
-    'original_icon': 'mdi:home-battery',
+    'original_icon': None,
     'original_name': 'Status detailed',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'libbi_status_detailed',
     'unique_id': '77889900ab-10000041-status',
     'unit_of_measurement': None,
   })
@@ -6818,7 +6751,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Status detailed',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:home-battery',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
         'Off',
@@ -6936,7 +6868,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'usable_battery_capacity',
     'unique_id': '77889900ab-10000041-usable_battery_capacity',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -6988,13 +6920,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.VOLTAGE: 'voltage'>,
-    'original_icon': 'mdi:lightning-bolt',
+    'original_icon': None,
     'original_name': 'Voltage',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'voltage',
     'unique_id': '77889900ab-10000041-supply_voltage',
     'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
   })
@@ -7004,7 +6936,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Voltage',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:lightning-bolt',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
@@ -7043,13 +6974,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Firmware',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'firmware',
     'unique_id': '77889900ab-hub-test_username-firmware_version',
     'unit_of_measurement': None,
   })
@@ -7058,7 +6989,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Firmware',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -7106,7 +7036,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'green_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_green',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -7165,7 +7095,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_export_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_exported',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -7218,13 +7148,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'Grid export power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_export_power',
     'unique_id': '77889900ab-hub-test_username-power_export',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -7234,7 +7164,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Grid export power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -7278,13 +7207,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.FREQUENCY: 'frequency'>,
-    'original_icon': 'mdi:sine-wave',
+    'original_icon': None,
     'original_name': 'Grid frequency',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_frequency',
     'unique_id': '77889900ab-hub-test_username-frequency_grid',
     'unit_of_measurement': <UnitOfFrequency.HERTZ: 'Hz'>,
   })
@@ -7294,7 +7223,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'frequency',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Grid frequency',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:sine-wave',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfFrequency.HERTZ: 'Hz'>,
@@ -7344,7 +7272,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_import_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_imported',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -7397,13 +7325,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'Grid import power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_import_power',
     'unique_id': '77889900ab-hub-test_username-power_import',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -7413,7 +7341,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Grid import power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -7463,7 +7390,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_net_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_grid',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -7517,13 +7444,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'Grid power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_power',
     'unique_id': '77889900ab-hub-test_username-power_grid',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -7533,7 +7460,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Grid power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -7577,13 +7503,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.VOLTAGE: 'voltage'>,
-    'original_icon': 'mdi:lightning-bolt',
+    'original_icon': None,
     'original_name': 'Grid voltage',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'grid_voltage',
     'unique_id': '77889900ab-hub-test_username-voltage_grid',
     'unit_of_measurement': <UnitOfElectricPotential.VOLT: 'V'>,
   })
@@ -7593,7 +7519,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'voltage',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Grid voltage',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:lightning-bolt',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfElectricPotential.VOLT: 'V'>,
@@ -7643,7 +7568,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'home_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_home',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -7697,13 +7622,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'Home power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'home_power',
     'unique_id': '77889900ab-hub-test_username-consumption_home',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -7713,7 +7638,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Home power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -7763,7 +7687,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'house_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_house',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -7817,13 +7741,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'House power (corrected)',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'house_power',
     'unique_id': '77889900ab-hub-test_username-house_power',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -7833,7 +7757,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House power (corrected)',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,
@@ -7872,13 +7795,13 @@
     'options': dict({
     }),
     'original_device_class': None,
-    'original_icon': 'mdi:numeric',
+    'original_icon': None,
     'original_name': 'Serial number',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'serial_number',
     'unique_id': '77889900ab-hub-test_username-serial_number',
     'unit_of_measurement': None,
   })
@@ -7887,7 +7810,6 @@
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Serial number',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:numeric',
       'integration': 'myenergi',
     }),
     'context': <ANY>,
@@ -7935,7 +7857,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'solar_generation_energy_today',
     'unique_id': '77889900ab-hub-test_username-energy_generated',
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
@@ -7988,13 +7910,13 @@
       }),
     }),
     'original_device_class': <SensorDeviceClass.POWER: 'power'>,
-    'original_icon': 'mdi:flash',
+    'original_icon': None,
     'original_name': 'Solar generation power',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'solar_generation_power',
     'unique_id': '77889900ab-hub-test_username-power_generation',
     'unit_of_measurement': <UnitOfPower.WATT: 'W'>,
   })
@@ -8004,7 +7926,6 @@
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'power',
       <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site Solar generation power',
-      <EntityStateAttribute.ICON: 'icon'>: 'mdi:flash',
       'integration': 'myenergi',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfPower.WATT: 'W'>,

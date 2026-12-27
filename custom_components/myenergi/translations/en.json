@@ -221,8 +221,59 @@
       }
     },
     "sensor": {
+      "active_heater": {
+        "name": "Active heater"
+      },
       "average_price_today": {
         "name": "Average import price today"
+      },
+      "battery_charge_energy_today": {
+        "name": "Battery charge energy today"
+      },
+      "battery_charge_power": {
+        "name": "Battery charge power"
+      },
+      "battery_discharge_energy_today": {
+        "name": "Battery discharge energy today"
+      },
+      "battery_discharge_power": {
+        "name": "Battery discharge power"
+      },
+      "battery_power": {
+        "name": "Battery power"
+      },
+      "battery_size": {
+        "name": "Battery size"
+      },
+      "boost_amount": {
+        "name": "Boost amount"
+      },
+      "charge_energy_session": {
+        "name": "Charge energy session"
+      },
+      "charge_energy_today": {
+        "name": "Charge energy today"
+      },
+      "charge_power": {
+        "name": "Charge power"
+      },
+      "charge_target": {
+        "name": "Charge target energy"
+      },
+      "charger_status": {
+        "name": "Charger status"
+      },
+      "clamp_energy_today": {
+        "name": "{clamp} energy today"
+      },
+      "clamp_net_energy_today": {
+        "name": "{clamp} net energy today"
+      },
+      "clamp_power": {
+        "name": "{clamp} power"
+      },
+      "eddi_status": {
+        "name": "Status"
       },
       "energy_supplier": {
         "name": "Energy supplier"
@@ -230,17 +281,125 @@
       "energy_tariff": {
         "name": "Energy tariff"
       },
+      "ev_status": {
+        "name": "EV status"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "frequency": {
+        "name": "Frequency"
+      },
+      "green_energy_today": {
+        "name": "Green energy today"
+      },
+      "grid_export_energy_today": {
+        "name": "Grid export energy today"
+      },
+      "grid_export_power": {
+        "name": "Grid export power"
+      },
+      "grid_frequency": {
+        "name": "Grid frequency"
+      },
+      "grid_import_energy_today": {
+        "name": "Grid import energy today"
+      },
+      "grid_import_power": {
+        "name": "Grid import power"
+      },
+      "grid_net_energy_today": {
+        "name": "Grid net energy today"
+      },
+      "grid_power": {
+        "name": "Grid power"
+      },
+      "grid_voltage": {
+        "name": "Grid voltage"
+      },
       "highest_price_today": {
         "name": "Highest import price today"
       },
+      "home_energy_today": {
+        "name": "Home energy today"
+      },
+      "home_power": {
+        "name": "Home power"
+      },
+      "house_energy_today": {
+        "name": "House energy today (corrected)"
+      },
+      "house_power": {
+        "name": "House power (corrected)"
+      },
       "import_price": {
         "name": "Import price"
+      },
+      "inverter_size": {
+        "name": "Inverter size"
+      },
+      "last_command": {
+        "name": "Last command"
+      },
+      "last_error": {
+        "name": "Last error"
+      },
+      "last_seen": {
+        "name": "Last seen"
+      },
+      "libbi_status": {
+        "name": "Status"
+      },
+      "libbi_status_detailed": {
+        "name": "Status detailed"
       },
       "lowest_price_today": {
         "name": "Lowest import price today"
       },
       "next_price": {
         "name": "Next import price"
+      },
+      "number_of_phases": {
+        "name": "Number of phases"
+      },
+      "probe_temperature": {
+        "name": "{probe} temperature"
+      },
+      "pwm": {
+        "name": "PWM"
+      },
+      "serial_number": {
+        "name": "Serial number"
+      },
+      "smart_boost_amount": {
+        "name": "Smart boost amount"
+      },
+      "smart_boost_ready_by": {
+        "name": "Smart boost ready by"
+      },
+      "solar_generation_energy_today": {
+        "name": "Solar generation energy today"
+      },
+      "solar_generation_power": {
+        "name": "Solar generation power"
+      },
+      "state_of_charge": {
+        "name": "State of charge"
+      },
+      "total_charging_power": {
+        "name": "Total charging power"
+      },
+      "usable_battery_capacity": {
+        "name": "Usable battery capacity"
+      },
+      "voltage": {
+        "name": "Voltage"
+      },
+      "zappi_status": {
+        "name": "Status"
+      },
+      "zappi_status_detailed": {
+        "name": "Status detailed"
       }
     },
     "switch": {

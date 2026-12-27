@@ -92,7 +92,7 @@ class MyenergiSensorDescription(SensorEntityDescription):
     # Keep a sensor an older version created, even if exists_fn now says no
     keep_existing: bool = False
     # For names that include a clamp or probe name from the device
-    name_fn: Callable[[Any], str] | None = None
+    placeholders_fn: Callable[[Any], dict[str, str]] | None = None
     # Energy from the cloud totals, and whether those are complete enough for it
     balance_fn: Callable[[Any], float | None] | None = None
     has_balance_fn: Callable[[Any], bool] = lambda _: False
@@ -119,30 +119,28 @@ PRICE_SENSORS = (
 )
 
 
-def _power(
-    key: str, name: str | None = None, **kwargs: Any
-) -> MyenergiSensorDescription:
+def _power(key: str, translation_key: str, **kwargs: Any) -> MyenergiSensorDescription:
     """A power sensor in watt."""
     return MyenergiSensorDescription(
         key=key,
-        name=name,
+        translation_key=translation_key,
         device_class=SensorDeviceClass.POWER,
         native_unit_of_measurement=UnitOfPower.WATT,
         state_class=SensorStateClass.MEASUREMENT,
-        **{"icon": "mdi:flash", **kwargs},
+        **kwargs,
     )
 
 
 def _energy(
     key: str,
-    name: str,
+    translation_key: str,
     state_class: SensorStateClass = SensorStateClass.TOTAL_INCREASING,
     **kwargs: Any,
 ) -> MyenergiSensorDescription:
     """An energy counter in kWh."""
     return MyenergiSensorDescription(
         key=key,
-        name=name,
+        translation_key=translation_key,
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         state_class=state_class,
@@ -153,7 +151,7 @@ def _energy(
 def _green_energy() -> MyenergiSensorDescription:
     """The cloud's green energy, off by default: it can include grid energy."""
     return _energy(
-        "energy_green", "Green energy today", entity_registry_enabled_default=False
+        "energy_green", "green_energy_today", entity_registry_enabled_default=False
     )
 
 
@@ -176,32 +174,33 @@ def _is_external(clamp_key: str, kind: str) -> bool:
     return kind != HARVI and clamp_key not in OWN_CLAMP_TYPES
 
 
-def _clamp_total_name(clamp_key: str, kind: str, measured: str) -> str:
-    """The name of a clamp total: "ct_storage" is "Storage power" on a Harvi.
+def _clamp_total_name(clamp_key: str, kind: str) -> str:
+    """The name of all clamps of one type: "ct_storage" is "Storage" on a Harvi.
 
-    On another device it is "CT total storage power", as it is not about the device.
+    On another device it is "CT total storage", as it is not about the device.
     """
     # Clamps measure AC, so only DC is named
     words = clamp_key.removeprefix("ct_").removeprefix("ac_").split("_")
     label = " ".join(word.upper() if word in ("dc", "dcpv") else word for word in words)
     if _is_external(clamp_key, kind):
-        return f"CT total {label} {measured}"
-    return f"{label[0].upper()}{label[1:]} {measured}"
+        return f"CT total {label}"
+    return f"{label[0].upper()}{label[1:]}"
 
 
 def _clamp_name(number: int, device: BaseDevice) -> str:
-    """For example "CT1 internal load power"; "CT2 power" when it is not set up."""
+    """For example "CT1 internal load"; "CT2" when it is not set up."""
     name = getattr(device, f"ct{number}").name
     if name == "None":
-        return f"CT{number} power"
-    return f"CT{number} {_clamp_type(name)} power"
+        return f"CT{number}"
+    return f"CT{number} {_clamp_type(name)}"
 
 
 def _clamp(number: int, **kwargs: Any) -> MyenergiSensorDescription:
     """The power of one clamp that is set up, named after what it measures."""
     return _power(
         f"ct{number}.power",
-        name_fn=lambda device: _clamp_name(number, device),
+        "clamp_power",
+        placeholders_fn=lambda device: {"clamp": _clamp_name(number, device)},
         entity_category=EntityCategory.DIAGNOSTIC,
         exists_fn=lambda device: getattr(device, f"ct{number}").name != "None",
         **kwargs,
@@ -211,8 +210,8 @@ def _clamp(number: int, **kwargs: Any) -> MyenergiSensorDescription:
 def _status(
     field: str,
     names: Iterable[str],
+    translation_key: str,
     key: str = "status",
-    name: str = "Status",
     read: Callable[[Any], str | None] | None = None,
     **kwargs: Any,
 ) -> MyenergiSensorDescription:
@@ -237,7 +236,7 @@ def _status(
 
     return MyenergiSensorDescription(
         key=key,
-        name=name,
+        translation_key=translation_key,
         device_class=SensorDeviceClass.ENUM,
         options=options,
         value_fn=value,
@@ -315,19 +314,21 @@ def _temperature(number: int) -> MyenergiSensorDescription:
 
     return MyenergiSensorDescription(
         key=f"temp_{number}",
-        name_fn=lambda device: f"{getattr(device, f'temp_name_{number}')} temperature",
+        translation_key="probe_temperature",
+        placeholders_fn=lambda device: {
+            "probe": getattr(device, f"temp_name_{number}")
+        },
         device_class=SensorDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         suggested_display_precision=0,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
-        icon="mdi:thermometer",
         value_fn=value,
         exists_fn=lambda device: value(device) is not None,
     )
 
 
-def _boost_amount(key: str, name: str) -> MyenergiSensorDescription:
+def _boost_amount(key: str) -> MyenergiSensorDescription:
     """A boost amount; the cloud sends -1 when none is set."""
 
     def value(device: BaseDevice) -> float | None:
@@ -336,24 +337,23 @@ def _boost_amount(key: str, name: str) -> MyenergiSensorDescription:
 
     return MyenergiSensorDescription(
         key=key,
-        name=name,
+        translation_key=key,
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        icon="mdi:rocket-launch",
         value_fn=value,
     )
 
 
 def _ct_group_power(key: str, kind: str) -> MyenergiSensorDescription:
     """The total power of all clamps of one type."""
-    name = _clamp_total_name(key, kind, "power")
+    translation_key = "clamp_power"
     if key == "ct_internal_load":
         # What the device itself uses; a Libbi also gives power back
-        name = "Battery power" if kind == LIBBI else "Charge power"
+        translation_key = "battery_power" if kind == LIBBI else "charge_power"
     return _power(
         f"power-{key}",
-        name,
-        icon=None,
+        translation_key,
+        placeholders_fn=lambda _: {"clamp": _clamp_total_name(key, kind)},
         entity_category=(
             EntityCategory.DIAGNOSTIC if _is_external(key, kind) else None
         ),
@@ -367,7 +367,8 @@ def _ct_group_energy(key: str, kind: str) -> MyenergiSensorDescription:
     is_net = "grid" in key or "battery" in key
     return _energy(
         key,
-        _clamp_total_name(key, kind, f"{'net ' if is_net else ''}energy today"),
+        "clamp_net_energy_today" if is_net else "clamp_energy_today",
+        placeholders_fn=lambda _: {"clamp": _clamp_total_name(key, kind)},
         # A net counter can go down, so it is not "total increasing"
         state_class=(
             SensorStateClass.TOTAL if is_net else SensorStateClass.TOTAL_INCREASING
@@ -404,74 +405,70 @@ def _grid_net_energy(coordinator: MyenergiDataUpdateCoordinator) -> float | None
 HUB_SENSORS = (
     MyenergiSensorDescription(
         key="firmware_version",
-        name="Firmware",
+        translation_key="firmware",
         entity_category=EntityCategory.DIAGNOSTIC,
-        icon="mdi:numeric",
     ),
     MyenergiSensorDescription(
         key="serial_number",
-        name="Serial number",
+        translation_key="serial_number",
         entity_category=EntityCategory.DIAGNOSTIC,
-        icon="mdi:numeric",
     ),
-    _power("power_grid", "Grid power"),
+    _power("power_grid", "grid_power"),
     _power(
         "power_export",
-        "Grid export power",
+        "grid_export_power",
         value_fn=_grid_export,
     ),
     _power(
         "power_import",
-        "Grid import power",
+        "grid_import_power",
         value_fn=_grid_import,
     ),
     MyenergiSensorDescription(
         key="voltage_grid",
-        name="Grid voltage",
+        translation_key="grid_voltage",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         suggested_display_precision=1,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
-        icon="mdi:lightning-bolt",
     ),
     MyenergiSensorDescription(
         key="frequency_grid",
-        name="Grid frequency",
+        translation_key="grid_frequency",
         device_class=SensorDeviceClass.FREQUENCY,
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
         suggested_display_precision=2,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
-        icon="mdi:sine-wave",
     ),
-    _energy("energy_imported", "Grid import energy today"),
-    _energy("energy_exported", "Grid export energy today"),
+    _energy("energy_imported", "grid_import_energy_today"),
+    _energy("energy_exported", "grid_export_energy_today"),
     _green_energy(),
-    _energy("energy_generated", "Solar generation energy today"),
-    _power("power_generation", "Solar generation power"),
+    _energy("energy_generated", "solar_generation_energy_today"),
+    _power("power_generation", "solar_generation_power"),
     _power(
         "power_charging",
-        "Total charging power",
+        "total_charging_power",
         exists_fn=lambda coordinator: CT_LOAD in coordinator.client.get_power_totals(),
     ),
     _power(
         "power_battery",
-        "Battery power",
+        "battery_power",
         exists_fn=lambda coordinator: (
             CT_BATTERY in coordinator.client.get_power_totals()
         ),
     ),
-    _power("consumption_home", "Home power"),
+    _power("consumption_home", "home_power"),
     # Home power with corrections, see house.py
     _power(
         "house_power",
-        "House power (corrected)",
+        "house_power",
         value_fn=lambda coordinator: coordinator.house.power,
     ),
     _energy(
         "energy_grid",
-        "Grid net energy today",
+        "grid_net_energy_today",
         # Goes down while you export
         state_class=SensorStateClass.TOTAL,
         value_fn=_grid_net_energy,
@@ -482,7 +479,7 @@ HUB_SENSORS = (
 # or else added up from this value, the power
 HOME_ENERGY = _energy(
     "energy_home",
-    "Home energy today",
+    "home_energy_today",
     # Home power can be negative for a moment, so the energy can go down
     state_class=SensorStateClass.TOTAL,
     value_fn=lambda coordinator: coordinator.client.consumption_home,
@@ -491,7 +488,7 @@ HOME_ENERGY = _energy(
 )
 HOUSE_ENERGY = _energy(
     "energy_house",
-    "House energy today (corrected)",
+    "house_energy_today",
     state_class=SensorStateClass.TOTAL,
     value_fn=lambda coordinator: coordinator.house.power,
     balance_fn=lambda coordinator: coordinator.house.energy,
@@ -512,22 +509,20 @@ def _smart_boost_ready_by(zappi: Zappi) -> str | None:
 COMMON_SENSORS = (
     MyenergiSensorDescription(
         key="device_data_timestamp",
-        name="Last seen",
+        translation_key="last_seen",
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=last_seen,
     ),
     MyenergiSensorDescription(
         key="firmware_version",
-        name="Firmware",
+        translation_key="firmware",
         entity_category=EntityCategory.DIAGNOSTIC,
-        icon="mdi:numeric",
     ),
     MyenergiSensorDescription(
         key="serial_number",
-        name="Serial number",
+        translation_key="serial_number",
         entity_category=EntityCategory.DIAGNOSTIC,
-        icon="mdi:numeric",
     ),
     # Older versions also created sensors for unused clamps 1 to 3
     _clamp(1, keep_existing=True),
@@ -538,27 +533,26 @@ COMMON_SENSORS = (
 LAST_COMMAND = _status(
     "cmt",
     ["Sending", "Done", "Failed"],
+    "last_command",
     key="command_status",
-    name="Last command",
     entity_category=EntityCategory.DIAGNOSTIC,
 )
 
 ZAPPI_EDDI_SENSORS = (
-    _energy("energy_total", "Charge energy today"),
+    _energy("energy_total", "charge_energy_today"),
     _green_energy(),
 )
 
 ZAPPI_SENSORS = (
     MyenergiSensorDescription(
         key="num_phases",
-        name="Number of phases",
+        translation_key="number_of_phases",
         # pymyenergi gives an empty text for a missing or unknown setting
         value_fn=lambda device: device.num_phases or None,
     ),
     MyenergiSensorDescription(
         key="overall_status",
-        name="Status",
-        icon="mdi:ev-station",
+        translation_key="zappi_status",
         device_class=SensorDeviceClass.ENUM,
         options=ZAPPI_OVERALL_OPTIONS,
         value_fn=_zappi_overall_status,
@@ -566,36 +560,32 @@ ZAPPI_SENSORS = (
     _status(
         "sta",
         ZAPPI_STATES,
-        name="Charger status",
-        icon="mdi:ev-station",
+        "charger_status",
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     _status(
         "zsh",
         ZSH_STATUS.values(),
+        "zappi_status_detailed",
         key="status_detailed",
-        name="Status detailed",
         read=_zappi_status_detailed,
-        icon="mdi:ev-station",
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     MyenergiSensorDescription(
-        key="pwm", name="PWM", native_unit_of_measurement=PERCENTAGE
+        key="pwm", translation_key="pwm", native_unit_of_measurement=PERCENTAGE
     ),
-    _energy("charge_added", "Charge energy session"),
+    _energy("charge_added", "charge_energy_session"),
     _status(
         "pst",
         PLUG_STATES.values(),
+        "ev_status",
         key="plug_status",
-        name="EV status",
-        icon="mdi:ev-plug-type2",
     ),
-    _boost_amount("smart_boost_amount", "Smart boost amount"),
-    _boost_amount("boost_amount", "Boost amount"),
+    _boost_amount("smart_boost_amount"),
+    _boost_amount("boost_amount"),
     MyenergiSensorDescription(
         key="smart_boost_ready_by",
-        name="Smart boost ready by",
-        icon="mdi:clock-end",
+        translation_key="smart_boost_ready_by",
         value_fn=_smart_boost_ready_by,
     ),
     _clamp(4),
@@ -604,11 +594,9 @@ ZAPPI_SENSORS = (
 )
 
 EDDI_SENSORS = (
-    _status("sta", EDDI_STATES, icon="mdi:shower"),
-    _energy("consumed_session", "Charge energy session"),
-    MyenergiSensorDescription(
-        key="active_heater", name="Active heater", icon="mdi:fraction-one-half"
-    ),
+    _status("sta", EDDI_STATES, "eddi_status"),
+    _energy("consumed_session", "charge_energy_session"),
+    MyenergiSensorDescription(key="active_heater", translation_key="active_heater"),
     _temperature(1),
     _temperature(2),
     # Only an Eddi+ has clamps 4 to 6
@@ -646,49 +634,45 @@ def _has_own_clamp(device: BaseDevice) -> bool:
 LIBBI_SENSORS = (
     MyenergiSensorDescription(
         key="state_of_charge",
-        name="State of charge",
+        translation_key="state_of_charge",
         device_class=SensorDeviceClass.BATTERY,
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
     MyenergiSensorDescription(
         key="supply_voltage",
-        name="Voltage",
+        translation_key="voltage",
         device_class=SensorDeviceClass.VOLTAGE,
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         suggested_display_precision=1,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
-        icon="mdi:lightning-bolt",
     ),
     MyenergiSensorDescription(
         key="supply_frequency",
-        name="Frequency",
+        translation_key="frequency",
         device_class=SensorDeviceClass.FREQUENCY,
         native_unit_of_measurement=UnitOfFrequency.HERTZ,
         suggested_display_precision=2,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
-        icon="mdi:sine-wave",
     ),
     MyenergiSensorDescription(
         key="inverter_size",
-        name="Inverter size",
+        translation_key="inverter_size",
         native_unit_of_measurement=UnitOfPower.KILO_WATT,
         entity_category=EntityCategory.DIAGNOSTIC,
-        icon="mdi:flash",
     ),
     MyenergiSensorDescription(
         key="battery_size",
-        name="Battery size",
+        translation_key="battery_size",
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         entity_category=EntityCategory.DIAGNOSTIC,
-        icon="mdi:flash",
     ),
     # For the battery capacity in the Energy dashboard
     MyenergiSensorDescription(
         key="usable_battery_capacity",
-        name="Usable battery capacity",
+        translation_key="usable_battery_capacity",
         device_class=SensorDeviceClass.ENERGY_STORAGE,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         suggested_display_precision=1,
@@ -697,8 +681,7 @@ LIBBI_SENSORS = (
     ),
     MyenergiSensorDescription(
         key="overall_status",
-        name="Status",
-        icon="mdi:home-battery",
+        translation_key="libbi_status",
         device_class=SensorDeviceClass.ENUM,
         options=LIBBI_OVERALL_OPTIONS,
         value_fn=_libbi_overall_status,
@@ -706,31 +689,30 @@ LIBBI_SENSORS = (
     _status(
         "sta",
         LIBBI_STATES.values(),
-        name="Status detailed",
-        icon="mdi:home-battery",
+        "libbi_status_detailed",
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
-    _energy("grid_import", "Grid import energy today"),
-    _energy("grid_export", "Grid export energy today"),
+    _energy("grid_import", "grid_import_energy_today"),
+    _energy("grid_export", "grid_export_energy_today"),
     _power(
         "battery_charge_power",
-        "Battery charge power",
+        "battery_charge_power",
         value_fn=_libbi_charge_power,
         exists_fn=_has_own_clamp,
     ),
     _power(
         "battery_discharge_power",
-        "Battery discharge power",
+        "battery_discharge_power",
         value_fn=_libbi_discharge_power,
         exists_fn=_has_own_clamp,
     ),
-    _energy("battery_charge", "Battery charge energy today"),
-    _energy("battery_discharge", "Battery discharge energy today"),
-    _energy("generated", "Solar generation energy today"),
+    _energy("battery_charge", "battery_charge_energy_today"),
+    _energy("battery_discharge", "battery_discharge_energy_today"),
+    _energy("generated", "solar_generation_energy_today"),
     # A setting, not a measurement or a counter: no state class
     MyenergiSensorDescription(
         key="charge_target",
-        name="Charge target energy",
+        translation_key="charge_target",
         device_class=SensorDeviceClass.ENERGY,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
     ),
@@ -872,8 +854,6 @@ class MyenergiTariffSensor(MyenergiTariffEntity, SensorEntity):
 class EnergySupplierSensor(MyenergiTariffSensor):
     """The electricity supplier set on the myenergi account."""
 
-    _attr_icon = "mdi:transmission-tower"
-
     @property
     @override
     def native_value(self) -> str | None:
@@ -883,8 +863,6 @@ class EnergySupplierSensor(MyenergiTariffSensor):
 
 class EnergyTariffSensor(MyenergiTariffSensor):
     """The tariff set on the myenergi account, with its price schedule."""
-
-    _attr_icon = "mdi:cash-clock"
 
     @property
     @override
@@ -910,7 +888,6 @@ class MyenergiPriceSensor(MyenergiTariffSensor):
     """A price per kWh, with the start and end of its period as attributes."""
 
     entity_description: MyenergiPriceDescription
-    _attr_icon = "mdi:cash"
 
     def __init__(
         self,
@@ -1087,8 +1064,8 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
     ) -> None:
         super().__init__(coordinator, device, config_entry, description.key)
         self.entity_description = description
-        if description.name_fn:
-            self._attr_name = description.name_fn(device)
+        if description.placeholders_fn:
+            self._attr_translation_placeholders = description.placeholders_fn(device)
 
     @property
     @override
@@ -1121,8 +1098,7 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
 class ZappiLastErrorSensor(MyenergiEntity, SensorEntity, RestoreEntity):
     """The last fault of a Zappi, kept until the user clears it."""
 
-    _attr_name = "Last error"
-    _attr_icon = "mdi:alert-circle-outline"
+    _attr_translation_key = "last_error"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_native_value = NO_ERROR
     # When the last error appeared, and the fault of the previous poll
