@@ -408,38 +408,18 @@ Select **Add device** for each one:
 
 ### How the energy sensors fit together
 
-All sensors below are in kWh. "Today" counters start again at local midnight.
-
 **The whole home**
 
-```text
-                                        ┌───────────────┐
-                                        │     Solar     │
-                                        └───────┬───────┘
-                                                │ Solar generation energy today
-                                                ▼
-                                        ┌───────────────┐
-                                        │               │                              ┌───────┐
-                                        │               │── Charge energy today ──────►│ Zappi │
-┌────────┐                              │               │                              └───────┘
-│        │                              │               │
-│        │── Grid import energy today ─►│               │                              ┌───────┐
-│  Grid  │                              │               │── Charge energy today ──────►│  Eddi │
-│        │◄─ Grid export energy today ──│               │                              └───────┘
-│        │                              │               │
-└────────┘                              │               │                              ┌───────┐
-                                        │               │── House energy (corrected) ─►│ House │
-                                        │               │                              └───────┘
-                                        └───┬───────────┘
-                                            │       ▲
-                        Charge energy today │       │ Discharge energy today
-                                            ▼       │
-                                        ┌───────────┴───┐
-                                        │ Libbi battery │
-                                        └───────────────┘
-```
+![Power and energy entities per flow, between grid, solar, Libbi battery, Zappi, Eddi and House](images/power-and-energy.svg)
 
-The empty box is the point where all energy comes together. "House" is everything except Zappi, Eddi and Libbi.
+The empty box is the point where everything comes together. "House" is everything except Zappi, Eddi and Libbi.
+
+The picture uses short names. `Charge (p/e)` stands for `Charge power` and `Charge energy today`. Two names differ a little:
+
+- `Grid (p/e)`: `Grid power` and `Grid net energy today`.
+- `House (p/e)`: `House power (corrected)` and `House energy (corrected)`.
+
+The two pictures below are about energy (kWh) only. "Today" counters start again at local midnight.
 
 **Inside a Zappi or Eddi**
 
