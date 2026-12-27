@@ -128,33 +128,38 @@ Home Assistant shows one device for your hub and one for each Zappi, Eddi, Harvi
 - An entity is unknown when myenergi does not send the value.
 - You only get the entities that fit your devices and CT clamps.
 
-### Hub
+### Energy management
 
-The hub device has the name of your myenergi site. It shows the figures of the whole home.
+The hub device has the name of your myenergi site. It has the figures of the whole home.
 
-Energy (kWh):
+#### Grid
 
 - `Grid import energy today`: taken from the grid.
 - `Grid export energy today`: sent to the grid.
 - `Grid net energy today`: import minus export, like `Grid power`. Negative when you exported more than you imported. Do not use it in the Energy dashboard, which needs import and export apart.
-- `Solar generation energy today`: made by your solar panels. Needs a "Generation" CT clamp.
-- `Green energy today`: [green energy](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#green-energy) used by one of your devices. Disabled by default. With more than one Zappi or Eddi it is not a total, so use the sensor of each device instead.
-- `Home energy today`: the energy of `Home power`. See [How Home and House energy are calculated](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#how-home-and-house-energy-are-calculated).
-- `House energy (corrected)`: what the rest of the home used: everything except Zappi, Eddi and Libbi. See [How Home and House energy are calculated](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#how-home-and-house-energy-are-calculated).
-
-Power (W):
-
 - `Grid power`: positive when you import, negative when you export.
 - `Grid import power` and `Grid export power`: the same value, split into two sensors that are never negative.
-- `Solar generation power`: measured by your "Generation" clamps.
-- `Battery power`: measured by "AC Battery" clamps, positive when the battery discharges. A Libbi is not included. You only get this sensor if you have such a clamp.
-- `Total charging power`: everything your Zappi, Eddi and Libbi use together. A Libbi that discharges lowers it.
+- `Grid voltage` and `Grid frequency`.
+
+#### House
+
+- `Home energy today`: the energy of `Home power`. See [How Home and House energy are calculated](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#how-home-and-house-energy-are-calculated).
+- `House energy (corrected)`: what the rest of the home used: everything except Zappi, Eddi and Libbi. See [How Home and House energy are calculated](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#how-home-and-house-energy-are-calculated).
 - `Home power`: what the rest of the home uses, without Zappi, Eddi and Libbi. myenergi does not send this. It is calculated as grid + solar + battery - total charging.
 - `House power (corrected)`: `Home power`, plus what your "Generation & Battery" clamps (hybrid inverter) and "Storage" clamps measure. It can also use a [solar sensor from another integration](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#solar-from-another-integration).
+- `Battery power`: measured by "AC Battery" clamps, positive when the battery discharges. A Libbi is not included. You only get this sensor if you have such a clamp.
 
 Which one to use? Take the two **House** sensors. The two **Home** sensors stay for existing dashboards and show the same value if you have no such clamps and no solar sensor chosen.
 
-Also: `Grid voltage`, `Grid frequency`, `Firmware`, `Serial number`, and `Cloud connection`, which shows whether the myenergi cloud answers Home Assistant.
+#### Solar
+
+- `Solar generation energy today`: made by your solar panels. Needs a "Generation" CT clamp.
+- `Solar generation power`: measured by your "Generation" clamps.
+
+#### Total devices
+
+- `Total charging power`: everything your Zappi, Eddi and Libbi use together. A Libbi that discharges lowers it.
+- `Green energy today`: [green energy](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#green-energy) used by one of your devices. Disabled by default. With more than one Zappi or Eddi it is not a total, so use the sensor of each device instead.
 
 ### Zappi
 
@@ -230,16 +235,7 @@ See [Changing a setting](#changing-a-setting) for what happens after you select 
 - A Harvi has a power sensor (W) for each clamp and a total for each kind of clamp.
 - External clamps wired to a Zappi, Eddi or Libbi are on their own device, for example "Zappi clamps", with sensors such as `CT4 grid power` (W). An Eddi+ can have clamps up to CT6.
 
-### On every device
-
-- `Serial number` and `Firmware`.
-- `Last seen`: when the myenergi cloud last received data from the device. If it stops moving, the device has stopped reporting.
-- `Connection`: disconnected when `Last seen` is 10 minutes old or more. Use it to get a message when a device loses contact. It is unavailable while the cloud does not answer, as nobody then knows.
-- `Last command` (not on a Harvi): what became of the last command, also one from the myenergi app. Sending: on its way to the device. Done: the device confirmed it. Failed: the device did not confirm it. A quick command can go to Done without showing Sending.
-
-A device that the cloud leaves out altogether shows as unavailable after 5 minutes. `Last seen` then still shows when it was last heard from, and `Connection` shows disconnected after 10 minutes. If you removed the device for good, you can delete it from its device page. If it comes back later, reload the integration.
-
-### Electricity prices
+### Tariffs
 
 With the app login, a separate device named after your site with "account" added has:
 
@@ -253,6 +249,16 @@ With the app login, a separate device named after your site with "account" added
 - `Import prices for tomorrow`: On when tomorrow's prices are known
 
 Set up your tariff at myenergi first, see [electricity prices](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md#electricity-prices).
+
+### Status and connectivity
+
+- `Serial number` and `Firmware`, on the hub and every device.
+- `Cloud connection` (hub only): whether the myenergi cloud answers Home Assistant.
+- `Last seen`: when the myenergi cloud last received data from the device. If it stops moving, the device has stopped reporting.
+- `Connection`: disconnected when `Last seen` is 10 minutes old or more. Use it to get a message when a device loses contact. It is unavailable while the cloud does not answer, as nobody then knows.
+- `Last command` (not on a Harvi): what became of the last command, also one from the myenergi app. Sending: on its way to the device. Done: the device confirmed it. Failed: the device did not confirm it. A quick command can go to Done without showing Sending.
+
+A device that the cloud leaves out altogether shows as unavailable after 5 minutes. `Last seen` then still shows when it was last heard from, and `Connection` shows disconnected after 10 minutes. If you removed the device for good, you can delete it from its device page. If it comes back later, reload the integration.
 
 ### Changing a setting
 
