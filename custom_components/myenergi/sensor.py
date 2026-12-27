@@ -74,7 +74,7 @@ class MyenergiSensorDescription(SensorEntityDescription):
     exists_fn: Callable[[Any], bool] = lambda _: True
     # Keep a sensor an older version created, even if exists_fn now says no
     keep_existing: bool = False
-    # The type of the clamp that measures this, such as "ct_grid"
+    # The type of the clamps that a total adds up, such as "ct_grid"
     clamp_type_fn: Callable[[Any], str] | None = None
     # For names that include a clamp or probe name from the device
     name_fn: Callable[[Any], str] | None = None
@@ -147,7 +147,7 @@ def _clamp(number: int, **kwargs) -> MyenergiSensorDescription:
     return _power(
         f"ct{number}.power",
         name_fn=lambda device: _clamp_name(number, device),
-        clamp_type_fn=lambda device: getattr(device, f"ct{number}").name_as_key,
+        entity_category=EntityCategory.DIAGNOSTIC,
         exists_fn=lambda device: getattr(device, f"ct{number}").name != "None",
         **kwargs,
     )
@@ -683,7 +683,7 @@ OWN_CLAMP_TYPES = ("ct_internal_load", "ct_dcpv", "ct_none")
 
 
 def _is_external_clamp(device, description: MyenergiSensorDescription) -> bool:
-    """Whether a clamp measures a wire elsewhere in the house.
+    """Whether a clamp total is about a wire elsewhere in the house.
 
     Measuring is all a Harvi does, so its clamps are its own.
     """
@@ -1130,7 +1130,7 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
 
     @property
     def device_info(self):
-        """Give the external clamps their own device, connected via this one."""
+        """Give the totals of external clamps their own device, connected via this one."""
         if not _is_external_clamp(self.device, self.entity_description):
             return super().device_info
         serial = self.device.serial_number

@@ -1056,7 +1056,7 @@ async def test_eddi_plus_external_clamps(
         )
         state = hass.states.get(entity_id)
         assert state.state == power
-        assert state.name == f"Test Eddi 1 clamps CT{clamp} grid power"
+        assert state.name == f"Test Eddi 1 CT{clamp} grid power"
     assert "77889900ab-10000001-ct6.power" not in unique_ids(hass, mock_config_entry)
 
 
@@ -1645,7 +1645,7 @@ async def test_power_and_energy_sensors_are_not_diagnostic(
     hass: HomeAssistant,
     mock_myenergi: None,
 ) -> None:
-    """Every power and energy sensor is a regular sensor."""
+    """Every power and energy sensor is a regular sensor, except one per clamp."""
     entry = create_mock_myenergi_config_entry(hass)
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -1657,6 +1657,8 @@ async def test_power_and_energy_sensors_are_not_diagnostic(
             er.async_get(hass), entry.entry_id
         )
         if entity.original_device_class in measured
+        # The sensor of one clamp is diagnostic
+        and not entity.unique_id.endswith(".power")
     ]
     assert entities
     assert [e.entity_id for e in entities if e.entity_category is not None] == []
