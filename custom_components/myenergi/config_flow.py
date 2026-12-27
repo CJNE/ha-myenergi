@@ -3,12 +3,15 @@
 import logging
 from collections.abc import Mapping
 from typing import Any
+from typing import override
 
 import httpx
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.components.sensor import SensorStateClass
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.const import Platform
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv
@@ -47,6 +50,7 @@ from .coordinator import MAX_SCAN_INTERVAL
 from .coordinator import MIN_HISTORY_INTERVAL
 from .coordinator import MIN_SCAN_INTERVAL
 from .coordinator import SCAN_INTERVAL
+from .coordinator import MyenergiConfigEntry
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 _LOGGER: logging.Logger = logging.getLogger(__package__)
@@ -74,14 +78,17 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
     MINOR_VERSION = 4
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Initialize."""
-        self._hub_data = {}
+        self._hub_data: dict[str, Any] = {}
         self._title = ""
 
-    async def async_step_user(self, user_input=None):
+    @override
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Ask for the hub serial number and API key."""
-        errors = {}
+        errors: dict[str, str] = {}
 
         if user_input is not None:
             # The hub serial identifies the account. Entries made before unique
@@ -94,14 +101,12 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             await self.async_set_unique_id(hub_serial)
             self._abort_if_unique_id_configured()
 
-            error, client = await self._test_hub_login(
-                hub_serial, user_input[CONF_PASSWORD]
-            )
-            if not error:
+            result = await self._test_hub_login(hub_serial, user_input[CONF_PASSWORD])
+            if isinstance(result, MyenergiClient):
                 self._hub_data = user_input
-                self._title = client.site_name
+                self._title = result.site_name
                 return await self.async_step_app()
-            errors["base"] = error
+            errors["base"] = result
 
         return self.async_show_form(
             step_id="user",
@@ -110,9 +115,11 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_app(self, user_input=None):
+    async def async_step_app(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Ask for the optional app login. Leaving both fields empty skips it."""
-        errors = {}
+        errors: dict[str, str] = {}
 
         if user_input is not None:
             app_email = user_input.get(CONF_APP_EMAIL, "")
@@ -135,25 +142,33 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_reauth(self, entry_data):
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
         """Ask for the login that myenergi rejected: the API key or the app login."""
         if entry_data.get(REAUTH_APP_LOGIN):
             return await self.async_step_reauth_app()
         return await self.async_step_reauth_confirm()
 
-    async def async_step_reauth_confirm(self, user_input=None):
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Ask for a new API key after the hub rejected the old one."""
         return await self._async_step_new_api_key(
             self._get_reauth_entry(), "reauth_confirm", user_input
         )
 
-    async def async_step_reauth_app(self, user_input=None):
+    async def async_step_reauth_app(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Ask for the app password again. Clearing both fields removes the login."""
         return await self._async_step_app_login(
             self._get_reauth_entry(), "reauth_app", user_input
         )
 
-    async def async_step_reconfigure(self, user_input=None):
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Let the user choose which login to change, from the integration's menu."""
         return self.async_show_menu(
             step_id="reconfigure",
@@ -164,21 +179,30 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             ],
         )
 
-    async def async_step_reconfigure_hub(self, user_input=None):
+    async def async_step_reconfigure_hub(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Let the user replace the API key."""
         return await self._async_step_new_api_key(
             self._get_reconfigure_entry(), "reconfigure_hub", user_input
         )
 
-    async def async_step_reconfigure_app(self, user_input=None):
+    async def async_step_reconfigure_app(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Let the user add, change or remove the app login."""
         return await self._async_step_app_login(
             self._get_reconfigure_entry(), "reconfigure_app", user_input
         )
 
-    async def _async_step_app_login(self, entry, step_id, user_input):
+    async def _async_step_app_login(
+        self,
+        entry: MyenergiConfigEntry,
+        step_id: str,
+        user_input: dict[str, Any] | None,
+    ) -> ConfigFlowResult:
         """Check what was typed for the app login, and store it."""
-        errors = {}
+        errors: dict[str, str] = {}
 
         if user_input is not None:
             app_email = user_input.get(CONF_APP_EMAIL, "")
@@ -203,10 +227,12 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_reconfigure_replace(self, user_input=None):
+    async def async_step_reconfigure_replace(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Move the entry to a new hub or gateway of the same myenergi system."""
         entry = self._get_reconfigure_entry()
-        errors = {}
+        errors: dict[str, str] = {}
 
         if user_input is not None:
             new_serial = user_input[CONF_USERNAME]
@@ -216,17 +242,16 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 if other.data.get(CONF_USERNAME) == new_serial:
                     return self.async_abort(reason="already_configured")
 
-            error, client = await self._test_hub_login(
-                new_serial, user_input[CONF_PASSWORD]
-            )
-            if not error and not await self._shares_a_device(entry, client):
-                error = "no_known_devices"
-            if not error:
+            result = await self._test_hub_login(new_serial, user_input[CONF_PASSWORD])
+            if isinstance(result, str):
+                errors["base"] = result
+            elif not await self._shares_a_device(entry, result):
+                errors["base"] = "no_known_devices"
+            else:
                 self._move_hub_entities(entry, new_serial)
                 return self.async_update_reload_and_abort(
                     entry, unique_id=new_serial, data_updates=user_input
                 )
-            errors["base"] = error
 
         return self.async_show_form(
             step_id="reconfigure_replace",
@@ -234,7 +259,9 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def _shares_a_device(self, entry, client):
+    async def _shares_a_device(
+        self, entry: MyenergiConfigEntry, client: MyenergiClient
+    ) -> bool:
         """Whether the new login sees a device this entry already has."""
         old_serial = entry.data[CONF_USERNAME]
         known = {
@@ -250,7 +277,7 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         return any(str(device.serial_number) in known for device in devices)
 
     @callback
-    def _move_hub_entities(self, entry, new_serial):
+    def _move_hub_entities(self, entry: MyenergiConfigEntry, new_serial: str) -> None:
         """Carry the hub device and its entities over to the new hub serial."""
         old_serial = entry.data[CONF_USERNAME]
         # Only these unique ids contain the hub serial
@@ -280,7 +307,9 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if hub:
             devices.async_update_device(hub.id, new_identifiers={(DOMAIN, new_serial)})
 
-    async def _check_app_login(self, hub_data, app_email, app_password):
+    async def _check_app_login(
+        self, hub_data: Mapping[str, Any], app_email: str, app_password: str
+    ) -> str | None:
         """Check what was typed for the app login. Both empty means no app login."""
         if app_email and app_password:
             return await self._test_app_login(hub_data, app_email, app_password)
@@ -288,21 +317,26 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             return "app_incomplete"
         return None
 
-    async def _async_step_new_api_key(self, entry, step_id, user_input):
+    async def _async_step_new_api_key(
+        self,
+        entry: MyenergiConfigEntry,
+        step_id: str,
+        user_input: dict[str, Any] | None,
+    ) -> ConfigFlowResult:
         """Ask for an API key, check it, and replace the stored one."""
-        errors = {}
+        errors: dict[str, str] = {}
 
         if user_input is not None:
             # Only the hub login is checked. A stale app login must not stop a
             # working API key from being saved.
-            error, _ = await self._test_hub_login(
+            result = await self._test_hub_login(
                 entry.data[CONF_USERNAME], user_input[CONF_PASSWORD]
             )
-            if not error:
+            if isinstance(result, MyenergiClient):
                 return self.async_update_reload_and_abort(
                     entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
                 )
-            errors["base"] = error
+            errors["base"] = result
 
         return self.async_show_form(
             step_id=step_id,
@@ -316,10 +350,20 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(config_entry):
+    @override
+    def async_get_options_flow(
+        config_entry: ConfigEntry,
+    ) -> MyenergiOptionsFlowHandler:
+        """Return the flow behind the Configure button."""
         return MyenergiOptionsFlowHandler()
 
-    async def _connect(self, username, password, app_email="", app_password=""):
+    async def _connect(
+        self,
+        username: str,
+        password: str,
+        app_email: str = "",
+        app_password: str = "",
+    ) -> Connection:
         """Create a connection. With an app login this signs in, which blocks."""
         return await self.hass.async_add_executor_job(
             Connection,
@@ -331,24 +375,28 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             get_async_client(self.hass),
         )
 
-    async def _test_hub_login(self, username, password):
-        """Read the hub. Return (error key, None) or (None, client)."""
+    async def _test_hub_login(
+        self, username: str, password: str
+    ) -> MyenergiClient | str:
+        """Read the hub. Return the client, or an error key."""
         try:
             client = MyenergiClient(await self._connect(username, password))
             await client.refresh()
         except WrongCredentials:
-            return "invalid_auth", None
+            return "invalid_auth"
         except TimeoutException:
-            return "timeout_connect", None
+            return "timeout_connect"
         except (MyenergiException, httpx.HTTPError) as ex:
             _LOGGER.debug("Cannot connect to myenergi: %s", ex)
-            return "cannot_connect", None
+            return "cannot_connect"
         except Exception:  # pylint: disable=broad-except
             _LOGGER.exception("Unexpected error while checking the hub login")
-            return "unknown", None
-        return None, client
+            return "unknown"
+        return client
 
-    async def _test_app_login(self, hub_data, app_email, app_password):
+    async def _test_app_login(
+        self, hub_data: Mapping[str, Any], app_email: str, app_password: str
+    ) -> str | None:
         """Sign in to the app API. Return an error key, or None."""
         try:
             conn = await self._connect(
@@ -374,13 +422,17 @@ class MyenergiFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 class MyenergiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
     """Config flow options handler for myenergi."""
 
-    async def async_step_init(self, user_input=None):  # pylint: disable=unused-argument
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Manage the options."""
         return await self.async_step_user()
 
-    async def async_step_user(self, user_input=None):
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Ask for the options. Logins are changed under Reconfigure."""
-        errors = {}
+        errors: dict[str, str] = {}
         values: Mapping[str, Any] = self.config_entry.options
         if user_input is not None:
             options = {**self.config_entry.options, **user_input}
