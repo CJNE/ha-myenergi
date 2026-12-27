@@ -30,7 +30,7 @@ With it, you can:
 
 ![Power and energy entities per flow, between grid, solar, Libbi battery, Zappi, Eddi and House](images/power-and-energy.svg)
 
-The empty box is the point where everything comes together. "House" is everything except Zappi, Eddi and Libbi.
+"House" is everything except Zappi, Eddi and Libbi.
 
 The picture uses short names. `Charge (p/e)` stands for `Charge power` and `Charge energy today`. Two names differ a little:
 
