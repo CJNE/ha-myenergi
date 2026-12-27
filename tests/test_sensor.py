@@ -773,6 +773,8 @@ async def test_import_price_unit(
     price = tariff_state(hass, "import_price")
     assert price.state == "0.36"
     assert price.attributes["unit_of_measurement"] == unit
+    # Without it Home Assistant keeps no statistics of the price
+    assert price.attributes["state_class"] == "measurement"
 
 
 async def test_import_price_of_a_dynamic_tariff(
@@ -879,6 +881,138 @@ async def test_import_price_when_tomorrow_is_not_published_at_midnight(
     await hass.async_block_till_done()
 
     assert tariff_state(hass, "import_price").state == "0.02793"
+
+
+def _price_reads(account_api: AccountApi) -> int:
+    """Return how often half-hour prices were asked for."""
+    return sum("GetBestPriceIntervalsGraph" in path for _, path in account_api.requests)
+
+
+async def _pass_midnight(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Move on to the first half hour of 24 December."""
+    freezer.move_to(
+        datetime.combine(TOMORROW, time(0, 0, 5), dt_util.DEFAULT_TIME_ZONE)
+    )
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+
+async def test_missing_prices_are_asked_for_without_the_import_price(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    account_api: AccountApi,
+) -> None:
+    """The other prices do not depend on an entity that the user disabled."""
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        DOMAIN,
+        "77889900ab-test_username-import_price",
+        disabled_by=er.RegistryEntryDisabler.USER,
+    )
+    account_api.prices = {TODAY.isoformat(): half_hour_prices(TODAY, 14.001)}
+    freezer.move_to(datetime.combine(TODAY, time(23, 40), dt_util.DEFAULT_TIME_ZONE))
+    await set_up_with_app_login(hass)
+    reads = _price_reads(account_api)
+
+    account_api.prices[TOMORROW.isoformat()] = half_hour_prices(TOMORROW, 2.793)
+    await _pass_midnight(hass, freezer)
+
+    assert tariff_state(hass, "highest_price_today").state == "0.0284"
+    # Once, for the new day and the day after it
+    assert _price_reads(account_api) == reads + 2
+
+
+async def test_a_saved_schedule_is_not_read_again_at_the_half_hour(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    account_api: AccountApi,
+) -> None:
+    """A schedule holds every day, so the half hour needs no request."""
+    account_api.schedules = _every_day((0, 7, 7))
+    freezer.move_to(datetime.combine(TODAY, time(12, 10), dt_util.DEFAULT_TIME_ZONE))
+    await set_up_with_app_login(hass)
+    account_api.requests.clear()
+
+    # 07:00 to midnight has no price in this schedule
+    freezer.move_to(datetime.combine(TODAY, time(12, 30, 6), dt_util.DEFAULT_TIME_ZONE))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert account_api.requests == []
+
+
+async def _pass_half_hour(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Move the clock just past 12:30 and run what is due."""
+    freezer.move_to(datetime.combine(TODAY, time(12, 30, 6), dt_util.DEFAULT_TIME_ZONE))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_no_prices_are_asked_for_when_every_tariff_entity_is_disabled(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    account_api: AccountApi,
+) -> None:
+    """An app login used only for a Libbi makes no requests each half hour."""
+    registry = er.async_get(hass)
+    for platform, key in [("binary_sensor", "tomorrow_prices")] + [
+        ("sensor", key)
+        for key in (
+            "energy_supplier",
+            "energy_tariff",
+            "import_price",
+            "next_price",
+            "lowest_price_today",
+            "highest_price_today",
+            "average_price_today",
+        )
+    ]:
+        registry.async_get_or_create(
+            platform,
+            DOMAIN,
+            f"77889900ab-test_username-{key}",
+            disabled_by=er.RegistryEntryDisabler.USER,
+        )
+    freezer.move_to(datetime.combine(TODAY, time(12, 10), dt_util.DEFAULT_TIME_ZONE))
+    await set_up_with_app_login(hass)
+    account_api.requests.clear()
+
+    await _pass_half_hour(hass, freezer)
+
+    assert account_api.requests == []
+
+
+async def test_a_known_price_is_not_read_again_at_the_half_hour(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: HubApi,
+    account_api: AccountApi,
+) -> None:
+    """The hourly read is enough while the price of now is known."""
+    account_api.prices = {TODAY.isoformat(): half_hour_prices(TODAY, 14.001)}
+    freezer.move_to(datetime.combine(TODAY, time(12, 10), dt_util.DEFAULT_TIME_ZONE))
+    await set_up_with_app_login(hass)
+    account_api.requests.clear()
+
+    await _pass_half_hour(hass, freezer)
+
+    assert account_api.requests == []
+
+
+async def test_the_tariff_of_the_polled_hub_is_read(
+    hass: HomeAssistant, mock_myenergi: HubApi, account_api: AccountApi
+) -> None:
+    """An account with two hubs shows the prices of this one, not of the first."""
+    other = {**account_api.hub, "hubId": "other", "serialNo": "99999999"}
+    account_api.hub["serialNo"] = "test_username"
+    account_api.hubs = [other, account_api.hub]
+
+    await set_up_with_app_login(hass)
+
+    assert account_api.hub_ids == {str(account_api.hub["hubId"])}
 
 
 async def test_import_price_keeps_known_prices_when_a_later_read_fails(
@@ -988,11 +1122,7 @@ async def test_price_sensors_follow_the_clock_past_midnight(
     await _set_up_at(hass, freezer, account_api, time(23, 40))
     assert tariff_state(hass, "next_price").state == "0.02793"
 
-    freezer.move_to(
-        datetime.combine(TOMORROW, time(0, 0, 5), dt_util.DEFAULT_TIME_ZONE)
-    )
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await _pass_midnight(hass, freezer)
 
     assert tariff_state(hass, "next_price").state == "0.02794"
     assert tariff_state(hass, "highest_price_today").state == "0.0284"

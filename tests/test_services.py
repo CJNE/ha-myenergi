@@ -546,13 +546,14 @@ async def test_get_prices_needs_the_app_login(hass: HomeAssistant) -> None:
 async def test_get_prices_of_one_of_two_accounts(
     hass: HomeAssistant, noon: None, mock_myenergi: HubApi, account_api: AccountApi
 ) -> None:
-    """With two accounts the call has to say which one."""
+    """With two accounts the call has to say which one, and gets its prices."""
     account_api.prices = {TODAY.isoformat(): half_hour_prices(TODAY, 14.001)}
     first = await set_up_with_app_login(hass)
     second = MockConfigEntry(
         entry_id="second", domain=DOMAIN, data=MOCK_APP_CONFIG, title=""
     )
     second.add_to_hass(hass)
+    account_api.prices = {TODAY.isoformat(): half_hour_prices(TODAY, 30.001)}
     await hass.config_entries.async_setup(second.entry_id)
     await hass.async_block_till_done()
 
@@ -560,7 +561,10 @@ async def test_get_prices_of_one_of_two_accounts(
         await _get_prices(hass)
     assert error.value.translation_key == "which_tariff_account"
 
-    assert len(await _get_prices(hass, config_entry_id=first.entry_id)) == 48
+    for entry, price in ((first, 0.14001), (second, 0.30001)):
+        prices = await _get_prices(hass, config_entry_id=entry.entry_id)
+        assert len(prices) == 48
+        assert prices[0]["price"] == price
 
 
 async def test_get_prices_before_the_tariff_was_read(

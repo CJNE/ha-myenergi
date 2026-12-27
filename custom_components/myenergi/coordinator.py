@@ -13,15 +13,16 @@ from homeassistant.core import HomeAssistant
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from pymyenergi import EDDI
 from pymyenergi import LIBBI
 from pymyenergi import ZAPPI
 from pymyenergi.client import MyenergiClient
+from pymyenergi.connection import Connection
 from pymyenergi.exceptions import WrongAppCredentials
 from pymyenergi.exceptions import WrongCredentials
-from pymyenergi.hub import Hub
 from pymyenergi.tariff import Price
 from pymyenergi.tariff import prices_from_intervals
 from pymyenergi.tariff import prices_from_schedules
@@ -33,6 +34,7 @@ from .const import DOMAIN
 from .const import REAUTH_APP_LOGIN
 from .history import ChangeHistory
 from .house import House
+from .tariff import current_price
 from .tariff import pick_hub
 from .tariff import redact
 
@@ -228,11 +230,17 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
 
     config_entry: MyenergiConfigEntry
 
-    def __init__(self, hass: HomeAssistant, connection, hub_serial, entry) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        client: MyenergiClient,
+        connection: Connection,
+        entry: MyenergiConfigEntry,
+    ) -> None:
         """Initialize."""
-        self.api = Hub(connection)
+        self.api = client.hub
         self._connection = connection
-        self._hub_serial = hub_serial
+        self._hub_serial = client.serial_number
         self._location_known = False
         # Half-hour price replies last read, per day, and the tariff they belong to
         self._prices: dict = {}
@@ -245,6 +253,27 @@ class MyenergiTariffDataUpdateCoordinator(DataUpdateCoordinator):
             name=f"{DOMAIN}_tariff",
             update_interval=TARIFF_SCAN_INTERVAL,
         )
+        entry.async_on_unload(
+            async_track_time_change(
+                hass, self._async_start_half_hour, minute=[0, 30], second=5
+            )
+        )
+
+    @callback
+    def _async_start_half_hour(self, _now: datetime) -> None:
+        """Show the prices of the new half hour, and read them when they are missing.
+
+        Nothing is read while every tariff entity is disabled.
+
+        They are after midnight, when the prices of the new day were not out yet at
+        the last read. A saved schedule holds every day, so it is not read again.
+        """
+        if next(self.async_contexts(), None) is None:
+            return
+        self.async_update_listeners()
+        has_schedules = bool((self.data or {}).get("schedules"))
+        if not has_schedules and current_price(self.prices, dt_util.now()) is None:
+            self.config_entry.async_create_task(self.hass, self.async_request_refresh())
 
     async def async_sign_in(self) -> None:
         """Sign in or renew the app token, and find the account's location.

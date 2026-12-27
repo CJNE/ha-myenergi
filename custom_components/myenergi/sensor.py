@@ -47,8 +47,14 @@ from .entity import MyenergiTariffEntity
 from .entity import clear_last_error_signal
 from .entity import connected_via
 from .entity import last_seen
-from .tariff import join_periods
+from .tariff import NEVER_CHANGES
+from .tariff import PricesOfDay
+from .tariff import average_price
+from .tariff import current_price
+from .tariff import highest_price
+from .tariff import lowest_price
 from .tariff import main_unit
+from .tariff import next_price
 from .tariff import tariff_kind
 
 # The coordinator does the reading; nothing to limit.
@@ -82,6 +88,27 @@ class MyenergiSensorDescription(SensorEntityDescription):
     # Energy from the cloud totals, and whether those are complete enough for it
     balance_fn: Callable[[Any], float | None] | None = None
     has_balance_fn: Callable[[Any], bool] = lambda _: False
+
+
+@dataclass(frozen=True, kw_only=True)
+class MyenergiPriceDescription(SensorEntityDescription):
+    """Describe a price sensor."""
+
+    # Finds the price, from the prices of a day and the time now
+    price_fn: Callable[[PricesOfDay, datetime], Price | None]
+
+
+PRICE_SENSORS = (
+    MyenergiPriceDescription(
+        key="import_price",
+        state_class=SensorStateClass.MEASUREMENT,
+        price_fn=current_price,
+    ),
+    MyenergiPriceDescription(key="next_price", price_fn=next_price),
+    MyenergiPriceDescription(key="lowest_price_today", price_fn=lowest_price),
+    MyenergiPriceDescription(key="highest_price_today", price_fn=highest_price),
+    MyenergiPriceDescription(key="average_price_today", price_fn=average_price),
+)
 
 
 def _power(key: str, name: str | None = None, **kwargs) -> MyenergiSensorDescription:
@@ -791,11 +818,9 @@ async def async_setup_entry(hass, entry, async_add_devices):
         sensors += [
             EnergySupplierSensor(*account, "energy_supplier"),
             EnergyTariffSensor(*account, "energy_tariff"),
-            ImportPriceSensor(*account),
-            PeriodPriceSensor(*account, "next_price", _next_price),
-            PeriodPriceSensor(*account, "lowest_price_today", _lowest_price),
-            PeriodPriceSensor(*account, "highest_price_today", _highest_price),
-            AveragePriceSensor(*account, "average_price_today"),
+        ]
+        sensors += [
+            MyenergiPriceSensor(*account, description) for description in PRICE_SENSORS
         ]
 
     async_add_devices(sensors)
@@ -847,76 +872,11 @@ class EnergyTariffSensor(MyenergiTariffSensor):
         }
 
 
-# Days of prices read around today, so that a period has its real start and end
-DAYS_BEFORE = 7
-DAYS_AFTER = 8
-# A period this long never changes price: every schedule repeats each week
-NEVER_CHANGES = timedelta(days=8)
-
-
-def _periods(coordinator, now: datetime) -> list[Price]:
-    """The price periods around today."""
-    return join_periods(
-        [
-            price
-            for offset in range(-DAYS_BEFORE, DAYS_AFTER + 1)
-            for price in coordinator.prices(now.date() + timedelta(days=offset))
-        ]
-    )
-
-
-def _periods_today(coordinator, now: datetime) -> list[Price]:
-    """The price periods of which any part is today."""
-    start = dt_util.start_of_local_day(now)
-    end = dt_util.start_of_local_day(now.date() + timedelta(days=1))
-    return [p for p in _periods(coordinator, now) if p.start < end and p.end > start]
-
-
-def _current_price(coordinator, now: datetime) -> Price | None:
-    """The price period of now."""
-    periods = _periods(coordinator, now)
-    return next((p for p in periods if p.start <= now < p.end), None)
-
-
-def _next_price(coordinator, now: datetime) -> Price | None:
-    """The first price period that has not started yet."""
-    return next((p for p in _periods(coordinator, now) if p.start > now), None)
-
-
-def _current_or_next(periods: list[Price], now: datetime) -> Price | None:
-    """The first period that has not ended, else the last one of the day."""
-    if not periods:
-        return None
-    return next((p for p in periods if p.end > now), periods[-1])
-
-
-def _lowest_price(coordinator, now: datetime) -> Price | None:
-    """Today's cheapest price period."""
-    periods = _periods_today(coordinator, now)
-    lowest = min((p.value for p in periods), default=None)
-    return _current_or_next([p for p in periods if p.value == lowest], now)
-
-
-def _highest_price(coordinator, now: datetime) -> Price | None:
-    """Today's most expensive price period."""
-    periods = _periods_today(coordinator, now)
-    highest = max((p.value for p in periods), default=None)
-    return _current_or_next([p for p in periods if p.value == highest], now)
-
-
 class MyenergiPriceSensor(MyenergiTariffSensor):
-    """A price per kWh."""
+    """A price per kWh, with the start and end of its period as attributes."""
 
+    entity_description: MyenergiPriceDescription
     _attr_icon = "mdi:cash"
-
-    @property
-    def native_unit_of_measurement(self):
-        """The tariff is taken to be in the currency set in Home Assistant."""
-        return f"{self.hass.config.currency}/kWh"
-
-
-class PeriodPriceSensor(MyenergiPriceSensor):
-    """The price of one period, with its start and end as attributes."""
 
     def __init__(
         self,
@@ -924,15 +884,21 @@ class PeriodPriceSensor(MyenergiPriceSensor):
         config_entry,
         hub_serial,
         site_name,
-        key: str,
-        price_fn: Callable[[Any, datetime], Price | None],
+        description: MyenergiPriceDescription,
     ):
-        super().__init__(coordinator, config_entry, hub_serial, site_name, key)
-        self._price_fn = price_fn
+        super().__init__(
+            coordinator, config_entry, hub_serial, site_name, description.key
+        )
+        self.entity_description = description
 
     @property
     def _price(self) -> Price | None:
-        return self._price_fn(self.coordinator, dt_util.now())
+        return self.entity_description.price_fn(self.coordinator.prices, dt_util.now())
+
+    @property
+    def native_unit_of_measurement(self):
+        """The tariff is taken to be in the currency set in Home Assistant."""
+        return f"{self.hass.config.currency}/kWh"
 
     @property
     def native_value(self):
@@ -951,59 +917,6 @@ class PeriodPriceSensor(MyenergiPriceSensor):
             "start": price.start.isoformat() if price else None,
             "end": price.end.isoformat() if price else None,
         }
-
-
-class AveragePriceSensor(MyenergiPriceSensor):
-    """The average price of today's half hours."""
-
-    @property
-    def _prices(self) -> list[Price]:
-        return self.coordinator.prices(dt_util.now().date())
-
-    @property
-    def native_value(self):
-        """Return the state of the sensor."""
-        prices = self._prices
-        if not prices:
-            return None
-        return main_unit(sum(price.value for price in prices) / len(prices))
-
-    @property
-    def extra_state_attributes(self):
-        """Return the day the average is of."""
-        today = dt_util.now().date()
-        start = dt_util.start_of_local_day(today)
-        end = dt_util.start_of_local_day(today + timedelta(days=1))
-        known = bool(self._prices)
-        return {
-            "integration": DOMAIN,
-            "start": start.isoformat() if known else None,
-            "end": end.isoformat() if known else None,
-        }
-
-
-class ImportPriceSensor(PeriodPriceSensor):
-    """The import price in effect now."""
-
-    _attr_state_class = SensorStateClass.MEASUREMENT
-
-    def __init__(self, coordinator, config_entry, hub_serial, site_name):
-        super().__init__(
-            coordinator,
-            config_entry,
-            hub_serial,
-            site_name,
-            "import_price",
-            _current_price,
-        )
-
-    @callback
-    def _handle_slot_boundary(self, _now):
-        super()._handle_slot_boundary(_now)
-        # No price for this half hour and no schedule: ask again now, for
-        # example after midnight when tomorrow's prices were not out yet
-        if not self._schedules and self._price is None:
-            self.hass.async_create_task(self.coordinator.async_request_refresh())
 
 
 class MyenergiHubSensor(MyenergiHubEntity, SensorEntity):
