@@ -85,8 +85,6 @@ The Marketplace is built into Home Assistant and replaces HACS.
 2. Select **Install**.
 3. Add the integration under **Settings** > **Devices & services**.
 
-If you installed myenergi through HACS before, Home Assistant moves it to the Marketplace when you upgrade to 2026.11. You do not need to install it again.
-
 ### HACS (Home Assistant 2026.10 or older)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=CJNE&repository=ha-myenergi&category=integration)
