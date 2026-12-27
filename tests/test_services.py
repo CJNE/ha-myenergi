@@ -16,10 +16,14 @@ import pytest
 import voluptuous as vol
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.components.select import DOMAIN as SELECT_DOMAIN
+from homeassistant.const import ATTR_AREA_ID
+from homeassistant.const import ATTR_DEVICE_ID
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -125,25 +129,56 @@ async def test_action_sends_command(
 
 
 @pytest.mark.usefixtures("init_integration")
+@pytest.mark.parametrize("target_type", [ATTR_DEVICE_ID, ATTR_AREA_ID])
 @pytest.mark.parametrize(
-    ("action", "data", "target"),
+    ("site", "select", "action", "data", "target"),
     [
-        (action, data, target)
-        for serials, _, action, data, target, _ in ACTIONS
-        if serials is ZAPPIS
+        pytest.param(
+            "eddi2_harvi2_zappi2",
+            f"{serials[0]}-{select}",
+            action,
+            data,
+            target,
+            id=action,
+        )
+        for serials, select, action, data, target, _ in ACTIONS
+    ]
+    + [
+        pytest.param(
+            "libbi1",
+            "10000041-operating_mode",
+            "myenergi_libbi_charge_target",
+            {"chargetarget": 5000},
+            "pymyenergi.libbi.Libbi.set_charge_target",
+            id="myenergi_libbi_charge_target",
+        )
     ],
 )
-async def test_action_on_a_whole_zappi_sends_one_command(
-    hass: HomeAssistant, action: str, data: dict, target: str
+async def test_action_on_a_device_or_area_sends_one_command(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+    target_type: str,
+    select: str,
+    action: str,
+    data: dict,
+    target: str,
 ) -> None:
-    """A Zappi has two selects, but an action on the device is sent once each time."""
-    entity_id = get_entity_id(hass, "select", f"{ENTRY}-{ZAPPIS[0]}-charge_mode")
-    device_id = er.async_get(hass).async_get(entity_id).device_id
+    """The command is sent once each time, though a Zappi has two selects."""
+    entity_id = get_entity_id(hass, SELECT_DOMAIN, f"{ENTRY}-{select}")
+    device_id = entity_registry.async_get(entity_id).device_id
+    area_id = area_registry.async_create("Garage").id
+    device_registry.async_update_device(device_id, area_id=area_id)
+    targets = {ATTR_DEVICE_ID: device_id, ATTR_AREA_ID: area_id}
 
     with patch(target, autospec=True) as sent:
         for times in (1, 2):
             await hass.services.async_call(
-                DOMAIN, action, {"device_id": device_id, **data}, blocking=True
+                DOMAIN,
+                action,
+                {target_type: targets[target_type], **data},
+                blocking=True,
             )
             assert sent.call_count == times
 
