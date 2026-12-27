@@ -10,9 +10,9 @@ from homeassistant.util import dt as dt_util
 from pymyenergi import EDDI
 from pymyenergi import ZAPPI
 
-from .entity import MyenergiAccountEntity
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
+from .entity import MyenergiTariffEntity
 from .entity import last_seen
 
 # The coordinator does the reading; nothing to limit.
@@ -110,7 +110,7 @@ class CloudConnectionBinarySensor(MyenergiHub, BinarySensorEntity):
         return self.coordinator.last_update_success
 
 
-class TomorrowPricesBinarySensor(MyenergiAccountEntity, BinarySensorEntity):
+class TomorrowPricesBinarySensor(MyenergiTariffEntity, BinarySensorEntity):
     """On when the prices of tomorrow are known."""
 
     _attr_icon = "mdi:cash-clock"
