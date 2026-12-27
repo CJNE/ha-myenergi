@@ -83,6 +83,15 @@ class House:
         return round(house_power - (self._client.power_generation or 0) + solar_power)
 
     @property
+    def grid_net_energy(self) -> float | None:
+        """Today's import minus export, in kWh."""
+        imported: float | None = self._client.energy_imported
+        exported: float | None = self._client.energy_exported
+        if imported is None or exported is None:
+            return None
+        return imported - exported
+
+    @property
     def has_home_energy_balance(self) -> bool:
         """Whether the cloud totals hold everything that Home energy needs.
 
@@ -134,11 +143,10 @@ class House:
     def _energy_balance(self, solar: float | None) -> float | None:
         """Return import - export + solar - Zappi - Eddi of today, in kWh."""
         start_of_day = dt_util.as_utc(dt_util.start_of_local_day())
-        imported: float | None = self._client.energy_imported
-        exported: float | None = self._client.energy_exported
-        if imported is None or exported is None or solar is None:
+        energy = self.grid_net_energy
+        if energy is None or solar is None:
             return None
-        energy = imported - exported + solar
+        energy += solar
         for device in self._client.get_devices_sync():
             if not isinstance(device, MeteredDevice) or device.kind == LIBBI:
                 continue

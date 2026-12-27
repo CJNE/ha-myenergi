@@ -33,9 +33,13 @@ from custom_components.myenergi.coordinator import SCAN_INTERVAL
 try:
     from pytest_homeassistant.common import MockConfigEntry
     from pytest_homeassistant.common import async_fire_time_changed  # noqa: F401
+    from pytest_homeassistant.common import mock_restore_cache_with_extra_data  # noqa: F401
 except ImportError:
     from pytest_homeassistant_custom_component.common import MockConfigEntry
     from pytest_homeassistant_custom_component.common import async_fire_time_changed  # noqa: F401
+    from pytest_homeassistant_custom_component.common import (  # noqa: F401
+        mock_restore_cache_with_extra_data,
+    )
 
 from .const import MOCK_APP_CONFIG
 from .const import MOCK_CONFIG
