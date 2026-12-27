@@ -29,36 +29,6 @@
     'via_device_id': None,
   })
 # ---
-# name: test_devices[Zappi clamps]
-  DeviceRegistryEntrySnapshot({
-    'area_id': None,
-    'config_entry_id': <ANY>,
-    'config_subentry_id': None,
-    'configuration_url': None,
-    'connections': set({
-    }),
-    'disabled_by': None,
-    'entry_type': None,
-    'hw_version': None,
-    'id': <ANY>,
-    'identifiers': set({
-      tuple(
-        'myenergi',
-        '10000002-clamps',
-      ),
-    }),
-    'labels': set({
-    }),
-    'manufacturer': 'myenergi',
-    'model': 'CT clamps',
-    'model_id': None,
-    'name': 'Zappi clamps',
-    'name_by_user': None,
-    'serial_number': None,
-    'sw_version': None,
-    'via_device_id': <DeviceEntry identifiers=[('myenergi', 10000002)]>,
-  })
-# ---
 # name: test_devices[Zappi]
   DeviceRegistryEntrySnapshot({
     'area_id': None,
@@ -93,7 +63,6 @@
   list([
     'Home',
     'Zappi',
-    'Zappi clamps',
   ])
 # ---
 # name: test_values

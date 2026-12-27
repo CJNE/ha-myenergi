@@ -123,8 +123,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: MyenergiConfigEntry) -> 
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    _remove_empty_clamps_devices(hass, entry)
 
     return True
+
+
+def _remove_empty_clamps_devices(
+    hass: HomeAssistant, entry: MyenergiConfigEntry
+) -> None:
+    """Remove clamps devices that the clamp sensors have moved away from."""
+    devices = dr.async_get(hass)
+    entities = er.async_get(hass)
+    for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
+        if _is_clamps_device(device) and not er.async_entries_for_device(
+            entities, device.id, include_disabled_entities=True
+        ):
+            devices.async_remove_device(device.id)
+
+
+def _is_clamps_device(device: DeviceEntry) -> bool:
+    return any(
+        str(identifier).endswith("-clamps") for _, identifier in device.identifiers
+    )
 
 
 async def async_remove_config_entry_device(
@@ -140,7 +160,7 @@ async def async_remove_config_entry_device(
         if entry.data.get(CONF_APP_EMAIL):
             raise _refuse_delete("account_in_use")
         return True
-    if any(str(identifier).endswith("-clamps") for _, identifier in device.identifiers):
+    if _is_clamps_device(device):
         if not er.async_entries_for_device(
             er.async_get(hass), device.id, include_disabled_entities=True
         ):
