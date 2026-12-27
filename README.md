@@ -467,8 +467,8 @@ The clamp totals can show 0.0, because the hourly history from myenergi may not 
 
 ## Account electricity tariff
 
-The integration shows what electricity costs you: the price now, the next
-price, and today's lowest, highest, and average price. You can use these prices
+The integration shows what electricity costs you: the price now, the next half
+hour, and today's lowest, highest, and average price. You can use these prices
 in the Energy dashboard, in graphs, and in automations.
 
 The prices come from your myenergi account, based on your tariff. With a saved
@@ -506,25 +506,17 @@ added:
 | Entity                             | Value                                                              |
 | ---------------------------------- | ------------------------------------------------------------------ |
 | `Energy supplier`                  | The supplier set on the account, such as `Octopus Energy`           |
-| `Energy tariff`                    | The tariff set on the account, with its type and country           |
+| `Energy tariff`                    | The tariff set on the account, with the schedule in its attributes |
 | `Import price`                     | The import price in effect now, per kWh (see below)                |
-| `Next import price`                | The price after the next price change                              |
-| `Lowest import price today`        | Today's cheapest price                                             |
-| `Highest import price today`       | Today's most expensive price                                       |
+| `Next import price`                | The price of the next half hour                                    |
+| `Lowest import price today`        | Today's cheapest half hour                                         |
+| `Highest import price today`       | Today's most expensive half hour                                   |
 | `Average import price today`       | The average of today's half hours                                  |
 | `Import prices for tomorrow`       | On when tomorrow's prices are known                                |
 
-The price sensors work the same for a single, time of use, and dynamic tariff.
-Their `start` and `end` attributes give the whole period with that price, such
-as a night rate from 23:00 to 07:00. When a lowest or highest price occurs more
-than once a day, they show the current or next period. The average has today's
-start and end. If a price never changes, `start` and `end` are empty and
-`Next import price` is unknown. With a dynamic tariff, myenergi's prices are
-read for today and tomorrow only, so a period can end or start where they do.
-
-The `tariff_type` attribute of `Energy tariff` is `single`, `time_of_use`, or
-`dynamic`. The integration reads the times as the local time of Home Assistant,
-because myenergi sends no time zone.
+The price sensors have the `start` and `end` of their half hour as attributes.
+The average has none. The integration reads the times as the local time of Home
+Assistant, because myenergi sends no time zone.
 
 Prices are per kWh in the currency set in Home Assistant, for example `GBP/kWh`
 or `EUR/kWh`. The integration does not convert currencies.
