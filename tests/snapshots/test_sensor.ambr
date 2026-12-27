@@ -2887,7 +2887,7 @@
     'state': '14372',
   })
 # ---
-# name: test_entities[sensor.test_site_house_energy_corrected-entry]
+# name: test_entities[sensor.test_site_house_energy_today_corrected-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -2903,7 +2903,7 @@
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
-    'entity_id': 'sensor.test_site_house_energy_corrected',
+    'entity_id': 'sensor.test_site_house_energy_today_corrected',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -2911,7 +2911,7 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'House energy (corrected)',
+    'object_id_base': 'House energy today (corrected)',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 2,
@@ -2919,7 +2919,7 @@
     }),
     'original_device_class': <SensorDeviceClass.ENERGY: 'energy'>,
     'original_icon': None,
-    'original_name': 'House energy (corrected)',
+    'original_name': 'House energy today (corrected)',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -2929,18 +2929,18 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_entities[sensor.test_site_house_energy_corrected-state]
+# name: test_entities[sensor.test_site_house_energy_today_corrected-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House energy (corrected)',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House energy today (corrected)',
       'integration': 'myenergi',
       <SensorEntityStateAttribute.LAST_RESET: 'last_reset'>: '2026-12-24T08:00:00+00:00',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.test_site_house_energy_corrected',
+    'entity_id': 'sensor.test_site_house_energy_today_corrected',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
@@ -7726,7 +7726,7 @@
     'state': '0',
   })
 # ---
-# name: test_libbi_entities[libbi1][sensor.test_site_house_energy_corrected-entry]
+# name: test_libbi_entities[libbi1][sensor.test_site_house_energy_today_corrected-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -7742,7 +7742,7 @@
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
-    'entity_id': 'sensor.test_site_house_energy_corrected',
+    'entity_id': 'sensor.test_site_house_energy_today_corrected',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -7750,7 +7750,7 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'House energy (corrected)',
+    'object_id_base': 'House energy today (corrected)',
     'options': dict({
       'sensor': dict({
         'suggested_display_precision': 2,
@@ -7758,7 +7758,7 @@
     }),
     'original_device_class': <SensorDeviceClass.ENERGY: 'energy'>,
     'original_icon': None,
-    'original_name': 'House energy (corrected)',
+    'original_name': 'House energy today (corrected)',
     'platform': 'myenergi',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -7768,18 +7768,18 @@
     'unit_of_measurement': <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
   })
 # ---
-# name: test_libbi_entities[libbi1][sensor.test_site_house_energy_corrected-state]
+# name: test_libbi_entities[libbi1][sensor.test_site_house_energy_today_corrected-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'energy',
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House energy (corrected)',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Site House energy today (corrected)',
       'integration': 'myenergi',
       <SensorEntityStateAttribute.LAST_RESET: 'last_reset'>: '2026-12-24T08:00:00+00:00',
       <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
       <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: <UnitOfEnergy.KILO_WATT_HOUR: 'kWh'>,
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.test_site_house_energy_corrected',
+    'entity_id': 'sensor.test_site_house_energy_today_corrected',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
