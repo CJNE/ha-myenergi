@@ -7,7 +7,7 @@ then a command does not reach the device at all.
 
 import asyncio
 import logging
-from abc import abstractmethod
+from collections.abc import Callable
 from collections.abc import Coroutine
 from dataclasses import dataclass
 from dataclasses import field
@@ -19,9 +19,13 @@ from typing import override
 import homeassistant.util.dt as dt_util
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.entity import EntityDescription
+from pymyenergi.base_device import BaseDevice
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 
+from .coordinator import MyenergiConfigEntry
+from .coordinator import MyenergiDataUpdateCoordinator
 from .entity import MyenergiEntity
 
 _LOGGER: logging.Logger = logging.getLogger(__package__)
@@ -57,19 +61,39 @@ class ChosenValue:
     resend: asyncio.Task[None] | None = None
 
 
+@dataclass(frozen=True, kw_only=True)
+class MyenergiSettingDescription(EntityDescription):
+    """Describe a setting. The functions get the pymyenergi device."""
+
+    # Reads the value the device reports, None when it is not known
+    value_fn: Callable[[Any], Any]
+    # Gives the command that sets the value
+    set_fn: Callable[[Any, Any], Coroutine[Any, Any, Any]]
+
+
 class MyenergiSettingEntity(MyenergiEntity):
     """A setting that is changed with a command to the hub."""
 
+    entity_description: MyenergiSettingDescription
     _chosen: ChosenValue | None = None
 
+    def __init__(
+        self,
+        coordinator: MyenergiDataUpdateCoordinator,
+        device: BaseDevice,
+        config_entry: MyenergiConfigEntry,
+        description: MyenergiSettingDescription,
+    ) -> None:
+        super().__init__(coordinator, device, config_entry)
+        self.entity_description = description
+        self._attr_unique_id = (
+            f"{config_entry.entry_id}-{device.serial_number}-{description.key}"
+        )
+
     @property
-    @abstractmethod
     def reported_value(self) -> Any:
         """Return the value the device reports."""
-
-    @abstractmethod
-    def set_command(self, value: Any) -> Coroutine[Any, Any, Any]:
-        """Return the command that sets the value."""
+        return self.entity_description.value_fn(self.device)
 
     @property
     def shown_value(self) -> Any:
@@ -124,13 +148,13 @@ class MyenergiSettingEntity(MyenergiEntity):
         command is final.
         """
         try:
-            return await self.set_command(value)
+            return await self.entity_description.set_fn(self.device, value)
         except MyenergiException as err:
             is_timeout = isinstance(err, TimeoutException)
             if not is_timeout and err.code != "CONNECTION_ERROR":
                 raise
         _LOGGER.debug("%s: no answer, sending %s again", self.entity_id, value)
-        return await self.set_command(value)
+        return await self.entity_description.set_fn(self.device, value)
 
     @callback
     @override
