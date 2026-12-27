@@ -30,6 +30,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
+from pymyenergi.client import MyenergiClient
 from pymyenergi.exceptions import MyenergiException
 from pymyenergi.exceptions import TimeoutException
 
@@ -586,11 +587,55 @@ async def test_house_energy_is_unknown_when_the_solar_energy_sensor_is_gone(
 
 
 @pytest.mark.parametrize("site", ["zappi1"])
-async def test_house_energy_is_unknown_when_statistics_cannot_be_read(
+async def test_house_energy_does_not_use_yesterdays_solar_energy(
     hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
     mock_myenergi: None,
 ) -> None:
-    """A recorder that fails takes only House energy with it, not the update."""
+    """When the read fails halfway on a new day, the solar energy is still old."""
+    # Tests run in the US/Pacific time zone: a new day starts at 08:00 UTC
+    freezer.move_to("2026-12-24 07:30:30+00:00")
+    entry = create_mock_myenergi_config_entry(
+        hass, options={CONF_SOLAR_ENERGY_SENSOR: "sensor.roof_energy"}
+    )
+    history = {
+        "grid_import": 10.0,
+        "grid_export": 2.0,
+        "generated": 0.0,
+        "device_total": 4.0,
+    }
+    read_history = MyenergiClient.refresh_history
+
+    async def read_and_fail(client: MyenergiClient, *args: object) -> None:
+        await read_history(client, *args)
+        raise TimeoutException
+
+    with (
+        patch("pymyenergi.zappi.Zappi.fetch_history_data", return_value=history),
+        patch(
+            "custom_components.myenergi.house.statistic_during_period",
+            return_value={"change": 2.5},
+        ),
+    ):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        house = _sensor(hass, "77889900ab-hub-test_username-energy_house")
+        assert hass.states.get(house).state == "6.5"
+
+        with patch.object(MyenergiClient, "refresh_history", read_and_fail):
+            await next_poll(hass, freezer, timedelta(minutes=40))
+
+    assert hass.states.get(house).state == STATE_UNKNOWN
+
+
+@pytest.mark.parametrize("site", ["zappi1"])
+async def test_house_energy_is_unknown_when_statistics_cannot_be_read(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    mock_myenergi: None,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A recorder that fails takes only House energy with it, and warns once."""
     entry = create_mock_myenergi_config_entry(
         hass, options={CONF_SOLAR_ENERGY_SENSOR: "sensor.roof_energy"}
     )
@@ -600,8 +645,10 @@ async def test_house_energy_is_unknown_when_statistics_cannot_be_read(
     ):
         await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
+        await next_poll(hass, freezer, timedelta(minutes=5))
 
     house = _sensor(hass, "77889900ab-hub-test_username-energy_house")
     assert hass.states.get(house).state == STATE_UNKNOWN
     grid = _sensor(hass, "77889900ab-hub-test_username-energy_imported")
     assert hass.states.get(grid).state != STATE_UNKNOWN
+    assert caplog.text.count("Could not read the statistics") == 1
