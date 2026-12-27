@@ -88,6 +88,7 @@
     '10000041-status': 'Charging',
     '10000041-supply_frequency': '50.0',
     '10000041-supply_voltage': '240.0',
+    '10000041-usable_battery_capacity': '18.4',
     'hub-test_username-cloud_connection': 'on',
     'hub-test_username-consumption_home': '0',
     'hub-test_username-energy_exported': '0.0',

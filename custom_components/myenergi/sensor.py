@@ -40,6 +40,7 @@ from pymyenergi.zappi import STATES as ZAPPI_STATES
 from pymyenergi.zappi import ZSH_STATUS
 
 from .const import DOMAIN
+from .const import LIBBI_USABLE_CAPACITY_FACTOR
 from .entity import MyenergiEntity
 from .entity import MyenergiHub
 from .entity import MyenergiTariffEntity
@@ -572,6 +573,14 @@ def _libbi_discharge_power(libbi) -> int | None:
     return None if power is None else max(0, -power)
 
 
+def _libbi_usable_capacity(libbi) -> float | None:
+    """Return the capacity you can use in kWh, or None without a battery size."""
+    battery_size: float | None = libbi.battery_size
+    if not battery_size:
+        return None
+    return round(battery_size * LIBBI_USABLE_CAPACITY_FACTOR, 1)
+
+
 def _has_own_clamp(device) -> bool:
     """Whether the device sends its own power."""
     return "ct_internal_load" in device.ct_keys
@@ -618,6 +627,16 @@ LIBBI_SENSORS = (
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         entity_category=EntityCategory.DIAGNOSTIC,
         icon="mdi:flash",
+    ),
+    # For the battery capacity in the Energy dashboard
+    MyenergiSensorDescription(
+        key="usable_battery_capacity",
+        name="Usable battery capacity",
+        device_class=SensorDeviceClass.ENERGY_STORAGE,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=1,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value_fn=_libbi_usable_capacity,
     ),
     MyenergiSensorDescription(
         key="overall_status",
