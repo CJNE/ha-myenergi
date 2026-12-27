@@ -1184,23 +1184,48 @@ async def test_existing_house_sensors_on_a_device_stay(
 
 
 @pytest.mark.parametrize("existing", [False, True])
-async def test_internal_load_energy_is_not_created(
+@pytest.mark.parametrize(
+    ("clamp_type", "key", "name"),
+    [
+        ("Internal Load", "ct_internal_load", "Internal load energy today"),
+        ("Storage", "ct_storage", "Storage energy today"),
+        ("Monitor", "ct_monitor", "Monitor energy today"),
+        ("AC Battery", "ct_ac_battery", "AC battery net energy today"),
+        (
+            "Generation & Battery",
+            "ct_generation_&_battery",
+            "Generation & battery net energy today",
+        ),
+    ],
+)
+async def test_clamp_energy_is_not_created(
     hass: HomeAssistant,
     mock_config_entry: ConfigEntry,
     mock_myenergi: HubApi,
+    clamp_type: str,
+    key: str,
+    name: str,
     existing: bool,
 ) -> None:
-    """The cloud never sends its value, so only installs that have it keep it."""
-    unique_id = "77889900ab-10000321-ct_internal_load"
+    """The cloud never sends the energy of a clamp, so only existing sensors stay."""
+    unique_id = f"77889900ab-10000321-{key}"
     if existing:
         er.async_get(hass).async_get_or_create(
             "sensor", DOMAIN, unique_id, config_entry=mock_config_entry
         )
+    site = load_diagnostics("eddi2_harvi2_zappi2")
+    find_device(site, "zappi", 10000321)["ectt4"] = clamp_type
 
-    await set_up(hass, mock_config_entry, load_diagnostics("eddi2_harvi2_zappi2"))
+    await set_up(hass, mock_config_entry, site)
 
-    names = {state.name for state in hass.states.async_all("sensor")}
-    assert ("Test Zappi 2 Internal load energy today" in names) is existing
+    names = {
+        entry.original_name
+        for entry in er.async_entries_for_config_entry(
+            er.async_get(hass), mock_config_entry.entry_id
+        )
+        if entry.unique_id == unique_id
+    }
+    assert names == ({name} if existing else set())
 
 
 @pytest.mark.parametrize(
