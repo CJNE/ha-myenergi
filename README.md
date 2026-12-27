@@ -294,22 +294,20 @@ Find them in the automation editor under **Then do** > **Add action**, by search
 For all but **Get prices**, pick a select entity of the device as target, for example the Zappi's **Charging mode**.
 
 - **Boost** (Zappi), `myenergi.myenergi_boost`: needs Eco or Eco+ mode.
-  - **Amount**: 1 to 99 kWh.
+  - **Amount**: 1 to 100 kWh.
 - **Smart boost**, `myenergi.myenergi_smart_boost`:
-  - **Amount**: 1 to 99 kWh.
+  - **Amount**: 1 to 100 kWh.
   - **Done by**: when the charge must be finished.
 - **Stop boost** (Zappi only), `myenergi.myenergi_stop_boost`.
 - **Unlock** (Zappi), `myenergi.myenergi_unlock`.
-- **Boost** (Eddi), `myenergi.myenergi_eddi_boost`:
+- **Boost Eddi**, `myenergi.myenergi_eddi_boost`:
   - **Target**: Heater 1, Heater 2, Relay 1, or Relay 2.
-  - **Time**: 1 to 240 minutes. To stop an Eddi boost, switch the action editor to YAML and set `time: 0`.
+  - **Time**: 0 to 240 minutes; 0 stops the boost.
 - **Charge target** (Libbi, needs the app login), `myenergi.myenergi_libbi_charge_target`:
-  - **Charge Target**: 0 to 20400 Wh.
+  - **Charge target**: 0 to 20400 Wh.
 - **Get prices** (needs the app login), `myenergi.get_prices`: returns the half-hour prices of one day.
   - **Date**: leave empty for today.
   - **Account**: only needed with more than one myenergi account.
-
-Both boost actions are called **Boost** in the list. Check the fields: the Zappi one has **Amount**, the Eddi one has **Target** and **Time**.
 
 <details>
 <summary>YAML examples</summary>

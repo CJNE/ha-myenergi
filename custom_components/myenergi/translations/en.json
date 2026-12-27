@@ -460,5 +460,77 @@
     "no_hubs": {
       "message": "The myenergi account returned no hubs"
     }
+  },
+  "services": {
+    "get_prices": {
+      "name": "Get prices",
+      "description": "Gets the half-hour import prices of one day, per kWh. Needs the myenergi app login.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The myenergi account. Only needed when there is more than one."
+        },
+        "date": {
+          "name": "Date",
+          "description": "The day to get prices for. Today when empty."
+        }
+      }
+    },
+    "myenergi_boost": {
+      "name": "Boost",
+      "description": "Starts a manual boost of a Zappi. The Zappi must be in Eco or Eco+ mode.",
+      "fields": {
+        "amount": {
+          "name": "Amount",
+          "description": "The energy to add."
+        }
+      }
+    },
+    "myenergi_eddi_boost": {
+      "name": "Boost Eddi",
+      "description": "Starts or stops a boost of an Eddi.",
+      "fields": {
+        "target": {
+          "name": "Target",
+          "description": "The heater or relay to boost."
+        },
+        "time": {
+          "name": "Time",
+          "description": "How long to boost. 0 stops the boost."
+        }
+      }
+    },
+    "myenergi_libbi_charge_target": {
+      "name": "Charge target",
+      "description": "Sets the charge target of a Libbi. Needs the myenergi app login.",
+      "fields": {
+        "chargetarget": {
+          "name": "Charge target",
+          "description": "The energy to charge the battery to."
+        }
+      }
+    },
+    "myenergi_smart_boost": {
+      "name": "Smart boost",
+      "description": "Starts a smart boost of a Zappi: an amount of energy that must be added before a set time.",
+      "fields": {
+        "amount": {
+          "name": "Amount",
+          "description": "The energy to add."
+        },
+        "when": {
+          "name": "Done by",
+          "description": "The time the charge must be complete."
+        }
+      }
+    },
+    "myenergi_stop_boost": {
+      "name": "Stop boost",
+      "description": "Stops the boost of a Zappi."
+    },
+    "myenergi_unlock": {
+      "name": "Unlock",
+      "description": "Unlocks a Zappi for the current charge session."
+    }
   }
 }

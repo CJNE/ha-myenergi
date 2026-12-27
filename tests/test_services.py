@@ -25,6 +25,9 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.icon import async_get_icons
+from homeassistant.helpers.service import async_get_all_descriptions
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pymyenergi.exceptions import MyenergiException
@@ -445,6 +448,127 @@ async def test_action_refuses_a_value_that_cannot_be_sent(
         )
 
     sent.assert_not_called()
+
+
+LIMITS = [
+    (
+        "eddi2_harvi2_zappi2",
+        "10000021-charge_mode",
+        "myenergi_boost",
+        "amount",
+        "pymyenergi.zappi.Zappi.start_boost",
+        (1, 100),
+        [0, 101],
+    ),
+    (
+        "eddi2_harvi2_zappi2",
+        "10000021-charge_mode",
+        "myenergi_smart_boost",
+        "amount",
+        "pymyenergi.zappi.Zappi.start_smart_boost",
+        (1, 100),
+        [0, 101],
+    ),
+    # Longer than the editor offers has always worked in YAML
+    (
+        "eddi2_harvi2_zappi2",
+        "10000001-operating_mode",
+        "myenergi_eddi_boost",
+        "time",
+        "pymyenergi.eddi.Eddi.manual_boost",
+        (0, 240),
+        [-1],
+    ),
+    (
+        "libbi1",
+        "10000041-operating_mode",
+        "myenergi_libbi_charge_target",
+        "chargetarget",
+        "pymyenergi.libbi.Libbi.set_charge_target",
+        (0, 20400),
+        [-1, 20401],
+    ),
+]
+OTHER_FIELDS = {
+    "myenergi_smart_boost": {"when": "07:00"},
+    "myenergi_eddi_boost": {"target": "Heater 1"},
+}
+
+
+@pytest.mark.parametrize(
+    ("site", "select", "action", "field", "target", "limits", "refused"), LIMITS
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_action_editor_offers_what_the_action_takes(
+    hass: HomeAssistant,
+    select: str,
+    action: str,
+    field: str,
+    target: str,
+    limits: tuple[int, int],
+    refused: list[int],
+) -> None:
+    """The lowest and highest value in the editor work, and past them is refused."""
+    entity_id = get_entity_id(hass, SELECT_DOMAIN, f"{ENTRY}-{select}")
+
+    async def call(value: int) -> None:
+        data = {field: value, **OTHER_FIELDS.get(action, {})}
+        await hass.services.async_call(
+            DOMAIN, action, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
+        )
+
+    fields = (await async_get_all_descriptions(hass))[DOMAIN][action]["fields"]
+    editor = fields[field]["selector"]["number"]
+    assert (editor["min"], editor["max"]) == limits
+    with patch(target, autospec=True) as sent:
+        for value in limits:
+            await call(value)
+        assert sent.call_count == 2
+        for value in refused:
+            with pytest.raises(vol.Invalid):
+                await call(value)
+
+
+async def test_every_action_has_texts_and_an_icon(hass: HomeAssistant) -> None:
+    """Without a name in en.json, the editor shows the technical name."""
+    assert await async_setup_component(hass, DOMAIN, {})
+    descriptions = (await async_get_all_descriptions(hass))[DOMAIN]
+    texts = await async_get_translations(hass, "en", "services", [DOMAIN])
+    icons = (await async_get_icons(hass, "services", [DOMAIN]))[DOMAIN]
+
+    expected = {
+        f"component.{DOMAIN}.services.{path}.{text}"
+        for action, description in descriptions.items()
+        for path in (
+            action,
+            *(f"{action}.fields.{field}" for field in description["fields"]),
+        )
+        for text in ("name", "description")
+    }
+    assert set(texts) == expected
+    assert set(icons) == set(descriptions)
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_action_on_an_area_reaches_every_device(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Two Zappis in one area each get the command once."""
+    area_id = area_registry.async_create("Garage").id
+    for serial in ZAPPIS:
+        entity_id = get_entity_id(hass, SELECT_DOMAIN, f"{ENTRY}-{serial}-charge_mode")
+        device_id = entity_registry.async_get(entity_id).device_id
+        device_registry.async_update_device(device_id, area_id=area_id)
+
+    with patch("pymyenergi.zappi.Zappi.unlock", autospec=True) as sent:
+        await hass.services.async_call(
+            DOMAIN, "myenergi_unlock", {ATTR_AREA_ID: area_id}, blocking=True
+        )
+
+    assert sorted(call.args[0].serial_number for call in sent.call_args_list) == ZAPPIS
 
 
 async def _get_prices(hass: HomeAssistant, **data) -> list[dict]:

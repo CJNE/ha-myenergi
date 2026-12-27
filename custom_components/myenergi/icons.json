@@ -120,5 +120,28 @@
         "default": "mdi:transmission-tower-import"
       }
     }
+  },
+  "services": {
+    "get_prices": {
+      "service": "mdi:cash-clock"
+    },
+    "myenergi_boost": {
+      "service": "mdi:rocket-launch"
+    },
+    "myenergi_eddi_boost": {
+      "service": "mdi:water-boiler"
+    },
+    "myenergi_libbi_charge_target": {
+      "service": "mdi:battery-charging-high"
+    },
+    "myenergi_smart_boost": {
+      "service": "mdi:rocket-launch-outline"
+    },
+    "myenergi_stop_boost": {
+      "service": "mdi:stop"
+    },
+    "myenergi_unlock": {
+      "service": "mdi:lock-open-variant"
+    }
   }
 }
