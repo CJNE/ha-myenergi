@@ -622,8 +622,8 @@ LIBBI_SENSORS = (
         value_fn=_libbi_discharge_power,
         exists_fn=_has_own_clamp,
     ),
-    _energy("battery_charge", "Charge energy today"),
-    _energy("battery_discharge", "Discharge energy today"),
+    _energy("battery_charge", "Battery charge energy today"),
+    _energy("battery_discharge", "Battery discharge energy today"),
     _energy("generated", "Solar generation energy today"),
     # A setting, not a measurement or a counter: no state class
     MyenergiSensorDescription(

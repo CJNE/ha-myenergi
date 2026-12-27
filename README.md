@@ -258,8 +258,8 @@ See [Changing a setting](#changing-a-setting) for what happens after you choose 
 
 ### Libbi
 
-- `Charge energy today` (kWh): went into the battery.
-- `Discharge energy today` (kWh): came out of the battery.
+- `Battery charge energy today` (kWh): went into the battery.
+- `Battery discharge energy today` (kWh): came out of the battery.
 - `Battery power` (W): positive when the battery charges, negative when it discharges. That is the opposite of the hub's `Battery power`.
 - `Battery charge power` and `Battery discharge power` (W): the same value, split into two sensors that are never negative.
 - `DCPV power` (W): solar panels connected directly to the Libbi.
@@ -361,8 +361,8 @@ Select **Add battery system**, then **Only total in and out**:
 
 | Field | Sensor (Libbi) |
 | --- | --- |
-| **Energy charged into the battery** | `Charge energy today` |
-| **Energy discharged from the battery** | `Discharge energy today` |
+| **Energy charged into the battery** | `Battery charge energy today` |
+| **Energy discharged from the battery** | `Battery discharge energy today` |
 | **Type of power measurement** | **Inverted** |
 | **Battery power** | `Battery power` |
 | **Battery state of charge sensor** | `State of charge` |
@@ -429,7 +429,7 @@ All sensors below are in kWh. "Today" counters start again at local midnight.
                                         │               │                              └───────┘
                                         └───┬───────────┘
                                             │       ▲
-                        Charge energy today │       │ Discharge energy today
+                Battery charge energy today │       │ Battery discharge energy today
                                             ▼       │
                                         ┌───────────┴───┐
                                         │ Libbi battery │
