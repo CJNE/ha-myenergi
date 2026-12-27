@@ -30,10 +30,7 @@ With it, you can:
 
 ![Power and energy entities per flow, between grid, solar, Libbi battery, Zappi, Eddi and House](images/power-and-energy.svg)
 
-The picture uses short names. `Charge (p/e)` stands for `Charge power` and `Charge energy today`. Two names differ a little:
-
-- `Grid (p/e)`: `Grid power` and `Grid net energy today`.
-- `House (p/e)`: `House power (corrected)` and `House energy (corrected)`.
+`(p/e)` means a power and an energy sensor: `Charge (p/e)` is `Charge power` and `Charge energy today`.
 
 See [energy tracking](https://github.com/CJNE/ha-myenergi/blob/main/docs/energy.md).
 
