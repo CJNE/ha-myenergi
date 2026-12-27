@@ -396,11 +396,6 @@ def _rounded(energy: float | None) -> float | None:
     return None if energy is None else round(energy, 3)
 
 
-def _grid_net_energy(coordinator: MyenergiDataUpdateCoordinator) -> float | None:
-    """Return import minus export of today, or None when one is missing."""
-    return _rounded(coordinator.house.grid_net_energy)
-
-
 HUB_SENSORS = (
     MyenergiSensorDescription(
         key="firmware_version",
@@ -470,7 +465,7 @@ HUB_SENSORS = (
         "grid_net_energy_today",
         # Goes down while you export
         state_class=SensorStateClass.TOTAL,
-        value_fn=_grid_net_energy,
+        value_fn=lambda coordinator: _rounded(coordinator.house.grid_net_energy),
     ),
 )
 
