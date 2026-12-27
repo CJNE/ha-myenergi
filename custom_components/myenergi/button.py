@@ -40,6 +40,7 @@ class ClearLastErrorButton(MyenergiEntity, ButtonEntity):
 
     _attr_name = "Clear last error"
     _attr_icon = "mdi:notification-clear-all"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(
         self,
@@ -47,15 +48,7 @@ class ClearLastErrorButton(MyenergiEntity, ButtonEntity):
         device: BaseDevice,
         config_entry: MyenergiConfigEntry,
     ) -> None:
-        super().__init__(
-            coordinator,
-            device,
-            config_entry,
-            {"attrs": {}, "category": EntityCategory.DIAGNOSTIC},
-        )
-        self._attr_unique_id = (
-            f"{config_entry.entry_id}-{device.serial_number}-clear_last_error"
-        )
+        super().__init__(coordinator, device, config_entry, "clear_last_error")
 
     @override
     async def async_press(self) -> None:

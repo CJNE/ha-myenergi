@@ -21,7 +21,7 @@ from pymyenergi.zappi import Zappi
 from .coordinator import MyenergiConfigEntry
 from .coordinator import MyenergiDataUpdateCoordinator
 from .entity import MyenergiEntity
-from .entity import MyenergiHub
+from .entity import MyenergiHubEntity
 from .entity import MyenergiTariffEntity
 from .entity import last_seen
 
@@ -119,9 +119,7 @@ async def async_setup_entry(
     ]
     # Don't cause a refresh when fetching sensors
     for device in await coordinator.client.get_devices("all", False):
-        sensors.append(
-            DeviceConnectionBinarySensor(coordinator, device, entry, CONNECTION)
-        )
+        sensors.append(DeviceConnectionBinarySensor(coordinator, device, entry))
         sensors += [
             MyenergiBinarySensor(coordinator, device, entry, description)
             for description in SENSORS_PER_KIND.get(device.kind, ())
@@ -139,7 +137,7 @@ async def async_setup_entry(
     async_add_devices(sensors)
 
 
-class CloudConnectionBinarySensor(MyenergiHub, BinarySensorEntity):
+class CloudConnectionBinarySensor(MyenergiHubEntity, BinarySensorEntity):
     """On while the myenergi cloud answers the polls."""
 
     _attr_name = "Cloud connection"
@@ -195,11 +193,8 @@ class MyenergiBinarySensor(MyenergiEntity, BinarySensorEntity):
         config_entry: MyenergiConfigEntry,
         description: MyenergiBinarySensorDescription,
     ) -> None:
-        super().__init__(coordinator, device, config_entry)
+        super().__init__(coordinator, device, config_entry, description.key)
         self.entity_description = description
-        self._attr_unique_id = (
-            f"{config_entry.entry_id}-{device.serial_number}-{description.key}"
-        )
 
     @property
     @override
@@ -216,6 +211,14 @@ class MyenergiBinarySensor(MyenergiEntity, BinarySensorEntity):
 
 class DeviceConnectionBinarySensor(MyenergiBinarySensor):
     """On while the device keeps reporting to the myenergi cloud."""
+
+    def __init__(
+        self,
+        coordinator: MyenergiDataUpdateCoordinator,
+        device: BaseDevice,
+        config_entry: MyenergiConfigEntry,
+    ) -> None:
+        super().__init__(coordinator, device, config_entry, CONNECTION)
 
     @property
     @override

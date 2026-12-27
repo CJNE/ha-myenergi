@@ -84,11 +84,8 @@ class MyenergiSettingEntity(MyenergiEntity):
         config_entry: MyenergiConfigEntry,
         description: MyenergiSettingDescription,
     ) -> None:
-        super().__init__(coordinator, device, config_entry)
+        super().__init__(coordinator, device, config_entry, description.key)
         self.entity_description = description
-        self._attr_unique_id = (
-            f"{config_entry.entry_id}-{device.serial_number}-{description.key}"
-        )
 
     @property
     def reported_value(self) -> Any:

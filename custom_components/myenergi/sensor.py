@@ -42,7 +42,7 @@ from pymyenergi.zappi import ZSH_STATUS
 from .const import DOMAIN
 from .const import LIBBI_USABLE_CAPACITY_FACTOR
 from .entity import MyenergiEntity
-from .entity import MyenergiHub
+from .entity import MyenergiHubEntity
 from .entity import MyenergiTariffEntity
 from .entity import clear_last_error_signal
 from .entity import connected_via
@@ -1013,7 +1013,7 @@ class ImportPriceSensor(PeriodPriceSensor):
             self.hass.async_create_task(self.coordinator.async_request_refresh())
 
 
-class MyenergiHubSensor(MyenergiHub, SensorEntity):
+class MyenergiHubSensor(MyenergiHubEntity, SensorEntity):
     """A sensor of the hub: a total for the whole site."""
 
     entity_description: MyenergiSensorDescription
@@ -1135,11 +1135,8 @@ class MyenergiSensor(MyenergiEntity, SensorEntity):
         config_entry,
         description: MyenergiSensorDescription,
     ):
-        super().__init__(coordinator, device, config_entry)
+        super().__init__(coordinator, device, config_entry, description.key)
         self.entity_description = description
-        self._attr_unique_id = (
-            f"{config_entry.entry_id}-{device.serial_number}-{description.key}"
-        )
         if description.name_fn:
             self._attr_name = description.name_fn(device)
 
@@ -1188,21 +1185,14 @@ class ZappiLastErrorSensor(MyenergiEntity, SensorEntity, RestoreEntity):
 
     _attr_name = "Last error"
     _attr_icon = "mdi:alert-circle-outline"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_native_value = NO_ERROR
     # When the last error appeared, and the fault of the previous poll
     _error_time: datetime | None = None
     _active_fault: str | None = None
 
     def __init__(self, coordinator, device, config_entry):
-        super().__init__(
-            coordinator,
-            device,
-            config_entry,
-            {"attrs": {}, "category": EntityCategory.DIAGNOSTIC},
-        )
-        self._attr_unique_id = (
-            f"{config_entry.entry_id}-{device.serial_number}-last_error"
-        )
+        super().__init__(coordinator, device, config_entry, "last_error")
 
     @property
     def extra_restore_state_data(self) -> RestoredExtraData:
