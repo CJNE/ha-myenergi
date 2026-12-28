@@ -2,7 +2,7 @@
 # Pins Home Assistant and pytest to a matching, tested set. Dependabot bumps it.
 # The bluetooth extra pins habluetooth to the version Home Assistant tests with.
 # Without it a new habluetooth release can remove what the test package patches.
-pytest-homeassistant[bluetooth]==2026.12.2
+pytest-homeassistant[bluetooth]==2026.12.3
 # The old test package brought pytest-cov along; the official one does not.
 pytest-cov==7.1.0
 pymyenergi==0.3.7
