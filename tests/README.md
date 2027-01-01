@@ -38,7 +38,7 @@ all goes in `unit/`.
 | `test_button.py` | `button.py` | Entity snapshot, clearing the Zappi "Last error" sensor, and how that sensor keeps an error |
 | `test_select.py` | `select.py` | Entity snapshot, values (value tables), commands, failed commands |
 | `test_number.py` | `number.py` | Entity snapshot, commands, failed commands, Libbi charge target as percent of usable capacity |
-| `test_switch.py` | `switch.py` | Entity snapshot, turning charge from grid on and off, a failed command, a missing app login |
+| `test_switch.py` | `switch.py` | Entity snapshot, turning charge from grid on and off, a failed command, a missing app login, Libbi power for a Zappi |
 | `test_services.py` | actions | Device actions (boost, unlock), the prices of `get_prices`, and that every action is registered at startup |
 | `diagnostics/test_diagnostics_files.py` | test data | Each diagnostics file follows its README |
 | `diagnostics/test_diagnostics.py` | `diagnostics.py` | The download hides real serials, shows the state and last error, and works after a failed setup |

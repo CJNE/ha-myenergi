@@ -67,6 +67,7 @@
 # ---
 # name: test_values
   dict({
+    '10000002-battery_discharge_enabled': 'off',
     '10000002-boost_amount': 'unknown',
     '10000002-bsm': 'off',
     '10000002-bss': 'off',

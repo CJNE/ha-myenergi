@@ -51,3 +51,107 @@
     'state': 'on',
   })
 # ---
+# name: test_entities_with_a_zappi[libbi1][switch.test_libbi_1_charging_from_the_grid-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000041)]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': None,
+    'entity_id': 'switch.test_libbi_1_charging_from_the_grid',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Charging from the grid',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:transmission-tower-import',
+    'original_name': 'Charging from the grid',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000041-charge_from_grid',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities_with_a_zappi[libbi1][switch.test_libbi_1_charging_from_the_grid-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Test Libbi 1 Charging from the grid',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:transmission-tower-import',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.test_libbi_1_charging_from_the_grid',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_entities_with_a_zappi[libbi1][switch.zappi_10000321_powered_by_libbi-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('myenergi', 10000321)]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': None,
+    'entity_id': 'switch.zappi_10000321_powered_by_libbi',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Powered by Libbi',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': 'mdi:home-battery',
+    'original_name': 'Powered by Libbi',
+    'platform': 'myenergi',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '77889900ab-10000321-battery_discharge_enabled',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_entities_with_a_zappi[libbi1][switch.zappi_10000321_powered_by_libbi-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'zappi-10000321 Powered by Libbi',
+      <EntityStateAttribute.ICON: 'icon'>: 'mdi:home-battery',
+      'integration': 'myenergi',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.zappi_10000321_powered_by_libbi',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
