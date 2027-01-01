@@ -34,7 +34,7 @@ Plugins load only in a local session that trusts this folder. Cloud sessions loa
 ## Home Assistant core skills (copied unchanged)
 
 Copied from [home-assistant/core](https://github.com/home-assistant/core/tree/dev/.claude/skills)
-on 2026-12-13, as recommended in
+on 2027-01-01, as recommended in
 [Contribute with AI tools](https://contributors.home-assistant.io/start/ai-tools/).
 They are licensed under the Apache License 2.0 (see the core repository's
 `LICENSE.md`). Keep them unchanged so they are easy to refresh; this repo's
